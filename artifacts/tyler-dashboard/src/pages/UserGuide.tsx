@@ -346,6 +346,9 @@ export default function UserGuide() {
               {" "}<span className="whitespace-nowrap">803-795-8942</span>
             </p>
             <p className="mt-1">
+              © {new Date().getFullYear()} Tyler AI Business Solutions. All rights reserved.
+            </p>
+            <p className="mt-1">
               Guide generated {today}.
             </p>
           </div>

@@ -7,6 +7,7 @@ interface ShellProps {
 }
 
 export default function Shell({ children }: ShellProps) {
+  const year = new Date().getFullYear();
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar />
@@ -15,6 +16,9 @@ export default function Shell({ children }: ShellProps) {
         <main className="flex-1 overflow-y-auto p-4 md:p-8">
           {children}
         </main>
+        <footer className="border-t bg-card px-6 py-3 text-xs text-muted-foreground text-center no-print">
+          © {year} Tyler AI Business Solutions. All rights reserved.
+        </footer>
       </div>
     </div>
   );
