@@ -18,7 +18,12 @@ import UserGuide from "@/pages/UserGuide";
 import Login from "@/pages/Login";
 import AccessDenied from "@/pages/AccessDenied";
 
-const OWNER_EMAIL = "tbssystems001@gmail.com";
+// Emails allowed to access the dashboard. Includes both the business address
+// and Anthony's personal Replit account.
+const OWNER_EMAILS = new Set([
+  "tbssystems001@gmail.com",
+  "anthonytyler63@gmail.com",
+]);
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, isLoading, isAuthenticated } = useAuth();
@@ -30,7 +35,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
   if (!isAuthenticated || !user) return <Login />;
-  if ((user.email ?? "").toLowerCase() !== OWNER_EMAIL) return <AccessDenied user={user} />;
+  if (!OWNER_EMAILS.has((user.email ?? "").toLowerCase())) return <AccessDenied user={user} />;
   return <>{children}</>;
 }
 

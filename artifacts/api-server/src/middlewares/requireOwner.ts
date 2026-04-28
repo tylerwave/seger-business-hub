@@ -1,6 +1,18 @@
 import { type Request, type Response, type NextFunction } from "express";
 
-export const OWNER_EMAIL = (process.env["OWNER_EMAIL"] || "tbssystems001@gmail.com").toLowerCase();
+// Comma-separated list of emails allowed to sign in. Defaults cover both the
+// business address and Anthony's personal Replit account.
+const DEFAULT_OWNER_EMAILS = "tbssystems001@gmail.com,anthonytyler63@gmail.com";
+
+export const OWNER_EMAILS: ReadonlySet<string> = new Set(
+  (process.env["OWNER_EMAIL"] || DEFAULT_OWNER_EMAILS)
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+);
+
+// Back-compat export for any code that imports the singular form.
+export const OWNER_EMAIL: string = [...OWNER_EMAILS][0] ?? "";
 
 export function requireOwner(req: Request, res: Response, next: NextFunction) {
   if (!req.isAuthenticated()) {
@@ -8,7 +20,7 @@ export function requireOwner(req: Request, res: Response, next: NextFunction) {
     return;
   }
   const email = (req.user.email || "").toLowerCase();
-  if (email !== OWNER_EMAIL) {
+  if (!OWNER_EMAILS.has(email)) {
     res.status(403).json({ error: "This dashboard is private to its owner." });
     return;
   }
