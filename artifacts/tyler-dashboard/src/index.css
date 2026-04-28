@@ -211,3 +211,65 @@
     pointer-events: none;
   }
 }
+
+/* ─── Print / Save-as-PDF ──────────────────────────────────────────────
+   When the user prints or saves the page as PDF, hide chrome (sidebar,
+   topbar, action buttons marked .no-print) and let the .print-area
+   content fill the page in clean black-on-white. */
+@media print {
+  @page {
+    size: Letter;
+    margin: 0.6in;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Hide the persistent app shell while printing. */
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Let the main content area expand to the full page. */
+  main {
+    overflow: visible !important;
+    padding: 0 !important;
+    height: auto !important;
+  }
+
+  /* Strip cards back to plain paper — no shadows, no fancy borders. */
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    max-width: 100% !important;
+  }
+
+  .print-area * {
+    color: #000000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Avoid splitting headings or list items across pages. */
+  .guide-section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* Make sure links print as plain text (no underlines from theme colors). */
+  a {
+    color: #000000 !important;
+    text-decoration: none !important;
+  }
+}

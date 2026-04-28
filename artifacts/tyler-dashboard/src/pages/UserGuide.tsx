@@ -1,0 +1,367 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Printer, Download } from "lucide-react";
+import { useGetProfile } from "@workspace/api-client-react";
+
+export default function UserGuide() {
+  const { data: profile } = useGetProfile();
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const today = new Date().toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Action bar — hidden when printing */}
+      <div className="flex flex-wrap items-center justify-between gap-3 no-print">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">User Guide</h1>
+          <p className="text-muted-foreground">
+            How to get the most out of your Tyler AI Business Solutions dashboard.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={handlePrint} variant="outline" data-testid="button-print-guide">
+            <Printer className="w-4 h-4 mr-2" />
+            Print
+          </Button>
+          <Button onClick={handlePrint} data-testid="button-save-pdf">
+            <Download className="w-4 h-4 mr-2" />
+            Save as PDF
+          </Button>
+        </div>
+      </div>
+
+      {/* Printable guide */}
+      <Card className="print-area">
+        <CardHeader className="text-center border-b">
+          <div className="flex flex-col items-center gap-2">
+            <img
+              src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`}
+              alt="Tyler AI Logo"
+              className="w-32 h-auto print:w-24"
+            />
+            <CardTitle className="text-2xl print:text-xl">
+              Tyler AI Business Solutions — Dashboard User Guide
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Prepared for {profile?.ownerName ?? "Anthony R. Tyler"} · {today}
+            </p>
+          </div>
+        </CardHeader>
+
+        <CardContent className="prose prose-sm max-w-none pt-6 print:pt-4">
+          <Section title="1. Getting Started">
+            <p>
+              Welcome to your private business dashboard. This is a single place to keep
+              track of email replies, your calendar, contacts, calls, projects, and your
+              AI secretary. The dashboard is locked to your Google account
+              (<code>tbssystems001@gmail.com</code>) — no one else can sign in.
+            </p>
+            <ul>
+              <li>
+                <strong>Sign in:</strong> Visit your dashboard URL and click
+                "Sign in with Replit." You will be taken through Google sign-in.
+              </li>
+              <li>
+                <strong>Sign out:</strong> Use the user menu in the top-right of any page.
+              </li>
+              <li>
+                <strong>Best browser:</strong> Chrome, Edge, or Safari on a desktop or
+                laptop. The dashboard also works on phones, but the larger screen makes
+                long lists easier to read.
+              </li>
+            </ul>
+          </Section>
+
+          <Section title="2. The Dashboard (home page)">
+            <p>
+              The home page is your daily overview. At a glance you can see:
+            </p>
+            <ul>
+              <li><strong>Today's schedule</strong> — your next calendar events.</li>
+              <li>
+                <strong>Priority inbox</strong> — emails the AI has flagged as needing
+                your attention soonest.
+              </li>
+              <li>
+                <strong>Active projects</strong> — what's in motion and where each one
+                stands.
+              </li>
+              <li>
+                <strong>Recent activity</strong> — the latest calls, contacts, and
+                secretary notes.
+              </li>
+            </ul>
+            <p>
+              Tip: Click any card title to jump straight to the full page for that area.
+            </p>
+          </Section>
+
+          <Section title="3. Inbox">
+            <p>
+              The Inbox shows messages grouped by priority (High, Normal, Low). Each
+              email shows who it's from, the subject, and a short summary.
+            </p>
+            <h4>Reading and triaging</h4>
+            <ul>
+              <li>
+                <strong>Triage:</strong> The AI runs automatically every few minutes to
+                re-rank messages based on urgency. You don't need to do anything.
+              </li>
+              <li>
+                <strong>Manual re-triage:</strong> Click the small refresh icon on any
+                email to ask the AI to re-evaluate it.
+              </li>
+            </ul>
+            <h4>Replying with AI assistance</h4>
+            <ol>
+              <li>Click <strong>Reply</strong> on any email.</li>
+              <li>
+                The AI will draft a polite, on-brand response in a few seconds. The draft
+                appears in the dialog automatically.
+              </li>
+              <li>
+                Edit the subject and body until you're happy. Nothing is sent until you
+                press the send button.
+              </li>
+              <li>
+                Click <strong>Send via Gmail</strong>. The message goes out from your
+                real Gmail account, just as if you'd written it there.
+              </li>
+            </ol>
+            <h4>Composing a fresh email</h4>
+            <p>
+              Click <strong>Compose</strong> at the top of the Inbox to open a blank
+              dialog. Fill in the recipient, subject, and message, then send.
+            </p>
+            <h4>What about reading new mail?</h4>
+            <p>
+              The dashboard is currently set up in <strong>send-only mode</strong> for
+              Gmail. You'll continue reading and sorting incoming mail in Gmail itself,
+              and use this dashboard for AI-assisted replies and outbound messages. (See
+              "Future upgrades" at the end of this guide if you want to change that.)
+            </p>
+          </Section>
+
+          <Section title="4. Calendar">
+            <p>
+              The Calendar page shows your Google Calendar events. Use the date selector
+              at the top to move between days or weeks.
+            </p>
+            <ul>
+              <li>Events are read directly from your Google Calendar.</li>
+              <li>
+                Click any event to see the full details — attendees, location, notes,
+                and the meeting link if there is one.
+              </li>
+              <li>
+                Use the <strong>New Event</strong> button to add an appointment. It will
+                appear on your real Google Calendar within a few seconds.
+              </li>
+            </ul>
+          </Section>
+
+          <Section title="5. Contacts">
+            <p>
+              Contacts is your personal CRM. Each contact card holds a name, company,
+              phone, email, and notes.
+            </p>
+            <ul>
+              <li>
+                <strong>Add a contact:</strong> Click <strong>Add Contact</strong> and
+                fill in the form.
+              </li>
+              <li>
+                <strong>Edit:</strong> Click any contact to open it, then update the
+                fields. Changes save automatically.
+              </li>
+              <li>
+                <strong>Search:</strong> Use the search box to find someone by name,
+                company, or email.
+              </li>
+            </ul>
+          </Section>
+
+          <Section title="6. Calls">
+            <p>
+              The Calls page is a log of phone conversations. You can record:
+            </p>
+            <ul>
+              <li>Who you spoke with and when.</li>
+              <li>How long the call lasted.</li>
+              <li>Notes on what was discussed and any follow-up actions.</li>
+            </ul>
+            <p>
+              Each call can be linked to a contact and to a project, so the history
+              stays connected to the right person and the right job.
+            </p>
+          </Section>
+
+          <Section title="7. Projects">
+            <p>
+              Projects keeps your client work organized. Each project tracks:
+            </p>
+            <ul>
+              <li>The client name and project title.</li>
+              <li>Status (Planning, In Progress, On Hold, Completed).</li>
+              <li>Start and target end dates.</li>
+              <li>Notes and a running timeline of activity.</li>
+            </ul>
+            <p>
+              Use the status filter at the top to focus on the projects that need
+              attention now.
+            </p>
+          </Section>
+
+          <Section title="8. Secretary (AI assistant)">
+            <p>
+              The Secretary is your private AI assistant for the business. Ask it
+              anything about your work — it has context on your contacts, projects, and
+              recent activity.
+            </p>
+            <p>Useful questions to try:</p>
+            <ul>
+              <li>"What should I focus on today?"</li>
+              <li>"Summarize the last week of emails from [client name]."</li>
+              <li>"Draft a follow-up note for the [project name] kickoff."</li>
+              <li>"Which projects are at risk of slipping?"</li>
+            </ul>
+            <p>
+              Conversations are saved so you can scroll back and pick up where you left
+              off.
+            </p>
+          </Section>
+
+          <Section title="9. Settings">
+            <p>
+              Settings is where you keep your business profile up to date — name,
+              company, email, phone, and address. The AI uses this information when
+              drafting messages on your behalf, so keep it accurate.
+            </p>
+            <p>
+              You'll also see the connection status for Gmail and Calendar here. A green
+              indicator means everything is talking to Google correctly.
+            </p>
+          </Section>
+
+          <Section title="10. Tips and best practices">
+            <ul>
+              <li>
+                <strong>Trust but verify the AI.</strong> Always read drafts before
+                hitting send. The AI is a fast first draft, not a final word.
+              </li>
+              <li>
+                <strong>Keep contacts tidy.</strong> A clean Contacts list makes the AI
+                noticeably better at recognizing who's emailing you.
+              </li>
+              <li>
+                <strong>Use Projects to group work.</strong> Linking calls and contacts
+                to a project gives you a complete history of every job.
+              </li>
+              <li>
+                <strong>Bookmark the dashboard.</strong> On Chrome or Safari you can
+                "Add to Home Screen" so it opens like an app.
+              </li>
+            </ul>
+          </Section>
+
+          <Section title="11. Troubleshooting">
+            <h4>I can't sign in</h4>
+            <p>
+              Make sure you're using <code>tbssystems001@gmail.com</code>. The dashboard
+              only allows that account. If Google asks you to choose, pick the business
+              account.
+            </p>
+            <h4>The Inbox or Calendar looks empty</h4>
+            <p>
+              Refresh the page. If it's still empty, open Settings and check that Gmail
+              and Calendar both show as connected. If not, click the reconnect prompt.
+            </p>
+            <h4>An AI draft is taking too long</h4>
+            <p>
+              Drafts usually appear within 5–10 seconds. If it's been longer, close the
+              dialog and click Reply again. You can always type the message yourself
+              while you wait.
+            </p>
+            <h4>Something else is broken</h4>
+            <p>
+              Take a screenshot, note the time, and send it over. Most issues can be
+              fixed quickly once we know what you saw.
+            </p>
+          </Section>
+
+          <Section title="12. Privacy and security">
+            <ul>
+              <li>
+                Only your Google account can sign in. Anyone else who visits the URL
+                gets an "Access Denied" page.
+              </li>
+              <li>
+                Your data lives in your private database. Email drafts are generated by
+                an AI service and the message text is sent to that service to produce
+                the draft. Nothing is shared with third parties beyond what's needed to
+                make the feature work.
+              </li>
+              <li>
+                Gmail sending uses your real Google account, so sent messages appear in
+                your Gmail "Sent" folder as normal.
+              </li>
+            </ul>
+          </Section>
+
+          <Section title="13. Future upgrades (optional)">
+            <ul>
+              <li>
+                <strong>Full inbox reading inside the dashboard.</strong> Today the
+                dashboard sends mail but does not pull incoming messages from Gmail
+                directly. Enabling that requires a one-time Google API setup. Just say
+                the word and we can plan it.
+              </li>
+              <li>
+                <strong>Phone/SMS integration.</strong> Calls are tracked manually
+                today. A phone provider could be wired in later if you want automated
+                call logs and texting.
+              </li>
+              <li>
+                <strong>Document storage.</strong> Contracts, invoices, and signed
+                agreements could be attached to projects and contacts.
+              </li>
+            </ul>
+          </Section>
+
+          <Separator className="my-6" />
+
+          <div className="text-center text-xs text-muted-foreground">
+            <p>
+              Tyler AI Business Solutions · Elgin, SC ·
+              {" "}<span className="whitespace-nowrap">tbssystems001@gmail.com</span> ·
+              {" "}<span className="whitespace-nowrap">803-795-8942</span>
+            </p>
+            <p className="mt-1">
+              Guide generated {today}.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="guide-section mb-6">
+      <h2 className="text-lg font-semibold mt-6 mb-2 print:text-base print:mt-4">
+        {title}
+      </h2>
+      <div className="text-sm leading-relaxed space-y-2">{children}</div>
+    </section>
+  );
+}

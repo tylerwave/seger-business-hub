@@ -14,6 +14,7 @@ import Calls from "@/pages/Calls";
 import Projects from "@/pages/Projects";
 import Secretary from "@/pages/Secretary";
 import Settings from "@/pages/Settings";
+import UserGuide from "@/pages/UserGuide";
 import Login from "@/pages/Login";
 import AccessDenied from "@/pages/AccessDenied";
 
@@ -59,6 +60,7 @@ function App() {
                   <Route path="/projects" component={Projects} />
                   <Route path="/secretary" component={Secretary} />
                   <Route path="/settings" component={Settings} />
+                  <Route path="/guide" component={UserGuide} />
                   <Route component={NotFound} />
                 </Switch>
               </Shell>

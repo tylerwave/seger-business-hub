@@ -10,6 +10,7 @@ import {
   FolderOpen,
   MessageSquare,
   Settings,
+  BookOpen,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { href: "/calls", label: "Calls", icon: Phone },
   { href: "/projects", label: "Projects", icon: FolderOpen },
   { href: "/secretary", label: "Secretary", icon: MessageSquare },
+  { href: "/guide", label: "User Guide", icon: BookOpen },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
