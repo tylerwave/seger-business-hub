@@ -86,6 +86,7 @@ This dashboard is **owner-only** and now wired to live business data.
 ### 4. Twilio call log import (`POST /api/twilio/sync`)
 - Resolves the account SID from the connector, lists recent calls, normalizes direction/status, and inserts with `external_id = "twilio:<sid>"`.
 - "Sync Twilio" button on the Calls page.
+- **Status:** Anthony dismissed the Twilio integration prompt. The endpoint and button are wired and will start working as soon as Twilio is connected — either via the integration flow or by storing `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` as secrets and updating `lib/twilio.ts` to read them. Don't re-propose the integration unless asked.
 
 ### 5. Background auto-triage (`jobs/autoTriage.ts`)
 - Boots on server start (15 s delay), then runs:
