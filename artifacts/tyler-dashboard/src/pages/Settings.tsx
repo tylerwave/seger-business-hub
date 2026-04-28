@@ -98,7 +98,17 @@ export default function Settings() {
         </CardHeader>
         <CardContent className="space-y-3">
           {(["gmail", "googleCalendar", "twilio"] as const).map((key) => {
-            const labels = { gmail: "Gmail", googleCalendar: "Google Calendar", twilio: "Twilio" };
+            const labels = {
+              gmail: "Gmail (send-only)",
+              googleCalendar: "Google Calendar",
+              twilio: "Twilio",
+            };
+            const subtitles: Record<string, string> = {
+              gmail:
+                "Used to send replies from your Gmail account. Inbox reading isn't enabled with the current connection.",
+              googleCalendar: "Two-way sync with your primary calendar.",
+              twilio: "Imports your Twilio call log.",
+            };
             const lastKeyMap = {
               gmail: integrations?.lastEmailSync,
               googleCalendar: integrations?.lastCalendarSync,
@@ -109,21 +119,22 @@ export default function Settings() {
             return (
               <div
                 key={key}
-                className="flex items-center justify-between border rounded-xl px-4 py-3"
+                className="flex items-start justify-between border rounded-xl px-4 py-3 gap-4"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-start gap-3">
                   {connected ? (
-                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                    <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5" />
                   ) : (
-                    <XCircle className="w-5 h-5 text-muted-foreground" />
+                    <XCircle className="w-5 h-5 text-muted-foreground mt-0.5" />
                   )}
                   <div>
                     <p className="font-medium">{labels[key]}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">{subtitles[key]}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
                       {connected
                         ? last
-                          ? `Last synced ${format(new Date(last), "PPp")}`
-                          : "Connected — not yet synced"
+                          ? `Last activity ${format(new Date(last), "PPp")}`
+                          : "Connected"
                         : "Not connected"}
                     </p>
                   </div>

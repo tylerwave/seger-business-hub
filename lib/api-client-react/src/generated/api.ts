@@ -35,6 +35,8 @@ import type {
   EmailsGrouped,
   ErrorEnvelope,
   GcalSyncResult,
+  GmailSendInput,
+  GmailSendResult,
   GmailSyncResult,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
@@ -670,7 +672,7 @@ export function useGetIntegrationsStatus<
 }
 
 /**
- * @summary Pull recent Gmail messages into the inbox
+ * @summary (Disabled) Returns an empty result — inbox read scope is not granted by the current Gmail connection.
  */
 export const getSyncGmailUrl = () => {
   return `/api/gmail/sync`;
@@ -728,7 +730,7 @@ export type SyncGmailMutationResult = NonNullable<
 export type SyncGmailMutationError = ErrorType<unknown>;
 
 /**
- * @summary Pull recent Gmail messages into the inbox
+ * @summary (Disabled) Returns an empty result — inbox read scope is not granted by the current Gmail connection.
  */
 export const useSyncGmail = <
   TError = ErrorType<unknown>,
@@ -748,6 +750,92 @@ export const useSyncGmail = <
   TContext
 > => {
   return useMutation(getSyncGmailMutationOptions(options));
+};
+
+/**
+ * @summary Send an email via the connected Gmail account
+ */
+export const getSendGmailUrl = () => {
+  return `/api/gmail/send`;
+};
+
+export const sendGmail = async (
+  gmailSendInput: GmailSendInput,
+  options?: RequestInit,
+): Promise<GmailSendResult> => {
+  return customFetch<GmailSendResult>(getSendGmailUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(gmailSendInput),
+  });
+};
+
+export const getSendGmailMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendGmail>>,
+    TError,
+    { data: BodyType<GmailSendInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendGmail>>,
+  TError,
+  { data: BodyType<GmailSendInput> },
+  TContext
+> => {
+  const mutationKey = ["sendGmail"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendGmail>>,
+    { data: BodyType<GmailSendInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendGmail(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendGmailMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendGmail>>
+>;
+export type SendGmailMutationBody = BodyType<GmailSendInput>;
+export type SendGmailMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Send an email via the connected Gmail account
+ */
+export const useSendGmail = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendGmail>>,
+    TError,
+    { data: BodyType<GmailSendInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendGmail>>,
+  TError,
+  { data: BodyType<GmailSendInput> },
+  TContext
+> => {
+  return useMutation(getSendGmailMutationOptions(options));
 };
 
 /**

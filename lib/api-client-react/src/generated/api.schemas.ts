@@ -66,6 +66,20 @@ export interface GmailSyncResult {
   skipped: number;
   total: number;
   triaged?: number;
+  note?: string;
+}
+
+export interface GmailSendInput {
+  to: string;
+  subject: string;
+  body: string;
+  fromName?: string;
+}
+
+export interface GmailSendResult {
+  id: string;
+  /** @nullable */
+  threadId?: string | null;
 }
 
 export interface GcalSyncResult {

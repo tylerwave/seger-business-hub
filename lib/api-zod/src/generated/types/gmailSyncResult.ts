@@ -11,4 +11,5 @@ export interface GmailSyncResult {
   skipped: number;
   total: number;
   triaged?: number;
+  note?: string;
 }

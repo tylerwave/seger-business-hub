@@ -1,15 +1,11 @@
 import { db, emailsTable, integrationSyncTable } from "@workspace/db";
 import { and, eq, isNull, desc } from "drizzle-orm";
 import { triageEmailRow } from "../lib/triage";
-import { syncGmailInbox } from "../lib/gmail";
 import { logger } from "../lib/logger";
-import { isConnectorAvailable } from "../lib/connectors";
 
 const TRIAGE_INTERVAL_MS = 5 * 60 * 1000;
-const GMAIL_SYNC_INTERVAL_MS = 10 * 60 * 1000;
 
 let triageTimer: NodeJS.Timeout | null = null;
-let gmailTimer: NodeJS.Timeout | null = null;
 
 async function runTriagePass() {
   try {
@@ -33,28 +29,16 @@ async function runTriagePass() {
   }
 }
 
-async function runGmailPass() {
-  try {
-    const ok = await isConnectorAvailable("google-mail");
-    if (!ok) return;
-    const result = await syncGmailInbox({ autoTriage: true, maxResults: 25 });
-    if (result.imported > 0) {
-      logger.info({ result }, "auto-sync: gmail imported");
-    }
-  } catch (err) {
-    logger.warn({ err }, "auto-sync: gmail failed");
-  }
-}
-
+/**
+ * Background worker. Gmail polling is disabled because the granted Gmail
+ * scopes don't allow inbox reads — that loop just produced 403s. The triage
+ * sweep still runs so any emails added (manually, via webhook, or via a
+ * future custom OAuth path) get auto-summarized.
+ */
 export function startAutoTriage() {
-  if (triageTimer || gmailTimer) return;
-  // Stagger first run a bit so the server boots cleanly
-  setTimeout(() => {
-    runGmailPass().then(runTriagePass);
-  }, 15_000);
-  gmailTimer = setInterval(runGmailPass, GMAIL_SYNC_INTERVAL_MS);
+  if (triageTimer) return;
+  setTimeout(runTriagePass, 15_000);
   triageTimer = setInterval(runTriagePass, TRIAGE_INTERVAL_MS);
-  // Best-effort: ensure integration_sync row exists
   db.insert(integrationSyncTable)
     .values({ provider: "auto-triage", cursor: null, lastSyncedAt: new Date() })
     .onConflictDoNothing()

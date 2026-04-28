@@ -149,13 +149,30 @@ paths:
     post:
       tags: [gmail]
       operationId: syncGmail
-      summary: Pull recent Gmail messages into the inbox
+      summary: (Disabled) Returns an empty result — inbox read scope is not granted by the current Gmail connection.
       responses:
         '200':
-          description: Synced
+          description: Acknowledged
           content:
             application/json:
               schema: { $ref: '#/components/schemas/GmailSyncResult' }
+
+  /gmail/send:
+    post:
+      tags: [gmail]
+      operationId: sendGmail
+      summary: Send an email via the connected Gmail account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GmailSendInput' }
+      responses:
+        '200':
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GmailSendResult' }
 
   /gcal/sync:
     post:
@@ -881,6 +898,21 @@ components:
         skipped: { type: integer }
         total: { type: integer }
         triaged: { type: integer }
+        note: { type: string }
+    GmailSendInput:
+      type: object
+      required: [to, subject, body]
+      properties:
+        to: { type: string, format: email }
+        subject: { type: string }
+        body: { type: string }
+        fromName: { type: string }
+    GmailSendResult:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+        threadId: { type: [string, 'null'] }
     GcalSyncResult:
       type: object
       required: [imported, updated, total]

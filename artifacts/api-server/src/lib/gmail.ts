@@ -171,3 +171,86 @@ export async function syncGmailInbox(opts: { autoTriage?: boolean; maxResults?: 
 
   return { imported, skipped, total: messageRefs.length, triaged };
 }
+
+/**
+ * Send an email via the Gmail API. Uses the connected Gmail integration's
+ * `gmail.send` scope, which IS granted by the Replit Gmail blueprint.
+ */
+export interface GmailSendResult {
+  id: string;
+  threadId?: string;
+}
+
+function base64UrlEncode(input: string): string {
+  return Buffer.from(input, "utf-8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function escapeHeader(value: string): string {
+  // Strip CR/LF to prevent header injection, normalize whitespace
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+/** RFC 2047 encoded-word for header values containing non-ASCII characters. */
+function encodeHeaderValue(value: string): string {
+  // Pure ASCII (printable) — no encoding needed.
+  // eslint-disable-next-line no-control-regex
+  if (/^[\x20-\x7E]*$/.test(value)) return value;
+  const b64 = Buffer.from(value, "utf-8").toString("base64");
+  return `=?UTF-8?B?${b64}?=`;
+}
+
+/** Wrap base64 body in 76-char lines per RFC 2045. */
+function chunk76(s: string): string {
+  const out: string[] = [];
+  for (let i = 0; i < s.length; i += 76) out.push(s.slice(i, i + 76));
+  return out.join("\r\n");
+}
+
+export async function sendGmailMessage(opts: {
+  to: string;
+  subject: string;
+  body: string;
+  fromName?: string;
+}): Promise<GmailSendResult> {
+  const to = escapeHeader(opts.to);
+  const subject = escapeHeader(opts.subject);
+  // Display name is intentionally NOT sent in a `From:` header — Gmail fills that
+  // from the authenticated account. Including a malformed `From: <name only>`
+  // causes Gmail to reject the message.
+
+  if (!to) throw new Error("Recipient address is required");
+
+  // Body always goes out base64-encoded so any UTF-8 content is safe.
+  const bodyBase64 = chunk76(Buffer.from(opts.body, "utf-8").toString("base64"));
+
+  const headers: string[] = [];
+  headers.push(`To: ${encodeHeaderValue(to)}`);
+  headers.push(`Subject: ${encodeHeaderValue(subject)}`);
+  headers.push("MIME-Version: 1.0");
+  headers.push('Content-Type: text/plain; charset="UTF-8"');
+  headers.push("Content-Transfer-Encoding: base64");
+
+  const message = `${headers.join("\r\n")}\r\n\r\n${bodyBase64}`;
+  const raw = base64UrlEncode(message);
+
+  const resp = await connectors.proxy(
+    "google-mail",
+    "/gmail/v1/users/me/messages/send",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ raw }),
+    },
+  );
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => "");
+    throw new Error(`Gmail send failed (${resp.status}): ${text.slice(0, 200)}`);
+  }
+  const json = (await resp.json()) as GmailSendResult;
+  await setSyncState({ provider: "gmail", cursor: `sent:${Date.now()}` });
+  return { id: json.id, threadId: json.threadId };
+}

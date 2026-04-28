@@ -30,6 +30,8 @@ export * from "./emailsGroupedCounts";
 export * from "./emailUpdate";
 export * from "./errorEnvelope";
 export * from "./gcalSyncResult";
+export * from "./gmailSendInput";
+export * from "./gmailSendResult";
 export * from "./gmailSyncResult";
 export * from "./handleBrowserLoginCallbackParams";
 export * from "./healthStatus";

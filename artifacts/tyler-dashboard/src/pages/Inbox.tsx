@@ -5,7 +5,8 @@ import {
   useGetEmailsGroupedByPriority,
   useTriageEmail,
   useGetProfile,
-  useSyncGmail,
+  useDraftEmailReply,
+  useSendGmail,
   getGetEmailsGroupedByPriorityQueryKey,
   getGetDashboardSummaryQueryKey,
 } from "@workspace/api-client-react";
@@ -15,62 +16,146 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Sparkles, ExternalLink, Copy, Check, RefreshCw } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Mail, Sparkles, Send, Copy, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+interface ReplyState {
+  // `sourceId` correlates a draft request with the dialog that opened it.
+  // null = manual compose (no draft fetch in flight).
+  sourceId: number | null;
+  toEmail: string;
+  toName: string;
+  subject: string;
+  body: string;
+  loadingDraft: boolean;
+}
 
 export default function Inbox() {
   const { data: emailsGrouped, isLoading } = useGetEmailsGroupedByPriority();
   const triageMutation = useTriageEmail();
-  const syncMutation = useSyncGmail();
+  const draftMutation = useDraftEmailReply();
+  const sendMutation = useSendGmail();
   const { data: profile } = useGetProfile();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const handleSync = () => {
-    syncMutation.mutate(undefined, {
-      onSuccess: (result) => {
-        toast({
-          title: "Gmail synced",
-          description: `${result.imported} new email${result.imported === 1 ? "" : "s"} imported${result.triaged ? `, ${result.triaged} auto-triaged` : ""}.`,
-        });
-        queryClient.invalidateQueries({ queryKey: getGetEmailsGroupedByPriorityQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
-      },
-      onError: () => {
-        toast({
-          title: "Gmail sync failed",
-          description: "Make sure the Google Mail connection is active.",
-          variant: "destructive",
-        });
-      },
-    });
-  };
-
+  const [reply, setReply] = useState<ReplyState | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   const handleTriage = (id: number) => {
-    triageMutation.mutate({ id }, {
-      onSuccess: () => {
-        toast({ title: "Email triaged", description: "AI summary updated." });
-        queryClient.invalidateQueries({ queryKey: getGetEmailsGroupedByPriorityQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+    triageMutation.mutate(
+      { id },
+      {
+        onSuccess: () => {
+          toast({ title: "Email triaged", description: "AI summary updated." });
+          queryClient.invalidateQueries({ queryKey: getGetEmailsGroupedByPriorityQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+        },
+        onError: () =>
+          toast({
+            title: "Triage failed",
+            description: "Please try again in a moment.",
+            variant: "destructive",
+          }),
       },
-      onError: () => {
-        toast({ title: "Triage failed", description: "Please try again in a moment.", variant: "destructive" });
-      }
+    );
+  };
+
+  const openReplyDialog = (email: {
+    id: number;
+    fromName: string;
+    fromEmail: string;
+    subject: string;
+  }) => {
+    const sourceId = email.id;
+    setReply({
+      sourceId,
+      toEmail: email.fromEmail,
+      toName: email.fromName,
+      subject: `Re: ${email.subject}`,
+      body: "",
+      loadingDraft: true,
+    });
+    draftMutation.mutate(
+      { id: sourceId, data: {} },
+      {
+        onSuccess: (draft) => {
+          // Drop the response if the user opened a different dialog (or closed it)
+          // before this draft completed.
+          setReply((prev) =>
+            prev && prev.sourceId === sourceId
+              ? {
+                  ...prev,
+                  subject: draft.subject || prev.subject,
+                  body: draft.body || "",
+                  loadingDraft: false,
+                }
+              : prev,
+          );
+        },
+        onError: () => {
+          setReply((prev) =>
+            prev && prev.sourceId === sourceId ? { ...prev, loadingDraft: false } : prev,
+          );
+          toast({
+            title: "Couldn't draft a reply",
+            description: "You can still write the message yourself.",
+            variant: "destructive",
+          });
+        },
+      },
+    );
+  };
+
+  const openComposeDialog = () => {
+    setReply({
+      sourceId: null,
+      toEmail: "",
+      toName: "",
+      subject: "",
+      body: "",
+      loadingDraft: false,
     });
   };
 
-  const getMailtoLink = (email: any) => {
-    const subject = encodeURIComponent(`Re: ${email.subject}`);
-    const body = encodeURIComponent(`\n\nOn ${format(new Date(email.receivedAt), "PPpp")}, ${email.fromName} wrote:\n> ${email.body.replace(/\n/g, '\n> ')}`);
-    
-    if (profile?.defaultEmailClient === "Gmail in browser") {
-      return `https://mail.google.com/mail/?view=cm&fs=1&to=${email.fromEmail}&su=${subject}&body=${body}`;
-    } else if (profile?.defaultEmailClient === "Outlook web") {
-      return `https://outlook.office.com/mail/deeplink/compose?to=${email.fromEmail}&subject=${subject}&body=${body}`;
-    }
-    return `mailto:${email.fromEmail}?subject=${subject}&body=${body}`;
+  const handleSend = () => {
+    if (!reply) return;
+    sendMutation.mutate(
+      {
+        data: {
+          to: reply.toEmail,
+          subject: reply.subject,
+          body: reply.body,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast({
+            title: "Sent",
+            description: `Email sent to ${reply.toEmail}.`,
+          });
+          setReply(null);
+        },
+        onError: (err: unknown) => {
+          const msg =
+            err && typeof err === "object" && "message" in err
+              ? String((err as { message?: unknown }).message)
+              : "Gmail rejected the send. Make sure the Gmail connection is active.";
+          toast({ title: "Send failed", description: msg, variant: "destructive" });
+        },
+      },
+    );
   };
 
   const handleCopy = (emailStr: string, id: number) => {
@@ -107,12 +192,19 @@ export default function Inbox() {
                       <div>
                         <div className="flex items-center gap-3 mb-1">
                           <span className="font-semibold text-lg">{email.fromName}</span>
-                          <span className="text-muted-foreground text-sm">&lt;{email.fromEmail}&gt;</span>
-                          <Badge variant={
-                            email.priority === 'urgent' ? 'destructive' :
-                            email.priority === 'high' ? 'default' :
-                            'secondary'
-                          } className="capitalize">
+                          <span className="text-muted-foreground text-sm">
+                            &lt;{email.fromEmail}&gt;
+                          </span>
+                          <Badge
+                            variant={
+                              email.priority === "urgent"
+                                ? "destructive"
+                                : email.priority === "high"
+                                  ? "default"
+                                  : "secondary"
+                            }
+                            className="capitalize"
+                          >
                             {email.priority}
                           </Badge>
                         </div>
@@ -129,18 +221,18 @@ export default function Inbox() {
                           <Sparkles className="w-4 h-4" />
                           AI Summary
                         </div>
-                        <p className="text-sm text-foreground/90 leading-relaxed">{email.aiSummary}</p>
+                        <p className="text-sm text-foreground/90 leading-relaxed">
+                          {email.aiSummary}
+                        </p>
                       </div>
                     )}
 
-                    <div className="text-sm text-muted-foreground line-clamp-3">
-                      {email.body}
-                    </div>
+                    <div className="text-sm text-muted-foreground line-clamp-3">{email.body}</div>
                   </div>
 
                   <div className="shrink-0 flex md:flex-col gap-2">
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       className="w-full justify-start"
                       onClick={() => handleTriage(email.id)}
                       disabled={triageMutation.isPending}
@@ -148,20 +240,24 @@ export default function Inbox() {
                       <Sparkles className="w-4 h-4 mr-2" />
                       Triage with AI
                     </Button>
-                    <Button 
-                      variant="default" 
+                    <Button
+                      variant="default"
                       className="w-full justify-start"
-                      onClick={() => window.open(getMailtoLink(email), '_blank')}
+                      onClick={() => openReplyDialog(email)}
                     >
-                      <ExternalLink className="w-4 h-4 mr-2" />
+                      <Send className="w-4 h-4 mr-2" />
                       Reply
                     </Button>
-                    <Button 
-                      variant="ghost" 
+                    <Button
+                      variant="ghost"
                       className="w-full justify-start"
                       onClick={() => handleCopy(email.fromEmail, email.id)}
                     >
-                      {copiedId === email.id ? <Check className="w-4 h-4 mr-2 text-green-500" /> : <Copy className="w-4 h-4 mr-2" />}
+                      {copiedId === email.id ? (
+                        <Check className="w-4 h-4 mr-2 text-green-500" />
+                      ) : (
+                        <Copy className="w-4 h-4 mr-2" />
+                      )}
                       Copy address
                     </Button>
                   </div>
@@ -179,14 +275,12 @@ export default function Inbox() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Inbox</h2>
-          <p className="text-muted-foreground mt-1">AI-triaged priority email</p>
+          <p className="text-muted-foreground mt-1">
+            AI-triaged priority email — replies send through your Gmail account
+          </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={handleSync} disabled={syncMutation.isPending}>
-            <RefreshCw className={`w-4 h-4 mr-2 ${syncMutation.isPending ? "animate-spin" : ""}`} />
-            {syncMutation.isPending ? "Syncing…" : "Sync Gmail"}
-          </Button>
-          <Button onClick={() => window.open(getMailtoLink({ subject: "", body: "", fromEmail: "", receivedAt: new Date().toISOString(), fromName: "" }), '_blank')}>
+          <Button onClick={openComposeDialog}>
             <Mail className="w-4 h-4 mr-2" />
             Compose
           </Button>
@@ -195,37 +289,112 @@ export default function Inbox() {
 
       {isLoading ? (
         <div className="space-y-4">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="h-48 w-full" />)}
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-48 w-full" />
+          ))}
         </div>
       ) : (
         <Tabs defaultValue="urgent" className="w-full">
           <TabsList className="mb-6">
             <TabsTrigger value="urgent" className="gap-2">
               Urgent
-              {emailsGrouped?.counts.urgent ? <Badge variant="destructive" className="ml-1">{emailsGrouped.counts.urgent}</Badge> : null}
+              {emailsGrouped?.counts.urgent ? (
+                <Badge variant="destructive" className="ml-1">
+                  {emailsGrouped.counts.urgent}
+                </Badge>
+              ) : null}
             </TabsTrigger>
             <TabsTrigger value="high" className="gap-2">
               High
-              {emailsGrouped?.counts.high ? <Badge variant="secondary" className="ml-1">{emailsGrouped.counts.high}</Badge> : null}
+              {emailsGrouped?.counts.high ? (
+                <Badge variant="secondary" className="ml-1">
+                  {emailsGrouped.counts.high}
+                </Badge>
+              ) : null}
             </TabsTrigger>
             <TabsTrigger value="normal">Normal</TabsTrigger>
             <TabsTrigger value="low">Low</TabsTrigger>
           </TabsList>
-          
-          <TabsContent value="urgent">
-            {renderEmailList(emailsGrouped?.urgent || [])}
-          </TabsContent>
-          <TabsContent value="high">
-            {renderEmailList(emailsGrouped?.high || [])}
-          </TabsContent>
-          <TabsContent value="normal">
-            {renderEmailList(emailsGrouped?.normal || [])}
-          </TabsContent>
-          <TabsContent value="low">
-            {renderEmailList(emailsGrouped?.low || [])}
-          </TabsContent>
+
+          <TabsContent value="urgent">{renderEmailList(emailsGrouped?.urgent || [])}</TabsContent>
+          <TabsContent value="high">{renderEmailList(emailsGrouped?.high || [])}</TabsContent>
+          <TabsContent value="normal">{renderEmailList(emailsGrouped?.normal || [])}</TabsContent>
+          <TabsContent value="low">{renderEmailList(emailsGrouped?.low || [])}</TabsContent>
         </Tabs>
       )}
+
+      <Dialog open={!!reply} onOpenChange={(o) => !o && setReply(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="w-5 h-5" />
+              Send via Gmail
+            </DialogTitle>
+            <DialogDescription>
+              {reply?.loadingDraft
+                ? "Drafting a reply with AI…"
+                : "Review and send. This goes out from your connected Gmail account."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {reply && (
+            <div className="space-y-4 pt-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="reply-to">To</Label>
+                <Input
+                  id="reply-to"
+                  type="email"
+                  value={reply.toEmail}
+                  onChange={(e) => setReply({ ...reply, toEmail: e.target.value })}
+                  placeholder="recipient@example.com"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="reply-subject">Subject</Label>
+                <Input
+                  id="reply-subject"
+                  value={reply.subject}
+                  onChange={(e) => setReply({ ...reply, subject: e.target.value })}
+                  placeholder="Subject"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="reply-body">Message</Label>
+                <Textarea
+                  id="reply-body"
+                  value={reply.body}
+                  onChange={(e) => setReply({ ...reply, body: e.target.value })}
+                  rows={12}
+                  placeholder={
+                    reply.loadingDraft ? "AI is drafting…" : "Write your message here…"
+                  }
+                  disabled={reply.loadingDraft}
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setReply(null)} disabled={sendMutation.isPending}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSend}
+              disabled={
+                sendMutation.isPending ||
+                !reply ||
+                reply.loadingDraft ||
+                !reply.toEmail ||
+                !reply.subject ||
+                !reply.body.trim()
+              }
+            >
+              <Send className="w-4 h-4 mr-2" />
+              {sendMutation.isPending ? "Sending…" : "Send via Gmail"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

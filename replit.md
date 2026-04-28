@@ -73,11 +73,12 @@ This dashboard is **owner-only** and now wired to live business data.
 - `requireOwner` middleware (mounted in `routes/index.ts` after `/api/auth` and `/api/healthz`) returns **401** for anonymous callers and **403** for any signed-in user whose email ≠ `OWNER_EMAIL` (defaults to `tbssystems001@gmail.com`).
 - The frontend `<AuthGate>` in `App.tsx` shows the Login screen when signed out, an Access Denied screen for the wrong email, and the dashboard for the owner. Sign-out lives in **Settings**.
 
-### 2. Live Gmail sync (`POST /api/gmail/sync`)
-- Pulls the most recent 25 INBOX messages via `connectors.proxy("google-mail", …)`.
-- Normalizes addresses, decodes base64-url bodies (preferring `text/plain`, falling back to stripped HTML), and inserts with `external_id = "gmail:<id>"` so re-runs are idempotent.
-- After the first real sync, stale `source = 'manual'` seed emails are removed so the inbox shows live mail.
-- A "Sync Gmail" button on the Inbox page, plus a 10-minute background poll, both invoke this with auto-triage enabled.
+### 2. Gmail integration — send-only mode (`POST /api/gmail/send`)
+- The Replit Gmail blueprint only grants `gmail.send` (and add-on / labels scopes); it does **not** grant `gmail.readonly` or `gmail.modify`. As a result, listing inbox messages always returns 403, and the `syncGmailInbox()` code path is intentionally inert.
+- `POST /api/gmail/sync` returns a no-op shape `{ imported: 0, skipped: 0, total: 0, triaged: 0, note: "..." }` so legacy clients don't error.
+- `POST /api/gmail/send` (zod-validated `{ to, subject, body, fromName? }`) builds an RFC 2822 message, base64url-encodes it, and POSTs to `/gmail/v1/users/me/messages/send` through the connector proxy. Headers are CR/LF-stripped to prevent injection.
+- The Inbox page's **Reply** button now opens a dialog: it calls `POST /api/emails/:id/draft-reply` for an AI-drafted subject + body, lets the owner edit, then sends via the new endpoint.
+- **To get true live inbox read** (option 2 from the original design), set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` as secrets and rewire `lib/gmail.ts:syncGmailInbox` to call Google directly with `gmail.readonly` scope. The schema and `external_id` dedupe logic are already in place.
 
 ### 3. Two-way Google Calendar sync (`POST /api/gcal/sync`)
 - Pulls events from −7d to +60d on the primary calendar, dedupes by `external_id = "gcal:<id>"`, and **updates** existing rows when Google's copy changes.

@@ -100,13 +100,29 @@ export const GetIntegrationsStatusResponse = zod.object({
 });
 
 /**
- * @summary Pull recent Gmail messages into the inbox
+ * @summary (Disabled) Returns an empty result — inbox read scope is not granted by the current Gmail connection.
  */
 export const SyncGmailResponse = zod.object({
   imported: zod.number(),
   skipped: zod.number(),
   total: zod.number(),
   triaged: zod.number().optional(),
+  note: zod.string().optional(),
+});
+
+/**
+ * @summary Send an email via the connected Gmail account
+ */
+export const SendGmailBody = zod.object({
+  to: zod.string().email(),
+  subject: zod.string(),
+  body: zod.string(),
+  fromName: zod.string().optional(),
+});
+
+export const SendGmailResponse = zod.object({
+  id: zod.string(),
+  threadId: zod.string().nullish(),
 });
 
 /**
