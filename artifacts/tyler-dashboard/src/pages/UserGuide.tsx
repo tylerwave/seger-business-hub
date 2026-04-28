@@ -142,6 +142,14 @@ export default function UserGuide() {
               Click <strong>Compose</strong> at the top of the Inbox to open a blank
               dialog. Fill in the recipient, subject, and message, then send.
             </p>
+            <h4>Removing an email from the Inbox</h4>
+            <p>
+              Click the <strong>Delete</strong> button on the right side of any email
+              card. After confirming, the message disappears from your dashboard Inbox
+              and is moved to the <strong>Recycle Bin</strong> (see section 10). This
+              does <em>not</em> delete the original message from your real Gmail
+              account — it just hides it from this dashboard view.
+            </p>
             <h4>What about reading new mail?</h4>
             <p>
               The dashboard is currently set up in <strong>send-only mode</strong> for
@@ -166,6 +174,11 @@ export default function UserGuide() {
                 Use the <strong>New Event</strong> button to add an appointment. It will
                 appear on your real Google Calendar within a few seconds.
               </li>
+              <li>
+                <strong>Remove an event:</strong> Hover over an event card and click the
+                small trash-can icon that appears. After confirming, the event moves to
+                the Recycle Bin and disappears from this view.
+              </li>
             </ul>
           </Section>
 
@@ -187,6 +200,11 @@ export default function UserGuide() {
                 <strong>Search:</strong> Use the search box to find someone by name,
                 company, or email.
               </li>
+              <li>
+                <strong>Remove a contact:</strong> Hover over a contact card and click
+                the small trash-can icon in the top-right. After confirming, the contact
+                moves to the Recycle Bin.
+              </li>
             </ul>
           </Section>
 
@@ -203,21 +221,33 @@ export default function UserGuide() {
               Each call can be linked to a contact and to a project, so the history
               stays connected to the right person and the right job.
             </p>
+            <p>
+              <strong>Remove a call log:</strong> Hover over the row and click the small
+              trash-can icon at the right edge. After confirming, the entry moves to the
+              Recycle Bin.
+            </p>
           </Section>
 
           <Section title="7. Projects">
             <p>
-              Projects keeps your client work organized. Each project tracks:
+              Projects keeps your client work organized into <strong>folders</strong> on
+              the left and <strong>notes</strong> in the middle. Click a folder to see
+              its notes; click a note to open it in the editor. Notes save
+              automatically as you type.
             </p>
-            <ul>
-              <li>The client name and project title.</li>
-              <li>Status (Planning, In Progress, On Hold, Completed).</li>
-              <li>Start and target end dates.</li>
-              <li>Notes and a running timeline of activity.</li>
-            </ul>
+            <h4>Removing a note</h4>
             <p>
-              Use the status filter at the top to focus on the projects that need
-              attention now.
+              Hover over the note in the middle list and click the small trash-can
+              icon — or open the note and click the trash-can in the editor's top
+              toolbar. After confirming, the note moves to the Recycle Bin.
+            </p>
+            <h4>Removing a folder</h4>
+            <p>
+              Hover over the folder in the left sidebar and click the small trash-can
+              icon. <strong>Important:</strong> deleting a folder also moves every
+              sub-folder and every note inside it to the Recycle Bin. The confirmation
+              dialog will remind you of this before anything happens, and everything
+              can be restored from the Recycle Bin if you change your mind.
             </p>
           </Section>
 
@@ -252,7 +282,52 @@ export default function UserGuide() {
             </p>
           </Section>
 
-          <Section title="10. Tips and best practices">
+          <Section title="10. Recycle Bin">
+            <p>
+              Anything you delete from Inbox, Contacts, Calls, Calendar, or Projects
+              isn't gone for good — it goes into the <strong>Recycle Bin</strong>, which
+              you'll find near the bottom of the left sidebar. From there you have two
+              choices for each item:
+            </p>
+            <ul>
+              <li>
+                <strong>Restore</strong> — sends the item back to its original page,
+                exactly as it was.
+              </li>
+              <li>
+                <strong>Delete forever</strong> — removes the item from the database
+                permanently. This action cannot be undone.
+              </li>
+            </ul>
+            <p>
+              The Recycle Bin page also shows a count next to each category and an
+              <strong> Empty Recycle Bin</strong> button at the top that permanently
+              removes everything inside it in one step. Use that if you want to clear
+              out test or demo data quickly.
+            </p>
+            <h4>What this means in practice</h4>
+            <ul>
+              <li>
+                Day-to-day, the Delete button is safe — you can always change your
+                mind.
+              </li>
+              <li>
+                If you're cleaning house and want the data truly gone, delete the items
+                first, then visit the Recycle Bin and choose <em>Empty Recycle Bin</em>
+                {" "}or <em>Delete forever</em>.
+              </li>
+              <li>
+                Deleting a project folder cascades — the folder and every note inside
+                land in the Recycle Bin together, and they restore together too.
+              </li>
+              <li>
+                Emails deleted from the dashboard Inbox only leave the dashboard. The
+                original message stays untouched in your Gmail account.
+              </li>
+            </ul>
+          </Section>
+
+          <Section title="11. Tips and best practices">
             <ul>
               <li>
                 <strong>Trust but verify the AI.</strong> Always read drafts before
@@ -273,7 +348,7 @@ export default function UserGuide() {
             </ul>
           </Section>
 
-          <Section title="11. Troubleshooting">
+          <Section title="12. Troubleshooting">
             <h4>I can't sign in</h4>
             <p>
               Make sure you're using <code>tbssystems001@gmail.com</code>. The dashboard
@@ -298,7 +373,7 @@ export default function UserGuide() {
             </p>
           </Section>
 
-          <Section title="12. Privacy and security">
+          <Section title="13. Privacy and security">
             <ul>
               <li>
                 Only your Google account can sign in. Anyone else who visits the URL
@@ -317,7 +392,7 @@ export default function UserGuide() {
             </ul>
           </Section>
 
-          <Section title="13. Future upgrades (optional)">
+          <Section title="14. Future upgrades (optional)">
             <ul>
               <li>
                 <strong>Full inbox reading inside the dashboard.</strong> Today the
