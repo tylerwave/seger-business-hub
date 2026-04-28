@@ -7,6 +7,7 @@ import {
   useGetProfile,
   useDraftEmailReply,
   useSendGmail,
+  useDeleteEmail,
   getGetEmailsGroupedByPriorityQueryKey,
   getGetDashboardSummaryQueryKey,
 } from "@workspace/api-client-react";
@@ -27,7 +28,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Mail, Sparkles, Send, Copy, Check } from "lucide-react";
+import { Mail, Sparkles, Send, Copy, Check, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 
 interface ReplyState {
@@ -46,12 +57,44 @@ export default function Inbox() {
   const triageMutation = useTriageEmail();
   const draftMutation = useDraftEmailReply();
   const sendMutation = useSendGmail();
+  const deleteMutation = useDeleteEmail();
   const { data: profile } = useGetProfile();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const [reply, setReply] = useState<ReplyState | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: number; subject: string } | null>(
+    null,
+  );
+
+  const handleDelete = () => {
+    if (!pendingDelete) return;
+    const { id, subject } = pendingDelete;
+    deleteMutation.mutate(
+      { id },
+      {
+        onSuccess: () => {
+          toast({
+            title: "Moved to Recycle Bin",
+            description: `"${subject}" can be restored from Recycle Bin.`,
+          });
+          queryClient.invalidateQueries({
+            queryKey: getGetEmailsGroupedByPriorityQueryKey(),
+          });
+          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+          setPendingDelete(null);
+        },
+        onError: () => {
+          toast({
+            title: "Couldn't delete email",
+            description: "Please try again.",
+            variant: "destructive",
+          });
+        },
+      },
+    );
+  };
 
   const handleTriage = (id: number) => {
     triageMutation.mutate(
@@ -260,6 +303,17 @@ export default function Inbox() {
                       )}
                       Copy address
                     </Button>
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start text-muted-foreground hover:text-destructive"
+                      onClick={() =>
+                        setPendingDelete({ id: email.id, subject: email.subject })
+                      }
+                      aria-label={`Delete email: ${email.subject}`}
+                    >
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Delete
+                    </Button>
                   </div>
                 </div>
               </CardContent>
@@ -395,6 +449,31 @@ export default function Inbox() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Move email to Recycle Bin?</AlertDialogTitle>
+            <AlertDialogDescription>
+              "{pendingDelete?.subject}" will be hidden from your inbox. You can restore it from
+              the Recycle Bin. (This does not delete the message from Gmail.)
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
+              disabled={deleteMutation.isPending}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteMutation.isPending ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
