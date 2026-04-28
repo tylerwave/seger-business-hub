@@ -16,6 +16,7 @@ export const calendarEventsTable = pgTable("calendar_events", {
   allDay: boolean("all_day").default(false).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
 
 export const insertCalendarEventSchema = createInsertSchema(calendarEventsTable).omit({

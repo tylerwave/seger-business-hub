@@ -102,3 +102,16 @@ This dashboard is **owner-only** and now wired to live business data.
 ### Tables touched
 - `emails`, `calendar_events`, `call_logs` each gained `external_id` (UNIQUE) + `source` columns for dedupe.
 - New tables: `users`, `sessions` (Replit Auth), `integration_sync`.
+
+### 6. Recycle Bin / soft-delete (`/api/trash`, `/trash` page) — Apr 2026
+- All 6 user-facing tables (`emails`, `contacts`, `call_logs`, `project_folders`, `calendar_events`, `notes`) gained a nullable `deleted_at` timestamptz column.
+- Every existing `DELETE /api/<entity>/:id` is now a **soft delete** (`SET deleted_at = NOW()`). All list / by-id / dashboard / secretary read paths filter out `deleted_at IS NOT NULL`.
+- New router `routes/trash.ts`:
+  - `GET /api/trash` → `{ total, emails[], contacts[], calls[], projects[], events[], notes[] }`, each item `{ id, title, subtitle, deletedAt }`.
+  - `POST /api/trash/restore/:type/:id` — scoped to rows with `deleted_at IS NOT NULL` (404 otherwise).
+  - `DELETE /api/trash/forever/:type/:id` — same scope; cannot ever hard-delete a live row through this endpoint.
+  - `POST /api/trash/empty` — purges every soft-deleted row across all 6 tables in one shot.
+- **Project folder cascade**: `DELETE /api/projects/folders/:id` recursively soft-deletes the folder + every descendant folder + every note inside any of them, in one transaction. Restore acts on a single folder only — children stay in the bin so the user can restore them selectively.
+- Frontend: new `pages/Trash.tsx` (sectioned list, restore + delete-forever per row, "Empty trash" with confirm dialog, empty state). Sidebar entry "Recycle Bin" between Secretary and User Guide. Route `/trash`.
+- OpenAPI updated with `TrashItem`, `TrashContents`, `TrashEmptyResult` schemas + 4 new operations. Codegen regenerates React-Query hooks: `useGetTrash`, `useRestoreFromTrash`, `useDeleteForever`, `useEmptyTrash`.
+- **Why this exists**: production DB cannot be wiped via the agent's read-only SQL access — Anthony clears live data himself by deleting from the dashboard then choosing "Empty trash".

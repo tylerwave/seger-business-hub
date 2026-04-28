@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, calendarEventsTable, insertCalendarEventSchema } from "@workspace/db";
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import { pushEventToGoogleCalendar } from "../lib/gcal";
 import { isConnectorAvailable } from "../lib/connectors";
@@ -12,14 +12,13 @@ router.get("/calendar/events", async (req, res, next) => {
   try {
     const fromStr = typeof req.query["from"] === "string" ? req.query["from"] : undefined;
     const toStr = typeof req.query["to"] === "string" ? req.query["to"] : undefined;
-    const conditions = [];
+    const conditions = [isNull(calendarEventsTable.deletedAt)];
     if (fromStr) conditions.push(gte(calendarEventsTable.startsAt, new Date(fromStr)));
     if (toStr) conditions.push(lte(calendarEventsTable.startsAt, new Date(toStr)));
-    const where = conditions.length ? and(...conditions) : undefined;
     const rows = await db
       .select()
       .from(calendarEventsTable)
-      .where(where)
+      .where(and(...conditions))
       .orderBy(asc(calendarEventsTable.startsAt));
     res.json(rows);
   } catch (e) {
@@ -59,6 +58,7 @@ router.get("/calendar/events/today", async (_req, res, next) => {
       .from(calendarEventsTable)
       .where(
         and(
+          isNull(calendarEventsTable.deletedAt),
           gte(calendarEventsTable.startsAt, start),
           lte(calendarEventsTable.startsAt, end),
         ),
@@ -80,6 +80,7 @@ router.get("/calendar/events/upcoming", async (_req, res, next) => {
       .from(calendarEventsTable)
       .where(
         and(
+          isNull(calendarEventsTable.deletedAt),
           gte(calendarEventsTable.startsAt, now),
           lte(calendarEventsTable.startsAt, horizon),
         ),
@@ -119,7 +120,10 @@ router.patch("/calendar/events/:id", async (req, res, next) => {
 router.delete("/calendar/events/:id", async (req, res, next) => {
   try {
     const id = z.coerce.number().parse(req.params["id"]);
-    await db.delete(calendarEventsTable).where(eq(calendarEventsTable.id, id));
+    await db
+      .update(calendarEventsTable)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(calendarEventsTable.id, id));
     res.json({ success: true });
   } catch (e) {
     next(e);

@@ -869,6 +869,81 @@ export const DeleteNoteResponse = zod.object({
   success: zod.boolean(),
 });
 
+export const GetTrashResponse = zod.object({
+  total: zod.number(),
+  emails: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string().nullable(),
+      subtitle: zod.string().nullish(),
+      deletedAt: zod.coerce.date().nullable(),
+    }),
+  ),
+  contacts: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string().nullable(),
+      subtitle: zod.string().nullish(),
+      deletedAt: zod.coerce.date().nullable(),
+    }),
+  ),
+  calls: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string().nullable(),
+      subtitle: zod.string().nullish(),
+      deletedAt: zod.coerce.date().nullable(),
+    }),
+  ),
+  projects: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string().nullable(),
+      subtitle: zod.string().nullish(),
+      deletedAt: zod.coerce.date().nullable(),
+    }),
+  ),
+  events: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string().nullable(),
+      subtitle: zod.string().nullish(),
+      deletedAt: zod.coerce.date().nullable(),
+    }),
+  ),
+  notes: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string().nullable(),
+      subtitle: zod.string().nullish(),
+      deletedAt: zod.coerce.date().nullable(),
+    }),
+  ),
+});
+
+export const RestoreFromTrashParams = zod.object({
+  type: zod.enum(["email", "contact", "call", "project", "event", "note"]),
+  id: zod.coerce.number(),
+});
+
+export const RestoreFromTrashResponse = zod.object({
+  success: zod.boolean(),
+});
+
+export const DeleteForeverParams = zod.object({
+  type: zod.enum(["email", "contact", "call", "project", "event", "note"]),
+  id: zod.coerce.number(),
+});
+
+export const DeleteForeverResponse = zod.object({
+  success: zod.boolean(),
+});
+
+export const EmptyTrashResponse = zod.object({
+  success: zod.boolean(),
+  total: zod.number(),
+});
+
 /**
  * @summary Ask the AI secretary about emails, calls, contacts, and schedule
  */

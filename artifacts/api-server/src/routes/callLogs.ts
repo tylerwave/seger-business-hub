@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, callLogsTable, insertCallLogSchema } from "@workspace/db";
-import { and, desc, eq, gte, lte } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -11,11 +11,12 @@ router.get("/call-logs", async (req, res, next) => {
     const contactId = req.query["contactId"]
       ? z.coerce.number().parse(req.query["contactId"])
       : undefined;
-    const where = contactId ? eq(callLogsTable.contactId, contactId) : undefined;
+    const conditions = [isNull(callLogsTable.deletedAt)];
+    if (contactId) conditions.push(eq(callLogsTable.contactId, contactId));
     const rows = await db
       .select()
       .from(callLogsTable)
-      .where(where)
+      .where(and(...conditions))
       .orderBy(desc(callLogsTable.occurredAt))
       .limit(limit);
     res.json(rows);
@@ -49,7 +50,11 @@ router.get("/call-logs/today", async (_req, res, next) => {
       .select()
       .from(callLogsTable)
       .where(
-        and(gte(callLogsTable.occurredAt, start), lte(callLogsTable.occurredAt, end)),
+        and(
+          isNull(callLogsTable.deletedAt),
+          gte(callLogsTable.occurredAt, start),
+          lte(callLogsTable.occurredAt, end),
+        ),
       )
       .orderBy(desc(callLogsTable.occurredAt));
     res.json(rows);
@@ -85,7 +90,10 @@ router.patch("/call-logs/:id", async (req, res, next) => {
 router.delete("/call-logs/:id", async (req, res, next) => {
   try {
     const id = z.coerce.number().parse(req.params["id"]);
-    await db.delete(callLogsTable).where(eq(callLogsTable.id, id));
+    await db
+      .update(callLogsTable)
+      .set({ deletedAt: new Date() })
+      .where(eq(callLogsTable.id, id));
     res.json({ success: true });
   } catch (e) {
     next(e);

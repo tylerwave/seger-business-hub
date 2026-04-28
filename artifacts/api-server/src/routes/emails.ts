@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, emailsTable, insertEmailSchema } from "@workspace/db";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
 
@@ -11,7 +11,7 @@ router.get("/emails", async (req, res, next) => {
     const priority = typeof req.query["priority"] === "string" ? req.query["priority"] : undefined;
     const category = typeof req.query["category"] === "string" ? req.query["category"] : undefined;
     const search = typeof req.query["search"] === "string" ? req.query["search"] : undefined;
-    const conditions = [eq(emailsTable.archived, false)];
+    const conditions = [isNull(emailsTable.deletedAt), eq(emailsTable.archived, false)];
     if (priority) conditions.push(eq(emailsTable.priority, priority));
     if (category) conditions.push(eq(emailsTable.category, category));
     if (search) {
@@ -54,7 +54,7 @@ router.get("/emails/grouped", async (_req, res, next) => {
     const rows = await db
       .select()
       .from(emailsTable)
-      .where(eq(emailsTable.archived, false))
+      .where(and(isNull(emailsTable.deletedAt), eq(emailsTable.archived, false)))
       .orderBy(desc(emailsTable.receivedAt));
     const grouped = {
       urgent: rows.filter((r) => r.priority === "urgent"),
@@ -98,7 +98,10 @@ router.patch("/emails/:id", async (req, res, next) => {
 router.delete("/emails/:id", async (req, res, next) => {
   try {
     const id = z.coerce.number().parse(req.params["id"]);
-    await db.delete(emailsTable).where(eq(emailsTable.id, id));
+    await db
+      .update(emailsTable)
+      .set({ deletedAt: new Date() })
+      .where(eq(emailsTable.id, id));
     res.json({ success: true });
   } catch (e) {
     next(e);

@@ -6,7 +6,7 @@ import {
   callLogsTable,
   contactsTable,
 } from "@workspace/db";
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lte } from "drizzle-orm";
 import { openai } from "@workspace/integrations-openai-ai-server";
 
 const router: IRouter = Router();
@@ -24,7 +24,7 @@ async function buildContext() {
       db
         .select()
         .from(emailsTable)
-        .where(eq(emailsTable.archived, false))
+        .where(and(isNull(emailsTable.deletedAt), eq(emailsTable.archived, false)))
         .orderBy(desc(emailsTable.receivedAt))
         .limit(20),
       db
@@ -32,6 +32,7 @@ async function buildContext() {
         .from(calendarEventsTable)
         .where(
           and(
+            isNull(calendarEventsTable.deletedAt),
             gte(calendarEventsTable.startsAt, start),
             lte(calendarEventsTable.startsAt, end),
           ),
@@ -42,6 +43,7 @@ async function buildContext() {
         .from(calendarEventsTable)
         .where(
           and(
+            isNull(calendarEventsTable.deletedAt),
             gte(calendarEventsTable.startsAt, end),
             lte(calendarEventsTable.startsAt, upcoming),
           ),
@@ -53,6 +55,7 @@ async function buildContext() {
         .from(callLogsTable)
         .where(
           and(
+            isNull(callLogsTable.deletedAt),
             gte(callLogsTable.occurredAt, start),
             lte(callLogsTable.occurredAt, end),
           ),
@@ -61,12 +64,15 @@ async function buildContext() {
       db
         .select()
         .from(callLogsTable)
-        .where(eq(callLogsTable.followUpRequired, true))
+        .where(
+          and(isNull(callLogsTable.deletedAt), eq(callLogsTable.followUpRequired, true)),
+        )
         .orderBy(asc(callLogsTable.followUpAt))
         .limit(10),
       db
         .select()
         .from(contactsTable)
+        .where(isNull(contactsTable.deletedAt))
         .orderBy(desc(contactsTable.updatedAt))
         .limit(15),
     ]);

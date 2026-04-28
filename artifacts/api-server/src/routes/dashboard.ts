@@ -8,7 +8,7 @@ import {
   notesTable,
   projectFoldersTable,
 } from "@workspace/db";
-import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -35,16 +35,29 @@ router.get("/dashboard/summary", async (_req, res, next) => {
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(emailsTable)
-        .where(and(eq(emailsTable.read, false), eq(emailsTable.archived, false))),
+        .where(
+          and(
+            isNull(emailsTable.deletedAt),
+            eq(emailsTable.read, false),
+            eq(emailsTable.archived, false),
+          ),
+        ),
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(emailsTable)
-        .where(and(eq(emailsTable.priority, "urgent"), eq(emailsTable.archived, false))),
+        .where(
+          and(
+            isNull(emailsTable.deletedAt),
+            eq(emailsTable.priority, "urgent"),
+            eq(emailsTable.archived, false),
+          ),
+        ),
       db
         .select()
         .from(calendarEventsTable)
         .where(
           and(
+            isNull(calendarEventsTable.deletedAt),
             gte(calendarEventsTable.startsAt, start),
             lte(calendarEventsTable.startsAt, end),
           ),
@@ -55,6 +68,7 @@ router.get("/dashboard/summary", async (_req, res, next) => {
         .from(callLogsTable)
         .where(
           and(
+            isNull(callLogsTable.deletedAt),
             gte(callLogsTable.occurredAt, start),
             lte(callLogsTable.occurredAt, end),
           ),
@@ -62,18 +76,34 @@ router.get("/dashboard/summary", async (_req, res, next) => {
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(callLogsTable)
-        .where(eq(callLogsTable.status, "missed")),
+        .where(and(isNull(callLogsTable.deletedAt), eq(callLogsTable.status, "missed"))),
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(callLogsTable)
-        .where(eq(callLogsTable.followUpRequired, true)),
-      db.select({ count: sql<number>`count(*)::int` }).from(contactsTable),
-      db.select({ count: sql<number>`count(*)::int` }).from(notesTable),
-      db.select({ count: sql<number>`count(*)::int` }).from(projectFoldersTable),
+        .where(
+          and(isNull(callLogsTable.deletedAt), eq(callLogsTable.followUpRequired, true)),
+        ),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(contactsTable)
+        .where(isNull(contactsTable.deletedAt)),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(notesTable)
+        .where(isNull(notesTable.deletedAt)),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(projectFoldersTable)
+        .where(isNull(projectFoldersTable.deletedAt)),
       db
         .select()
         .from(calendarEventsTable)
-        .where(gte(calendarEventsTable.startsAt, now))
+        .where(
+          and(
+            isNull(calendarEventsTable.deletedAt),
+            gte(calendarEventsTable.startsAt, now),
+          ),
+        )
         .orderBy(asc(calendarEventsTable.startsAt))
         .limit(1),
     ]);

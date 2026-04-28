@@ -17,6 +17,7 @@ export const callLogsTable = pgTable("call_logs", {
   followUpAt: timestamp("follow_up_at", { withTimezone: true }),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).defaultNow().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
 
 export const insertCallLogSchema = createInsertSchema(callLogsTable).omit({

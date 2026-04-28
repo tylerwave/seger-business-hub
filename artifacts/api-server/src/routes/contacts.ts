@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, contactsTable, insertContactSchema } from "@workspace/db";
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -8,18 +8,20 @@ const router: IRouter = Router();
 router.get("/contacts", async (req, res, next) => {
   try {
     const search = typeof req.query["search"] === "string" ? req.query["search"] : undefined;
-    const where = search
-      ? or(
-          ilike(contactsTable.name, `%${search}%`),
-          ilike(contactsTable.email, `%${search}%`),
-          ilike(contactsTable.phone, `%${search}%`),
-          ilike(contactsTable.company, `%${search}%`),
-        )
-      : undefined;
+    const conditions = [isNull(contactsTable.deletedAt)];
+    if (search) {
+      const sc = or(
+        ilike(contactsTable.name, `%${search}%`),
+        ilike(contactsTable.email, `%${search}%`),
+        ilike(contactsTable.phone, `%${search}%`),
+        ilike(contactsTable.company, `%${search}%`),
+      );
+      if (sc) conditions.push(sc);
+    }
     const rows = await db
       .select()
       .from(contactsTable)
-      .where(where)
+      .where(and(...conditions))
       .orderBy(contactsTable.name);
     res.json(rows);
   } catch (e) {
@@ -40,7 +42,10 @@ router.post("/contacts", async (req, res, next) => {
 router.get("/contacts/:id", async (req, res, next) => {
   try {
     const id = z.coerce.number().parse(req.params["id"]);
-    const [row] = await db.select().from(contactsTable).where(eq(contactsTable.id, id));
+    const [row] = await db
+      .select()
+      .from(contactsTable)
+      .where(and(eq(contactsTable.id, id), isNull(contactsTable.deletedAt)));
     if (!row) {
       res.status(404).json({ error: "Not found" });
       return;
@@ -73,7 +78,10 @@ router.patch("/contacts/:id", async (req, res, next) => {
 router.delete("/contacts/:id", async (req, res, next) => {
   try {
     const id = z.coerce.number().parse(req.params["id"]);
-    await db.delete(contactsTable).where(eq(contactsTable.id, id));
+    await db
+      .update(contactsTable)
+      .set({ deletedAt: new Date() })
+      .where(eq(contactsTable.id, id));
     res.json({ success: true });
   } catch (e) {
     next(e);

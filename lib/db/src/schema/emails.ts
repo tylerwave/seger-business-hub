@@ -20,6 +20,7 @@ export const emailsTable = pgTable("emails", {
   aiSummary: text("ai_summary"),
   receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
 
 export const insertEmailSchema = createInsertSchema(emailsTable).omit({

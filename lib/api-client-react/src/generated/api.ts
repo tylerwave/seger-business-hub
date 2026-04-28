@@ -60,6 +60,8 @@ import type {
   SecretaryAskInput,
   SecretaryBriefing,
   SecretaryReply,
+  TrashContents,
+  TrashEmptyResult,
   TwilioSyncResult,
 } from "./api.schemas";
 
@@ -3875,6 +3877,335 @@ export const useDeleteNote = <
   TContext
 > => {
   return useMutation(getDeleteNoteMutationOptions(options));
+};
+
+export const getGetTrashUrl = () => {
+  return `/api/trash`;
+};
+
+export const getTrash = async (
+  options?: RequestInit,
+): Promise<TrashContents> => {
+  return customFetch<TrashContents>(getGetTrashUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTrashQueryKey = () => {
+  return [`/api/trash`] as const;
+};
+
+export const getGetTrashQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTrash>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getTrash>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTrashQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTrash>>> = ({
+    signal,
+  }) => getTrash({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTrash>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTrashQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTrash>>
+>;
+export type GetTrashQueryError = ErrorType<unknown>;
+
+export function useGetTrash<
+  TData = Awaited<ReturnType<typeof getTrash>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getTrash>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTrashQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getRestoreFromTrashUrl = (
+  type: "email" | "contact" | "call" | "project" | "event" | "note",
+  id: number,
+) => {
+  return `/api/trash/restore/${type}/${id}`;
+};
+
+export const restoreFromTrash = async (
+  type: "email" | "contact" | "call" | "project" | "event" | "note",
+  id: number,
+  options?: RequestInit,
+): Promise<DeletedResponse> => {
+  return customFetch<DeletedResponse>(getRestoreFromTrashUrl(type, id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRestoreFromTrashMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof restoreFromTrash>>,
+    TError,
+    {
+      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      id: number;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof restoreFromTrash>>,
+  TError,
+  {
+    type: "email" | "contact" | "call" | "project" | "event" | "note";
+    id: number;
+  },
+  TContext
+> => {
+  const mutationKey = ["restoreFromTrash"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof restoreFromTrash>>,
+    {
+      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      id: number;
+    }
+  > = (props) => {
+    const { type, id } = props ?? {};
+
+    return restoreFromTrash(type, id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RestoreFromTrashMutationResult = NonNullable<
+  Awaited<ReturnType<typeof restoreFromTrash>>
+>;
+
+export type RestoreFromTrashMutationError = ErrorType<unknown>;
+
+export const useRestoreFromTrash = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof restoreFromTrash>>,
+    TError,
+    {
+      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      id: number;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof restoreFromTrash>>,
+  TError,
+  {
+    type: "email" | "contact" | "call" | "project" | "event" | "note";
+    id: number;
+  },
+  TContext
+> => {
+  return useMutation(getRestoreFromTrashMutationOptions(options));
+};
+
+export const getDeleteForeverUrl = (
+  type: "email" | "contact" | "call" | "project" | "event" | "note",
+  id: number,
+) => {
+  return `/api/trash/forever/${type}/${id}`;
+};
+
+export const deleteForever = async (
+  type: "email" | "contact" | "call" | "project" | "event" | "note",
+  id: number,
+  options?: RequestInit,
+): Promise<DeletedResponse> => {
+  return customFetch<DeletedResponse>(getDeleteForeverUrl(type, id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteForeverMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteForever>>,
+    TError,
+    {
+      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      id: number;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteForever>>,
+  TError,
+  {
+    type: "email" | "contact" | "call" | "project" | "event" | "note";
+    id: number;
+  },
+  TContext
+> => {
+  const mutationKey = ["deleteForever"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteForever>>,
+    {
+      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      id: number;
+    }
+  > = (props) => {
+    const { type, id } = props ?? {};
+
+    return deleteForever(type, id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteForeverMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteForever>>
+>;
+
+export type DeleteForeverMutationError = ErrorType<unknown>;
+
+export const useDeleteForever = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteForever>>,
+    TError,
+    {
+      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      id: number;
+    },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteForever>>,
+  TError,
+  {
+    type: "email" | "contact" | "call" | "project" | "event" | "note";
+    id: number;
+  },
+  TContext
+> => {
+  return useMutation(getDeleteForeverMutationOptions(options));
+};
+
+export const getEmptyTrashUrl = () => {
+  return `/api/trash/empty`;
+};
+
+export const emptyTrash = async (
+  options?: RequestInit,
+): Promise<TrashEmptyResult> => {
+  return customFetch<TrashEmptyResult>(getEmptyTrashUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getEmptyTrashMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof emptyTrash>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof emptyTrash>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["emptyTrash"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof emptyTrash>>,
+    void
+  > = () => {
+    return emptyTrash(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EmptyTrashMutationResult = NonNullable<
+  Awaited<ReturnType<typeof emptyTrash>>
+>;
+
+export type EmptyTrashMutationError = ErrorType<unknown>;
+
+export const useEmptyTrash = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof emptyTrash>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof emptyTrash>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getEmptyTrashMutationOptions(options));
 };
 
 /**

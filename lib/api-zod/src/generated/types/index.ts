@@ -57,4 +57,7 @@ export * from "./secretaryAskInputHistoryItem";
 export * from "./secretaryAskInputHistoryItemRole";
 export * from "./secretaryBriefing";
 export * from "./secretaryReply";
+export * from "./trashContents";
+export * from "./trashEmptyResult";
+export * from "./trashItem";
 export * from "./twilioSyncResult";

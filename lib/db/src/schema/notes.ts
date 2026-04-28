@@ -10,6 +10,7 @@ export const notesTable = pgTable("notes", {
   tags: text("tags"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
 
 export const insertNoteSchema = createInsertSchema(notesTable).omit({

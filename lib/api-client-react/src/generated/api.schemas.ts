@@ -101,6 +101,31 @@ export interface DeletedResponse {
   success: boolean;
 }
 
+export interface TrashItem {
+  id: number;
+  /** @nullable */
+  title: string | null;
+  /** @nullable */
+  subtitle?: string | null;
+  /** @nullable */
+  deletedAt: string | null;
+}
+
+export interface TrashContents {
+  total: number;
+  emails: TrashItem[];
+  contacts: TrashItem[];
+  calls: TrashItem[];
+  projects: TrashItem[];
+  events: TrashItem[];
+  notes: TrashItem[];
+}
+
+export interface TrashEmptyResult {
+  success: boolean;
+  total: number;
+}
+
 export interface Contact {
   id: number;
   name: string;

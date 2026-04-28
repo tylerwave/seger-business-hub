@@ -5,7 +5,7 @@ import {
   notesTable,
   insertProjectFolderSchema,
 } from "@workspace/db";
-import { asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -13,16 +13,18 @@ const router: IRouter = Router();
 router.get("/projects/folders", async (req, res, next) => {
   try {
     const parentIdRaw = req.query["parentId"];
-    const where =
-      parentIdRaw === undefined
-        ? undefined
-        : parentIdRaw === "null" || parentIdRaw === ""
-          ? isNull(projectFoldersTable.parentId)
-          : eq(projectFoldersTable.parentId, z.coerce.number().parse(parentIdRaw));
+    const conditions = [isNull(projectFoldersTable.deletedAt)];
+    if (parentIdRaw === "null" || parentIdRaw === "") {
+      conditions.push(isNull(projectFoldersTable.parentId));
+    } else if (parentIdRaw !== undefined) {
+      conditions.push(
+        eq(projectFoldersTable.parentId, z.coerce.number().parse(parentIdRaw)),
+      );
+    }
     const rows = await db
       .select()
       .from(projectFoldersTable)
-      .where(where)
+      .where(and(...conditions))
       .orderBy(asc(projectFoldersTable.name));
     res.json(rows);
   } catch (e) {
@@ -45,6 +47,7 @@ router.get("/projects/folders/tree", async (_req, res, next) => {
     const folders = await db
       .select()
       .from(projectFoldersTable)
+      .where(isNull(projectFoldersTable.deletedAt))
       .orderBy(asc(projectFoldersTable.name));
     const counts = await db
       .select({
@@ -52,6 +55,7 @@ router.get("/projects/folders/tree", async (_req, res, next) => {
         count: sql<number>`count(*)::int`,
       })
       .from(notesTable)
+      .where(isNull(notesTable.deletedAt))
       .groupBy(notesTable.folderId);
     const countMap = new Map<number, number>();
     for (const c of counts) {
@@ -112,7 +116,55 @@ router.patch("/projects/folders/:id", async (req, res, next) => {
 router.delete("/projects/folders/:id", async (req, res, next) => {
   try {
     const id = z.coerce.number().parse(req.params["id"]);
-    await db.delete(projectFoldersTable).where(eq(projectFoldersTable.id, id));
+    // Cascade soft-delete: collect this folder + every descendant folder
+    // (so child notes inside any of them also go to the bin) and mark
+    // them all deletedAt = NOW() in one transaction. This avoids leaving
+    // orphan active notes pointing at a hidden folder.
+    const now = new Date();
+    await db.transaction(async (tx) => {
+      const allFolders = await tx
+        .select({ id: projectFoldersTable.id, parentId: projectFoldersTable.parentId })
+        .from(projectFoldersTable)
+        .where(isNull(projectFoldersTable.deletedAt));
+      const childrenOf = new Map<number | null, number[]>();
+      for (const f of allFolders) {
+        const arr = childrenOf.get(f.parentId) ?? [];
+        arr.push(f.id);
+        childrenOf.set(f.parentId, arr);
+      }
+      const idsToDelete: number[] = [];
+      const queue: number[] = [id];
+      while (queue.length > 0) {
+        const current = queue.shift()!;
+        idsToDelete.push(current);
+        const kids = childrenOf.get(current) ?? [];
+        for (const k of kids) queue.push(k);
+      }
+      await tx
+        .update(projectFoldersTable)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(
+          and(
+            isNull(projectFoldersTable.deletedAt),
+            sql`${projectFoldersTable.id} IN (${sql.join(
+              idsToDelete.map((x) => sql`${x}`),
+              sql`, `,
+            )})`,
+          ),
+        );
+      await tx
+        .update(notesTable)
+        .set({ deletedAt: now, updatedAt: now })
+        .where(
+          and(
+            isNull(notesTable.deletedAt),
+            sql`${notesTable.folderId} IN (${sql.join(
+              idsToDelete.map((x) => sql`${x}`),
+              sql`, `,
+            )})`,
+          ),
+        );
+    });
     res.json({ success: true });
   } catch (e) {
     next(e);

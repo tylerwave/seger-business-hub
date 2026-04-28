@@ -22,6 +22,8 @@ tags:
     description: New Projects folders
   - name: notes
     description: Notes / creative thoughts
+  - name: trash
+    description: Recycle bin / soft-delete
   - name: secretary
     description: AI secretary agent
   - name: dashboard
@@ -770,6 +772,72 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DeletedResponse" }
 
+  /trash:
+    get:
+      operationId: getTrash
+      tags: [trash]
+      responses:
+        "200":
+          description: All soft-deleted items grouped by entity
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrashContents" }
+
+  /trash/restore/{type}/{id}:
+    post:
+      operationId: restoreFromTrash
+      tags: [trash]
+      parameters:
+        - in: path
+          name: type
+          required: true
+          schema:
+            type: string
+            enum: [email, contact, call, project, event, note]
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Restored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
+  /trash/forever/{type}/{id}:
+    delete:
+      operationId: deleteForever
+      tags: [trash]
+      parameters:
+        - in: path
+          name: type
+          required: true
+          schema:
+            type: string
+            enum: [email, contact, call, project, event, note]
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Permanently deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
+  /trash/empty:
+    post:
+      operationId: emptyTrash
+      tags: [trash]
+      responses:
+        "200":
+          description: Trash emptied
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrashEmptyResult" }
+
   /secretary/chat:
     post:
       operationId: askSecretary
@@ -938,6 +1006,46 @@ components:
       properties:
         success: { type: boolean }
       required: [success]
+
+    TrashItem:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: ["string", "null"] }
+        subtitle: { type: ["string", "null"] }
+        deletedAt: { type: ["string", "null"], format: date-time }
+      required: [id, title, deletedAt]
+
+    TrashContents:
+      type: object
+      properties:
+        total: { type: integer }
+        emails:
+          type: array
+          items: { $ref: "#/components/schemas/TrashItem" }
+        contacts:
+          type: array
+          items: { $ref: "#/components/schemas/TrashItem" }
+        calls:
+          type: array
+          items: { $ref: "#/components/schemas/TrashItem" }
+        projects:
+          type: array
+          items: { $ref: "#/components/schemas/TrashItem" }
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/TrashItem" }
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/TrashItem" }
+      required: [total, emails, contacts, calls, projects, events, notes]
+
+    TrashEmptyResult:
+      type: object
+      properties:
+        success: { type: boolean }
+        total: { type: integer }
+      required: [success, total]
 
     Contact:
       type: object
