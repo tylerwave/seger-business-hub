@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "next-themes";
+import { useAuth } from "@workspace/replit-auth-web";
 import NotFound from "@/pages/not-found";
 import Shell from "@/components/layout/Shell";
 import Dashboard from "@/pages/Dashboard";
@@ -13,6 +14,24 @@ import Calls from "@/pages/Calls";
 import Projects from "@/pages/Projects";
 import Secretary from "@/pages/Secretary";
 import Settings from "@/pages/Settings";
+import Login from "@/pages/Login";
+import AccessDenied from "@/pages/AccessDenied";
+
+const OWNER_EMAIL = "tbssystems001@gmail.com";
+
+function AuthGate({ children }: { children: React.ReactNode }) {
+  const { user, isLoading, isAuthenticated } = useAuth();
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
+        Loading…
+      </div>
+    );
+  }
+  if (!isAuthenticated || !user) return <Login />;
+  if ((user.email ?? "").toLowerCase() !== OWNER_EMAIL) return <AccessDenied user={user} />;
+  return <>{children}</>;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,19 +48,21 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Shell>
-              <Switch>
-                <Route path="/" component={Dashboard} />
-                <Route path="/inbox" component={Inbox} />
-                <Route path="/calendar" component={Calendar} />
-                <Route path="/contacts" component={Contacts} />
-                <Route path="/calls" component={Calls} />
-                <Route path="/projects" component={Projects} />
-                <Route path="/secretary" component={Secretary} />
-                <Route path="/settings" component={Settings} />
-                <Route component={NotFound} />
-              </Switch>
-            </Shell>
+            <AuthGate>
+              <Shell>
+                <Switch>
+                  <Route path="/" component={Dashboard} />
+                  <Route path="/inbox" component={Inbox} />
+                  <Route path="/calendar" component={Calendar} />
+                  <Route path="/contacts" component={Contacts} />
+                  <Route path="/calls" component={Calls} />
+                  <Route path="/projects" component={Projects} />
+                  <Route path="/secretary" component={Secretary} />
+                  <Route path="/settings" component={Settings} />
+                  <Route component={NotFound} />
+                </Switch>
+              </Shell>
+            </AuthGate>
           </WouterRouter>
           <Toaster />
         </TooltipProvider>

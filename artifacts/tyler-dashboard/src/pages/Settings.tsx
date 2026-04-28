@@ -2,7 +2,13 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useGetProfile, useUpdateProfile } from "@workspace/api-client-react";
+import { format } from "date-fns";
+import {
+  useGetProfile,
+  useUpdateProfile,
+  useGetIntegrationsStatus,
+} from "@workspace/api-client-react";
+import { useAuth } from "@workspace/replit-auth-web";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -10,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Building2, Mail, MapPin, Phone, User } from "lucide-react";
+import { Building2, Mail, MapPin, Phone, User, CheckCircle2, XCircle, LogOut } from "lucide-react";
 
 const profileSchema = z.object({
   ownerName: z.string().min(2),
@@ -25,6 +31,8 @@ const profileSchema = z.object({
 export default function Settings() {
   const { data: profile, isLoading } = useGetProfile();
   const updateMutation = useUpdateProfile();
+  const { data: integrations } = useGetIntegrationsStatus();
+  const { user, logout } = useAuth();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof profileSchema>>({
@@ -64,10 +72,67 @@ export default function Settings() {
 
   return (
     <div className="space-y-8 max-w-3xl mx-auto pb-10">
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight">Settings</h2>
-        <p className="text-muted-foreground mt-1">Manage your Tyler AI dashboard preferences</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Settings</h2>
+          <p className="text-muted-foreground mt-1">Manage your Tyler AI dashboard preferences</p>
+        </div>
+        {user && (
+          <div className="flex items-center gap-3 text-right">
+            <div className="text-sm">
+              <p className="font-medium">{user.email}</p>
+              <p className="text-xs text-muted-foreground">Signed in via Replit</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={logout}>
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign out
+            </Button>
+          </div>
+        )}
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Connected Services</CardTitle>
+          <CardDescription>Live data sources powering your dashboard.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {(["gmail", "googleCalendar", "twilio"] as const).map((key) => {
+            const labels = { gmail: "Gmail", googleCalendar: "Google Calendar", twilio: "Twilio" };
+            const lastKeyMap = {
+              gmail: integrations?.lastEmailSync,
+              googleCalendar: integrations?.lastCalendarSync,
+              twilio: integrations?.lastTwilioSync,
+            };
+            const connected = integrations?.[key];
+            const last = lastKeyMap[key];
+            return (
+              <div
+                key={key}
+                className="flex items-center justify-between border rounded-xl px-4 py-3"
+              >
+                <div className="flex items-center gap-3">
+                  {connected ? (
+                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                  ) : (
+                    <XCircle className="w-5 h-5 text-muted-foreground" />
+                  )}
+                  <div>
+                    <p className="font-medium">{labels[key]}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {connected
+                        ? last
+                          ? `Last synced ${format(new Date(last), "PPp")}`
+                          : "Connected — not yet synced"
+                        : "Not connected"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">

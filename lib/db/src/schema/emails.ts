@@ -4,6 +4,8 @@ import { z } from "zod/v4";
 
 export const emailsTable = pgTable("emails", {
   id: serial("id").primaryKey(),
+  externalId: text("external_id").unique(),
+  source: text("source").default("manual").notNull(),
   fromName: text("from_name").notNull(),
   fromEmail: text("from_email").notNull(),
   toEmail: text("to_email").notNull(),

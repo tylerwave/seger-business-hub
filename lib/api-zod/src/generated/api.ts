@@ -8,6 +8,125 @@
 import * as zod from "zod";
 
 /**
+ * @summary Get the currently authenticated user
+ */
+export const GetCurrentAuthUserHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const GetCurrentAuthUserResponse = zod.object({
+  user: zod.union([
+    zod.object({
+      id: zod.string(),
+      email: zod.string().email().nullable(),
+      firstName: zod.string().nullable(),
+      lastName: zod.string().nullable(),
+      profileImageUrl: zod.string().nullable(),
+    }),
+    zod.null(),
+  ]),
+});
+
+/**
+ * @summary Start the browser OIDC login flow
+ */
+export const BeginBrowserLoginQueryParams = zod.object({
+  returnTo: zod.coerce.string().optional(),
+});
+
+/**
+ * @summary Complete the browser OIDC login flow
+ */
+export const HandleBrowserLoginCallbackQueryParams = zod.object({
+  code: zod.coerce.string().optional(),
+  state: zod.coerce.string().optional(),
+  iss: zod.coerce.string().url().optional(),
+});
+
+/**
+ * @summary Clear the session and begin OIDC logout
+ */
+export const LogoutBrowserSessionHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+/**
+ * @summary Exchange a mobile OIDC code for a session token
+ */
+
+export const ExchangeMobileAuthorizationCodeBody = zod.object({
+  code: zod.string().min(1),
+  code_verifier: zod.string().min(1),
+  redirect_uri: zod.string().url().min(1),
+  state: zod.string().min(1),
+  nonce: zod.string().min(1).optional(),
+});
+
+export const ExchangeMobileAuthorizationCodeResponse = zod.object({
+  token: zod.string(),
+});
+
+/**
+ * @summary Delete a mobile session token
+ */
+export const LogoutMobileSessionHeader = zod.object({
+  Authorization: zod
+    .string()
+    .optional()
+    .describe("Opaque session token — `Bearer <sid>`."),
+});
+
+export const LogoutMobileSessionResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
+ * @summary Which third-party services are connected
+ */
+export const GetIntegrationsStatusResponse = zod.object({
+  gmail: zod.boolean(),
+  googleCalendar: zod.boolean(),
+  twilio: zod.boolean(),
+  gmailAccount: zod.string().nullish(),
+  lastEmailSync: zod.coerce.date().nullish(),
+  lastCalendarSync: zod.coerce.date().nullish(),
+  lastTwilioSync: zod.coerce.date().nullish(),
+});
+
+/**
+ * @summary Pull recent Gmail messages into the inbox
+ */
+export const SyncGmailResponse = zod.object({
+  imported: zod.number(),
+  skipped: zod.number(),
+  total: zod.number(),
+  triaged: zod.number().optional(),
+});
+
+/**
+ * @summary Pull upcoming Google Calendar events
+ */
+export const SyncGoogleCalendarResponse = zod.object({
+  imported: zod.number(),
+  updated: zod.number(),
+  total: zod.number(),
+});
+
+/**
+ * @summary Import recent Twilio call records
+ */
+export const SyncTwilioResponse = zod.object({
+  imported: zod.number(),
+  total: zod.number(),
+});
+
+/**
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({

@@ -1,12 +1,43 @@
-import { useListCallLogs } from "@workspace/api-client-react";
+import {
+  useListCallLogs,
+  useSyncTwilio,
+  getListCallLogsQueryKey,
+  getGetDashboardSummaryQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PhoneMissed, PhoneIncoming, PhoneOutgoing, Clock, FileText } from "lucide-react";
+import { PhoneMissed, PhoneIncoming, PhoneOutgoing, Clock, FileText, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Calls() {
   const { data: calls, isLoading } = useListCallLogs({ limit: 50 });
+  const syncMutation = useSyncTwilio();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const handleSync = () => {
+    syncMutation.mutate(undefined, {
+      onSuccess: (result) => {
+        toast({
+          title: "Twilio synced",
+          description: `${result.imported} new call${result.imported === 1 ? "" : "s"} imported.`,
+        });
+        queryClient.invalidateQueries({ queryKey: getListCallLogsQueryKey({ limit: 50 }) });
+        queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+      },
+      onError: () => {
+        toast({
+          title: "Twilio sync failed",
+          description: "Connect Twilio in Settings to import call logs.",
+          variant: "destructive",
+        });
+      },
+    });
+  };
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-10">
@@ -15,6 +46,10 @@ export default function Calls() {
           <h2 className="text-3xl font-bold tracking-tight">Call Log</h2>
           <p className="text-muted-foreground mt-1">History of all communications</p>
         </div>
+        <Button variant="outline" onClick={handleSync} disabled={syncMutation.isPending}>
+          <RefreshCw className={`w-4 h-4 mr-2 ${syncMutation.isPending ? "animate-spin" : ""}`} />
+          {syncMutation.isPending ? "Syncing…" : "Sync Twilio"}
+        </Button>
       </div>
 
       <Card>

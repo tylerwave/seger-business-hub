@@ -7,3 +7,5 @@ export * from "./emails";
 export * from "./projectFolders";
 export * from "./notes";
 export * from "./profile";
+export * from "./auth";
+export * from "./integrationSync";

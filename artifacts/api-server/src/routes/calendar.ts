@@ -2,6 +2,9 @@ import { Router, type IRouter } from "express";
 import { db, calendarEventsTable, insertCalendarEventSchema } from "@workspace/db";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod";
+import { pushEventToGoogleCalendar } from "../lib/gcal";
+import { isConnectorAvailable } from "../lib/connectors";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
@@ -33,6 +36,12 @@ router.post("/calendar/events", async (req, res, next) => {
     };
     const data = insertCalendarEventSchema.parse(body);
     const [row] = await db.insert(calendarEventsTable).values(data).returning();
+    // Best-effort two-way sync: push manually-created events to Google Calendar.
+    if (row && (!data.source || data.source === "manual")) {
+      isConnectorAvailable("google-calendar")
+        .then((ok) => (ok ? pushEventToGoogleCalendar(row.id) : null))
+        .catch((err) => logger.warn({ err }, "two-way gcal push failed"));
+    }
     res.json(row);
   } catch (e) {
     next(e);

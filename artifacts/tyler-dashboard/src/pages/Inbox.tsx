@@ -5,6 +5,7 @@ import {
   useGetEmailsGroupedByPriority,
   useTriageEmail,
   useGetProfile,
+  useSyncGmail,
   getGetEmailsGroupedByPriorityQueryKey,
   getGetDashboardSummaryQueryKey,
 } from "@workspace/api-client-react";
@@ -14,15 +15,36 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Sparkles, ExternalLink, Copy, Check } from "lucide-react";
+import { Mail, Sparkles, ExternalLink, Copy, Check, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Inbox() {
   const { data: emailsGrouped, isLoading } = useGetEmailsGroupedByPriority();
   const triageMutation = useTriageEmail();
+  const syncMutation = useSyncGmail();
   const { data: profile } = useGetProfile();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const handleSync = () => {
+    syncMutation.mutate(undefined, {
+      onSuccess: (result) => {
+        toast({
+          title: "Gmail synced",
+          description: `${result.imported} new email${result.imported === 1 ? "" : "s"} imported${result.triaged ? `, ${result.triaged} auto-triaged` : ""}.`,
+        });
+        queryClient.invalidateQueries({ queryKey: getGetEmailsGroupedByPriorityQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+      },
+      onError: () => {
+        toast({
+          title: "Gmail sync failed",
+          description: "Make sure the Google Mail connection is active.",
+          variant: "destructive",
+        });
+      },
+    });
+  };
 
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
@@ -159,10 +181,16 @@ export default function Inbox() {
           <h2 className="text-3xl font-bold tracking-tight">Inbox</h2>
           <p className="text-muted-foreground mt-1">AI-triaged priority email</p>
         </div>
-        <Button onClick={() => window.open(getMailtoLink({ subject: "", body: "", fromEmail: "", receivedAt: new Date().toISOString(), fromName: "" }), '_blank')}>
-          <Mail className="w-4 h-4 mr-2" />
-          Compose
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleSync} disabled={syncMutation.isPending}>
+            <RefreshCw className={`w-4 h-4 mr-2 ${syncMutation.isPending ? "animate-spin" : ""}`} />
+            {syncMutation.isPending ? "Syncing…" : "Sync Gmail"}
+          </Button>
+          <Button onClick={() => window.open(getMailtoLink({ subject: "", body: "", fromEmail: "", receivedAt: new Date().toISOString(), fromName: "" }), '_blank')}>
+            <Mail className="w-4 h-4 mr-2" />
+            Compose
+          </Button>
+        </div>
       </div>
 
       {isLoading ? (

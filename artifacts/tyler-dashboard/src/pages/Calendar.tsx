@@ -1,18 +1,52 @@
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth } from "date-fns";
-import { useListCalendarEvents } from "@workspace/api-client-react";
+import {
+  useListCalendarEvents,
+  useSyncGoogleCalendar,
+  getListCalendarEventsQueryKey,
+  getListUpcomingEventsQueryKey,
+  getListTodaysEventsQueryKey,
+  getGetDashboardSummaryQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Calendar as CalendarIcon, Clock, MapPin, Users } from "lucide-react";
+import { Calendar as CalendarIcon, Clock, MapPin, Users, RefreshCw } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Calendar() {
-  const [currentDate, setCurrentDate] = useState(new Date());
-  
+  const [currentDate] = useState(new Date());
+
   const start = startOfMonth(currentDate).toISOString();
   const end = endOfMonth(currentDate).toISOString();
-  
+
   const { data: events, isLoading } = useListCalendarEvents({ from: start, to: end });
+  const syncMutation = useSyncGoogleCalendar();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const handleSync = () => {
+    syncMutation.mutate(undefined, {
+      onSuccess: (result) => {
+        toast({
+          title: "Calendar synced",
+          description: `${result.imported} added, ${result.updated} updated.`,
+        });
+        queryClient.invalidateQueries({ queryKey: getListCalendarEventsQueryKey({ from: start, to: end }) });
+        queryClient.invalidateQueries({ queryKey: getListUpcomingEventsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getListTodaysEventsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+      },
+      onError: () => {
+        toast({
+          title: "Calendar sync failed",
+          description: "Make sure the Google Calendar connection is active.",
+          variant: "destructive",
+        });
+      },
+    });
+  };
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-10">
@@ -21,10 +55,16 @@ export default function Calendar() {
           <h2 className="text-3xl font-bold tracking-tight">Calendar</h2>
           <p className="text-muted-foreground mt-1">{format(currentDate, "MMMM yyyy")}</p>
         </div>
-        <Button>
-          <CalendarIcon className="w-4 h-4 mr-2" />
-          New Event
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleSync} disabled={syncMutation.isPending}>
+            <RefreshCw className={`w-4 h-4 mr-2 ${syncMutation.isPending ? "animate-spin" : ""}`} />
+            {syncMutation.isPending ? "Syncing…" : "Sync Google Calendar"}
+          </Button>
+          <Button>
+            <CalendarIcon className="w-4 h-4 mr-2" />
+            New Event
+          </Button>
+        </div>
       </div>
 
       {isLoading ? (

@@ -63,12 +63,40 @@ OpenAI via the Replit AI Integrations proxy (`@workspace/integrations-openai-ai-
 
 Edit `lib/api-spec/openapi.yaml`, then run `pnpm --filter @workspace/api-spec run codegen`. This regenerates Orval hooks and zod schemas, then typechecks all libs.
 
-## Recommended next steps
+## Live integrations & private access
 
-These are not currently wired but would be high-value:
+This dashboard is **owner-only** and now wired to live business data.
 
-1. **Authentication** — Add Replit Auth or Clerk so this is private to Anthony. The current build assumes single-user network access.
-2. **Gmail OAuth** — Connect the real inbox so the AI can read live mail instead of seeded data.
-3. **Google Calendar sync** — Two-way sync with Google Calendar so events created in either place are reflected.
-4. **Twilio call log import** — Pull real call records from a Twilio number.
-5. **Background AI triage** — Run triage automatically on every new email rather than on demand.
+### 1. Owner-only authentication (Replit Auth)
+- Browser OIDC login via `@workspace/replit-auth-web` (`useAuth` hook). Sessions are signed and stored in the `sessions` Postgres table with `connect-pg-simple`.
+- `authMiddleware` decorates every request with `req.user`/`req.isAuthenticated()`.
+- `requireOwner` middleware (mounted in `routes/index.ts` after `/api/auth` and `/api/healthz`) returns **401** for anonymous callers and **403** for any signed-in user whose email ≠ `OWNER_EMAIL` (defaults to `tbssystems001@gmail.com`).
+- The frontend `<AuthGate>` in `App.tsx` shows the Login screen when signed out, an Access Denied screen for the wrong email, and the dashboard for the owner. Sign-out lives in **Settings**.
+
+### 2. Live Gmail sync (`POST /api/gmail/sync`)
+- Pulls the most recent 25 INBOX messages via `connectors.proxy("google-mail", …)`.
+- Normalizes addresses, decodes base64-url bodies (preferring `text/plain`, falling back to stripped HTML), and inserts with `external_id = "gmail:<id>"` so re-runs are idempotent.
+- After the first real sync, stale `source = 'manual'` seed emails are removed so the inbox shows live mail.
+- A "Sync Gmail" button on the Inbox page, plus a 10-minute background poll, both invoke this with auto-triage enabled.
+
+### 3. Two-way Google Calendar sync (`POST /api/gcal/sync`)
+- Pulls events from −7d to +60d on the primary calendar, dedupes by `external_id = "gcal:<id>"`, and **updates** existing rows when Google's copy changes.
+- `POST /api/calendar/events` (manually-created events) best-effort pushes to Google via `pushEventToGoogleCalendar`, then writes the returned `gcal:<id>` back. Synced events carry `source = "gcal"` so the push path never fires for them — no infinite loop.
+
+### 4. Twilio call log import (`POST /api/twilio/sync`)
+- Resolves the account SID from the connector, lists recent calls, normalizes direction/status, and inserts with `external_id = "twilio:<sid>"`.
+- "Sync Twilio" button on the Calls page.
+
+### 5. Background auto-triage (`jobs/autoTriage.ts`)
+- Boots on server start (15 s delay), then runs:
+  - **Gmail poll every 10 min** — imports new mail and triages it inline.
+  - **Triage sweep every 5 min** — picks up any un-triaged email (no `aiSummary` and not archived) and runs the model.
+- All connector calls are wrapped — if Google or Twilio is unreachable the worker logs a warning and keeps running.
+
+### Connector + sync state
+- `lib/connectors.ts` exposes a singleton `ReplitConnectors` and an `isConnectorAvailable(name)` probe.
+- `integration_sync` table (one row per provider) stores last-sync timestamps; surfaced at `GET /api/integrations/status` and rendered on the Settings page next to each service.
+
+### Tables touched
+- `emails`, `calendar_events`, `call_logs` each gained `external_id` (UNIQUE) + `source` columns for dedupe.
+- New tables: `users`, `sessions` (Replit Auth), `integration_sync`.

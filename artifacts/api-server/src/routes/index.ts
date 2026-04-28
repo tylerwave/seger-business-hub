@@ -1,5 +1,6 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import healthRouter from "./health";
+import authRouter from "./auth";
 import contactsRouter from "./contacts";
 import callLogsRouter from "./callLogs";
 import calendarRouter from "./calendar";
@@ -9,11 +10,20 @@ import notesRouter from "./notes";
 import dashboardRouter from "./dashboard";
 import secretaryRouter from "./secretary";
 import settingsRouter from "./settings";
+import gmailRouter from "./gmail";
+import gcalRouter from "./gcal";
+import twilioRouter from "./twilio";
+import integrationsRouter from "./integrations";
+import { requireOwner } from "../middlewares/requireOwner";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(authRouter);
+
+router.use(requireOwner);
+
 router.use(contactsRouter);
 router.use(callLogsRouter);
 router.use(calendarRouter);
@@ -23,6 +33,10 @@ router.use(notesRouter);
 router.use(dashboardRouter);
 router.use(secretaryRouter);
 router.use(settingsRouter);
+router.use(gmailRouter);
+router.use(gcalRouter);
+router.use(twilioRouter);
+router.use(integrationsRouter);
 
 router.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   logger.error({ err }, "Request failed");

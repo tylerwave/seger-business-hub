@@ -4,6 +4,8 @@ import { z } from "zod/v4";
 
 export const callLogsTable = pgTable("call_logs", {
   id: serial("id").primaryKey(),
+  externalId: text("external_id").unique(),
+  source: text("source").default("manual").notNull(),
   contactId: integer("contact_id"),
   contactName: text("contact_name").notNull(),
   phoneNumber: text("phone_number").notNull(),
