@@ -3,21 +3,18 @@ import type { AuthUser } from "@workspace/api-client-react";
 
 export type { AuthUser };
 
-declare global {
-  interface ImportMetaEnv {
-    readonly BASE_URL: string;
-  }
-  interface ImportMeta {
-    readonly env: ImportMetaEnv;
-  }
-}
-
 interface AuthState {
   user: AuthUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: () => void;
   logout: () => void;
+}
+
+function currentReturnTo(): string {
+  if (typeof window === "undefined") return "/";
+  // Use current pathname so we land back where the user started.
+  return window.location.pathname || "/";
 }
 
 export function useAuth(): AuthState {
@@ -51,8 +48,7 @@ export function useAuth(): AuthState {
   }, []);
 
   const login = useCallback(() => {
-    const base = import.meta.env.BASE_URL.replace(/\/+$/, "") || "/";
-    window.location.href = `/api/login?returnTo=${encodeURIComponent(base)}`;
+    window.location.href = `/api/login?returnTo=${encodeURIComponent(currentReturnTo())}`;
   }, []);
 
   const logout = useCallback(() => {
