@@ -3,20 +3,37 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Tyler AI Business Solutions Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: contacts
+    description: Contact book
+  - name: callLogs
+    description: Call log
+  - name: calendar
+    description: Calendar events
+  - name: emails
+    description: Inbox / email triage
+  - name: projects
+    description: New Projects folders
+  - name: notes
+    description: Notes / creative thoughts
+  - name: secretary
+    description: AI secretary agent
+  - name: dashboard
+    description: Dashboard summaries
+  - name: settings
+    description: User & client settings
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +41,925 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Today-at-a-glance dashboard summary
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /contacts:
+    get:
+      operationId: listContacts
+      tags: [contacts]
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200":
+          description: Contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Contact" }
+    post:
+      operationId: createContact
+      tags: [contacts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contact" }
+  /contacts/{id}:
+    get:
+      operationId: getContact
+      tags: [contacts]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Contact
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contact" }
+    patch:
+      operationId: updateContact
+      tags: [contacts]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContactInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contact" }
+    delete:
+      operationId: deleteContact
+      tags: [contacts]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
+  /call-logs:
+    get:
+      operationId: listCallLogs
+      tags: [callLogs]
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer }
+        - in: query
+          name: contactId
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Call logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CallLog" }
+    post:
+      operationId: createCallLog
+      tags: [callLogs]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CallLogInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CallLog" }
+  /call-logs/today:
+    get:
+      operationId: listTodaysCallLogs
+      tags: [callLogs]
+      summary: Today's calls + upcoming follow-ups
+      responses:
+        "200":
+          description: Today's calls
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CallLog" }
+  /call-logs/{id}:
+    patch:
+      operationId: updateCallLog
+      tags: [callLogs]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CallLogInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CallLog" }
+    delete:
+      operationId: deleteCallLog
+      tags: [callLogs]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
+  /calendar/events:
+    get:
+      operationId: listCalendarEvents
+      tags: [calendar]
+      parameters:
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CalendarEvent" }
+    post:
+      operationId: createCalendarEvent
+      tags: [calendar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CalendarEventInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarEvent" }
+  /calendar/events/today:
+    get:
+      operationId: listTodaysEvents
+      tags: [calendar]
+      responses:
+        "200":
+          description: Today's events
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CalendarEvent" }
+  /calendar/events/upcoming:
+    get:
+      operationId: listUpcomingEvents
+      tags: [calendar]
+      summary: Next 7 days of appointments
+      responses:
+        "200":
+          description: Upcoming
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CalendarEvent" }
+  /calendar/events/{id}:
+    patch:
+      operationId: updateCalendarEvent
+      tags: [calendar]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CalendarEventInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarEvent" }
+    delete:
+      operationId: deleteCalendarEvent
+      tags: [calendar]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
+  /emails:
+    get:
+      operationId: listEmails
+      tags: [emails]
+      parameters:
+        - in: query
+          name: priority
+          schema: { type: string }
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200":
+          description: Emails
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Email" }
+    post:
+      operationId: createEmail
+      tags: [emails]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Email" }
+  /emails/grouped:
+    get:
+      operationId: getEmailsGroupedByPriority
+      tags: [emails]
+      summary: Emails sorted by priority for the inbox view
+      responses:
+        "200":
+          description: Grouped
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailsGrouped" }
+  /emails/{id}:
+    patch:
+      operationId: updateEmail
+      tags: [emails]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Email" }
+    delete:
+      operationId: deleteEmail
+      tags: [emails]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+  /emails/{id}/triage:
+    post:
+      operationId: triageEmail
+      tags: [emails]
+      summary: Have the AI secretary classify priority and produce a short summary
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Triaged
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Email" }
+  /emails/{id}/draft-reply:
+    post:
+      operationId: draftEmailReply
+      tags: [emails]
+      summary: Draft a reply suggestion
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DraftReplyInput" }
+      responses:
+        "200":
+          description: Draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftReply" }
+
+  /projects/folders:
+    get:
+      operationId: listProjectFolders
+      tags: [projects]
+      parameters:
+        - in: query
+          name: parentId
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Folders
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ProjectFolder" }
+    post:
+      operationId: createProjectFolder
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectFolderInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectFolder" }
+  /projects/folders/tree:
+    get:
+      operationId: getProjectFolderTree
+      tags: [projects]
+      summary: Full nested folder tree under New Projects
+      responses:
+        "200":
+          description: Tree
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ProjectFolderNode" }
+  /projects/folders/{id}:
+    patch:
+      operationId: updateProjectFolder
+      tags: [projects]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectFolderInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectFolder" }
+    delete:
+      operationId: deleteProjectFolder
+      tags: [projects]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
+  /notes:
+    get:
+      operationId: listNotes
+      tags: [notes]
+      parameters:
+        - in: query
+          name: folderId
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200":
+          description: Notes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Note" }
+    post:
+      operationId: createNote
+      tags: [notes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+  /notes/recent:
+    get:
+      operationId: listRecentNotes
+      tags: [notes]
+      summary: Recently edited notes for the dashboard
+      responses:
+        "200":
+          description: Recent
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Note" }
+  /notes/{id}:
+    get:
+      operationId: getNote
+      tags: [notes]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Note
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+    patch:
+      operationId: updateNote
+      tags: [notes]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+    delete:
+      operationId: deleteNote
+      tags: [notes]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
+  /secretary/chat:
+    post:
+      operationId: askSecretary
+      tags: [secretary]
+      summary: Ask the AI secretary about emails, calls, contacts, and schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecretaryAskInput" }
+      responses:
+        "200":
+          description: Reply
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecretaryReply" }
+  /secretary/briefing:
+    get:
+      operationId: getSecretaryBriefing
+      tags: [secretary]
+      summary: Auto-generated daily briefing for the dashboard
+      responses:
+        "200":
+          description: Briefing
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecretaryBriefing" }
+
+  /settings/profile:
+    get:
+      operationId: getProfile
+      tags: [settings]
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+    patch:
+      operationId: updateProfile
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
+        status: { type: string }
+      required: [status]
+
+    DeletedResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+      required: [success]
+
+    Contact:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        address: { type: ["string", "null"] }
+        company: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, name, createdAt, updatedAt]
+
+    ContactInput:
+      type: object
+      properties:
+        name: { type: string }
+        phone: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        address: { type: ["string", "null"] }
+        company: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+      required: [name]
+
+    CallLog:
+      type: object
+      properties:
+        id: { type: integer }
+        contactId: { type: ["integer", "null"] }
+        contactName: { type: string }
+        phoneNumber: { type: string }
+        direction:
+          type: string
+          enum: [incoming, outgoing, missed]
         status:
           type: string
-      required:
-        - status
+          enum: [completed, missed, voicemail, scheduled]
+        durationSeconds: { type: integer }
+        notes: { type: ["string", "null"] }
+        followUpRequired: { type: boolean }
+        followUpAt: { type: ["string", "null"], format: date-time }
+        occurredAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+      required: [id, contactName, phoneNumber, direction, status, durationSeconds, followUpRequired, occurredAt, createdAt]
 
+    CallLogInput:
+      type: object
+      properties:
+        contactId: { type: ["integer", "null"] }
+        contactName: { type: string }
+        phoneNumber: { type: string }
+        direction: { type: string }
+        status: { type: string }
+        durationSeconds: { type: integer }
+        notes: { type: ["string", "null"] }
+        followUpRequired: { type: boolean }
+        followUpAt: { type: ["string", "null"], format: date-time }
+        occurredAt: { type: string, format: date-time }
+      required: [contactName, phoneNumber, direction, status, occurredAt]
+
+    CalendarEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        location: { type: ["string", "null"] }
+        attendees: { type: ["string", "null"] }
+        category: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        allDay: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, title, category, startsAt, endsAt, allDay, createdAt, updatedAt]
+
+    CalendarEventInput:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        location: { type: ["string", "null"] }
+        attendees: { type: ["string", "null"] }
+        category: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        allDay: { type: boolean }
+      required: [title, startsAt, endsAt]
+
+    Email:
+      type: object
+      properties:
+        id: { type: integer }
+        fromName: { type: string }
+        fromEmail: { type: string }
+        toEmail: { type: string }
+        subject: { type: string }
+        body: { type: string }
+        preview: { type: ["string", "null"] }
+        priority:
+          type: string
+          enum: [urgent, high, normal, low]
+        category: { type: string }
+        read: { type: boolean }
+        starred: { type: boolean }
+        archived: { type: boolean }
+        aiSummary: { type: ["string", "null"] }
+        receivedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+      required: [id, fromName, fromEmail, toEmail, subject, body, priority, category, read, starred, archived, receivedAt, createdAt]
+
+    EmailInput:
+      type: object
+      properties:
+        fromName: { type: string }
+        fromEmail: { type: string }
+        toEmail: { type: string }
+        subject: { type: string }
+        body: { type: string }
+        priority: { type: string }
+        category: { type: string }
+      required: [fromName, fromEmail, toEmail, subject, body]
+
+    EmailUpdate:
+      type: object
+      properties:
+        priority: { type: string }
+        category: { type: string }
+        read: { type: boolean }
+        starred: { type: boolean }
+        archived: { type: boolean }
+
+    EmailsGrouped:
+      type: object
+      properties:
+        urgent:
+          type: array
+          items: { $ref: "#/components/schemas/Email" }
+        high:
+          type: array
+          items: { $ref: "#/components/schemas/Email" }
+        normal:
+          type: array
+          items: { $ref: "#/components/schemas/Email" }
+        low:
+          type: array
+          items: { $ref: "#/components/schemas/Email" }
+        counts:
+          type: object
+          properties:
+            total: { type: integer }
+            unread: { type: integer }
+            urgent: { type: integer }
+            high: { type: integer }
+            normal: { type: integer }
+            low: { type: integer }
+          required: [total, unread, urgent, high, normal, low]
+      required: [urgent, high, normal, low, counts]
+
+    DraftReplyInput:
+      type: object
+      properties:
+        instructions: { type: ["string", "null"] }
+        tone: { type: ["string", "null"] }
+
+    DraftReply:
+      type: object
+      properties:
+        subject: { type: string }
+        body: { type: string }
+        toEmail: { type: string }
+      required: [subject, body, toEmail]
+
+    ProjectFolder:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        parentId: { type: ["integer", "null"] }
+        color: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, name, createdAt, updatedAt]
+
+    ProjectFolderInput:
+      type: object
+      properties:
+        name: { type: string }
+        parentId: { type: ["integer", "null"] }
+        color: { type: ["string", "null"] }
+      required: [name]
+
+    ProjectFolderNode:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        parentId: { type: ["integer", "null"] }
+        color: { type: ["string", "null"] }
+        noteCount: { type: integer }
+        children:
+          type: array
+          items: { $ref: "#/components/schemas/ProjectFolderNode" }
+      required: [id, name, noteCount, children]
+
+    Note:
+      type: object
+      properties:
+        id: { type: integer }
+        folderId: { type: ["integer", "null"] }
+        title: { type: string }
+        content: { type: string }
+        tags: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, title, content, createdAt, updatedAt]
+
+    NoteInput:
+      type: object
+      properties:
+        folderId: { type: ["integer", "null"] }
+        title: { type: string }
+        content: { type: string }
+        tags: { type: ["string", "null"] }
+      required: [title, content]
+
+    SecretaryAskInput:
+      type: object
+      properties:
+        message: { type: string }
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              role: { type: string, enum: [user, assistant] }
+              content: { type: string }
+            required: [role, content]
+      required: [message]
+
+    SecretaryReply:
+      type: object
+      properties:
+        reply: { type: string }
+      required: [reply]
+
+    SecretaryBriefing:
+      type: object
+      properties:
+        greeting: { type: string }
+        summary: { type: string }
+        priorities:
+          type: array
+          items: { type: string }
+        generatedAt: { type: string, format: date-time }
+      required: [greeting, summary, priorities, generatedAt]
+
+    Profile:
+      type: object
+      properties:
+        ownerName: { type: string }
+        businessName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        location: { type: string }
+        website: { type: string }
+        defaultEmailClient: { type: string }
+      required: [ownerName, businessName, email, phone, location, website, defaultEmailClient]
+
+    ProfileInput:
+      type: object
+      properties:
+        ownerName: { type: string }
+        businessName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        location: { type: string }
+        website: { type: string }
+        defaultEmailClient: { type: string }
+
+    DashboardSummary:
+      type: object
+      properties:
+        unreadEmails: { type: integer }
+        urgentEmails: { type: integer }
+        todaysEvents: { type: integer }
+        nextEventTitle: { type: ["string", "null"] }
+        nextEventStartsAt: { type: ["string", "null"], format: date-time }
+        callsToday: { type: integer }
+        missedCalls: { type: integer }
+        followUpsToday: { type: integer }
+        contactCount: { type: integer }
+        notesCount: { type: integer }
+        projectFolderCount: { type: integer }
+      required: [unreadEmails, urgentEmails, todaysEvents, callsToday, missedCalls, followUpsToday, contactCount, notesCount, projectFolderCount]

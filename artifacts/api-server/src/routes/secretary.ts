@@ -1,0 +1,213 @@
+import { Router, type IRouter } from "express";
+import {
+  db,
+  emailsTable,
+  calendarEventsTable,
+  callLogsTable,
+  contactsTable,
+} from "@workspace/db";
+import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { openai } from "@workspace/integrations-openai-ai-server";
+
+const router: IRouter = Router();
+
+async function buildContext() {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const end = new Date();
+  end.setHours(23, 59, 59, 999);
+  const upcoming = new Date();
+  upcoming.setDate(upcoming.getDate() + 7);
+
+  const [emails, todaysEvents, upcomingEvents, todaysCalls, followUps, recentContacts] =
+    await Promise.all([
+      db
+        .select()
+        .from(emailsTable)
+        .where(eq(emailsTable.archived, false))
+        .orderBy(desc(emailsTable.receivedAt))
+        .limit(20),
+      db
+        .select()
+        .from(calendarEventsTable)
+        .where(
+          and(
+            gte(calendarEventsTable.startsAt, start),
+            lte(calendarEventsTable.startsAt, end),
+          ),
+        )
+        .orderBy(asc(calendarEventsTable.startsAt)),
+      db
+        .select()
+        .from(calendarEventsTable)
+        .where(
+          and(
+            gte(calendarEventsTable.startsAt, end),
+            lte(calendarEventsTable.startsAt, upcoming),
+          ),
+        )
+        .orderBy(asc(calendarEventsTable.startsAt))
+        .limit(15),
+      db
+        .select()
+        .from(callLogsTable)
+        .where(
+          and(
+            gte(callLogsTable.occurredAt, start),
+            lte(callLogsTable.occurredAt, end),
+          ),
+        )
+        .orderBy(desc(callLogsTable.occurredAt)),
+      db
+        .select()
+        .from(callLogsTable)
+        .where(eq(callLogsTable.followUpRequired, true))
+        .orderBy(asc(callLogsTable.followUpAt))
+        .limit(10),
+      db
+        .select()
+        .from(contactsTable)
+        .orderBy(desc(contactsTable.updatedAt))
+        .limit(15),
+    ]);
+
+  const fmt = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : "");
+  return [
+    `Today's date: ${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}`,
+    "",
+    "## Inbox (top 20, newest first)",
+    ...emails.map(
+      (e) =>
+        `- [${e.priority}] ${e.read ? "" : "(unread) "}${e.fromName} <${e.fromEmail}> — ${e.subject}${e.aiSummary ? ` :: ${e.aiSummary}` : ""}`,
+    ),
+    "",
+    "## Today's calendar",
+    todaysEvents.length === 0
+      ? "- (no events today)"
+      : todaysEvents.map((ev) => `- ${fmt(ev.startsAt)} — ${ev.title}${ev.location ? ` @ ${ev.location}` : ""}`).join("\n"),
+    "",
+    "## Upcoming (next 7 days)",
+    upcomingEvents.length === 0
+      ? "- (none)"
+      : upcomingEvents.map((ev) => `- ${fmt(ev.startsAt)} — ${ev.title}`).join("\n"),
+    "",
+    "## Today's calls",
+    todaysCalls.length === 0
+      ? "- (none)"
+      : todaysCalls
+          .map(
+            (c) =>
+              `- ${c.direction} ${c.status} — ${c.contactName} (${c.phoneNumber})${c.notes ? ` — ${c.notes}` : ""}`,
+          )
+          .join("\n"),
+    "",
+    "## Outstanding follow-ups",
+    followUps.length === 0
+      ? "- (none)"
+      : followUps
+          .map((c) => `- ${c.contactName} (${c.phoneNumber}) due ${fmt(c.followUpAt)}`)
+          .join("\n"),
+    "",
+    "## Recent contacts",
+    recentContacts
+      .map((c) => `- ${c.name}${c.company ? ` (${c.company})` : ""} ${c.phone ?? ""} ${c.email ?? ""}`)
+      .join("\n"),
+  ].join("\n");
+}
+
+router.post("/secretary/chat", async (req, res, next) => {
+  try {
+    const message = String(req.body?.message ?? "").slice(0, 4000);
+    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-10) : [];
+    if (!message.trim()) {
+      res.status(400).json({ error: "message required" });
+      return;
+    }
+    const ctx = await buildContext();
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      max_completion_tokens: 1200,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are the executive secretary for Anthony R. Tyler, owner of Tyler AI Business Solutions in Elgin, SC. You help him triage email, manage his calendar, track calls, and keep his contact book and notes tidy. Be concise, calm, and decisive. Use plain prose with short bulleted lists when helpful. Never invent commitments, prices, or dates that are not in the provided context. If the user asks you to take an action you cannot perform yourself, give him the exact next click to make in the dashboard. Address him as 'Anthony' or 'Mr. Tyler'.\n\nLIVE CONTEXT (truncated):\n\n" +
+            ctx,
+        },
+        ...history.map((h: { role: string; content: string }) => ({
+          role: h.role === "assistant" ? "assistant" : "user",
+          content: String(h.content ?? ""),
+        })),
+        { role: "user", content: message },
+      ],
+    });
+    const reply = completion.choices[0]?.message?.content ?? "";
+    res.json({ reply });
+  } catch (e) {
+    next(e);
+  }
+});
+
+function localBriefingFallback(): {
+  greeting: string;
+  summary: string;
+  priorities: string[];
+} {
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12
+      ? "Good morning, Anthony."
+      : hour < 17
+        ? "Good afternoon, Anthony."
+        : "Good evening, Anthony.";
+  return {
+    greeting,
+    summary:
+      "Your AI briefing is taking a moment longer than usual. The dashboard below is fully up to date — everything you need is one glance away.",
+    priorities: [
+      "Scan the Priority Inbox for anything marked urgent.",
+      "Confirm today's calendar matches your expectations.",
+      "Clear any overdue follow-ups from the call log.",
+    ],
+  };
+}
+
+router.get("/secretary/briefing", async (_req, res) => {
+  try {
+    const ctx = await buildContext();
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      max_completion_tokens: 700,
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are Anthony R. Tyler's executive secretary at Tyler AI Business Solutions. Write a calm, professional morning briefing. Return strict JSON with keys: greeting (one short line addressing him by name based on the time of day in US Eastern), summary (two to four sentence narrative of what today looks like), priorities (an array of 3 to 5 short imperative sentences, ordered by importance, each under 90 characters). No markdown, no emojis. Base everything ONLY on the live context.",
+        },
+        { role: "user", content: ctx },
+      ],
+      response_format: { type: "json_object" },
+    });
+    const raw = completion.choices[0]?.message?.content ?? "{}";
+    let parsed: { greeting?: string; summary?: string; priorities?: string[] } = {};
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      parsed = {};
+    }
+    const fb = localBriefingFallback();
+    res.json({
+      greeting: parsed.greeting || fb.greeting,
+      summary: parsed.summary || fb.summary,
+      priorities: Array.isArray(parsed.priorities) && parsed.priorities.length
+        ? parsed.priorities.slice(0, 5)
+        : fb.priorities,
+      generatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    const fb = localBriefingFallback();
+    res.json({ ...fb, generatedAt: new Date().toISOString() });
+  }
+});
+
+export default router;

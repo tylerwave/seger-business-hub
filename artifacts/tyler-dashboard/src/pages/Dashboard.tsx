@@ -1,0 +1,304 @@
+import { useState } from "react";
+import { Link } from "wouter";
+import { format } from "date-fns";
+import { motion } from "framer-motion";
+import {
+  useGetDashboardSummary,
+  useGetSecretaryBriefing,
+  useListTodaysEvents,
+  useGetEmailsGroupedByPriority,
+  useListTodaysCallLogs,
+  useListRecentNotes,
+  useAskSecretary,
+  useGetProfile,
+} from "@workspace/api-client-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ArrowRight,
+  Mail,
+  Calendar as CalendarIcon,
+  Phone,
+  PhoneCall,
+  PhoneMissed,
+  PhoneIncoming,
+  PhoneOutgoing,
+  AlertCircle,
+  FileText,
+  Users,
+  Folder,
+  Send,
+  MessageSquare
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } }
+};
+
+export default function Dashboard() {
+  const { data: profile } = useGetProfile();
+  const { data: summary, isLoading: loadingSummary } = useGetDashboardSummary();
+  const { data: briefing, isLoading: loadingBriefing } = useGetSecretaryBriefing();
+  const { data: todayEvents, isLoading: loadingEvents } = useListTodaysEvents();
+  const { data: emails, isLoading: loadingEmails } = useGetEmailsGroupedByPriority();
+  const { data: calls, isLoading: loadingCalls } = useListTodaysCallLogs();
+  const { data: notes, isLoading: loadingNotes } = useListRecentNotes();
+
+  const [askMsg, setAskMsg] = useState("");
+  const askMutation = useAskSecretary();
+  const [lastReply, setLastReply] = useState("");
+
+  const handleAsk = () => {
+    if (!askMsg.trim()) return;
+    askMutation.mutate({ data: { message: askMsg } }, {
+      onSuccess: (res) => {
+        setLastReply(res.reply);
+        setAskMsg("");
+      }
+    });
+  };
+
+  const todayStr = format(new Date(), "EEEE, MMMM do");
+
+  return (
+    <motion.div
+      className="space-y-8 pb-10"
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
+    >
+      {/* 1. Hero / Welcome Strip */}
+      <motion.div variants={itemVariants} className="relative overflow-hidden rounded-2xl bg-card border shadow-sm p-8 flex flex-col md:flex-row gap-8 items-center md:items-start">
+        <div className="shrink-0 flex items-center justify-center bg-background rounded-xl p-6 border shadow-sm">
+          <img src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`} alt="Tyler AI" className="w-48 object-contain" />
+        </div>
+        <div className="flex-1 space-y-4 text-center md:text-left">
+          <div>
+            <h2 className="text-3xl font-semibold text-foreground">
+              Good morning, {profile?.ownerName?.split(' ')[0] || "Anthony"}.
+            </h2>
+            <p className="text-muted-foreground mt-1">{todayStr}</p>
+          </div>
+
+          <div className="bg-primary/5 rounded-xl p-4 border border-primary/10">
+            {loadingBriefing ? (
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+            ) : briefing ? (
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-primary leading-relaxed">{briefing.summary}</p>
+                {briefing.priorities?.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {briefing.priorities.map((p, i) => (
+                      <li key={i} className="text-sm flex items-start gap-2 text-foreground/80">
+                        <span className="text-primary mt-0.5">•</span>
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No briefing available today.</p>
+            )}
+          </div>
+        </div>
+      </motion.div>
+
+      {/* 2. KPI Strip */}
+      <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: "Unread Emails", value: summary?.unreadEmails, icon: Mail, highlight: summary?.urgentEmails ? summary.urgentEmails > 0 : false },
+          { label: "Today's Events", value: summary?.todaysEvents, icon: CalendarIcon },
+          { label: "Follow-ups Due", value: summary?.followUpsToday, icon: PhoneCall, highlight: summary?.followUpsToday ? summary.followUpsToday > 0 : false },
+          { label: "Active Projects", value: summary?.projectFolderCount, icon: Folder },
+        ].map((kpi, i) => (
+          <Card key={i} className={`overflow-hidden ${kpi.highlight ? 'border-destructive/30 bg-destructive/5' : ''}`}>
+            <CardContent className="p-6 flex items-center justify-between">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">{kpi.label}</p>
+                <div className="text-3xl font-semibold">
+                  {loadingSummary ? <Skeleton className="h-8 w-12" /> : kpi.value || 0}
+                </div>
+              </div>
+              <div className={`p-3 rounded-full ${kpi.highlight ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'}`}>
+                <kpi.icon className="w-5 h-5" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </motion.div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          {/* 4. Priority Inbox */}
+          <motion.div variants={itemVariants}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-medium flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 text-destructive" />
+                Priority Inbox
+              </h3>
+              <Link href="/inbox">
+                <Button variant="ghost" size="sm" className="text-muted-foreground">View all <ArrowRight className="w-4 h-4 ml-1" /></Button>
+              </Link>
+            </div>
+            <Card>
+              <CardContent className="p-0 divide-y">
+                {loadingEmails ? (
+                  Array(3).fill(0).map((_, i) => <div key={i} className="p-4"><Skeleton className="h-12" /></div>)
+                ) : emails?.urgent?.length || emails?.high?.length ? (
+                  [...(emails?.urgent || []), ...(emails?.high || [])].slice(0, 5).map(email => (
+                    <div key={email.id} className="p-4 flex items-start gap-4 hover:bg-muted/50 transition-colors">
+                      <Badge variant={email.priority === 'urgent' ? 'destructive' : 'default'} className="mt-1">
+                        {email.priority}
+                      </Badge>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm truncate">{email.fromName} <span className="text-muted-foreground font-normal">&lt;{email.fromEmail}&gt;</span></p>
+                        <p className="text-sm font-medium truncate mt-0.5">{email.subject}</p>
+                        {email.aiSummary && <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{email.aiSummary}</p>}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-8 text-center text-muted-foreground text-sm">No priority emails.</div>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* 5. Daily Call Log */}
+          <motion.div variants={itemVariants}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-medium flex items-center gap-2">
+                <Phone className="w-5 h-5 text-primary" />
+                Today's Calls & Follow-ups
+              </h3>
+              <Link href="/calls">
+                <Button variant="ghost" size="sm" className="text-muted-foreground">Call log <ArrowRight className="w-4 h-4 ml-1" /></Button>
+              </Link>
+            </div>
+            <Card>
+              <CardContent className="p-0 divide-y">
+                {loadingCalls ? (
+                  Array(3).fill(0).map((_, i) => <div key={i} className="p-4"><Skeleton className="h-12" /></div>)
+                ) : calls?.length ? (
+                  calls.slice(0, 5).map(call => (
+                    <div key={call.id} className="p-4 flex items-center gap-4 hover:bg-muted/50 transition-colors">
+                      <div className="p-2 bg-muted rounded-full">
+                        {call.direction === 'missed' ? <PhoneMissed className="w-4 h-4 text-destructive" /> : 
+                         call.direction === 'incoming' ? <PhoneIncoming className="w-4 h-4 text-primary" /> :
+                         <PhoneOutgoing className="w-4 h-4 text-primary" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm truncate">{call.contactName}</p>
+                        <p className="text-xs text-muted-foreground truncate">{call.phoneNumber}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs font-medium">{format(new Date(call.occurredAt), 'h:mm a')}</p>
+                        <Badge variant="outline" className="text-[10px] px-1 mt-1 capitalize">{call.status}</Badge>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="p-8 text-center text-muted-foreground text-sm">No calls today.</div>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+
+        <div className="space-y-8">
+          {/* 3. Today's Calendar */}
+          <motion.div variants={itemVariants}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-medium flex items-center gap-2">
+                <CalendarIcon className="w-5 h-5 text-primary" />
+                Schedule
+              </h3>
+              <Button size="sm" variant="ghost" className="h-8"><Plus className="w-4 h-4 mr-1" /> New</Button>
+            </div>
+            <Card>
+              <CardContent className="p-0 divide-y">
+                {loadingEvents ? (
+                  Array(3).fill(0).map((_, i) => <div key={i} className="p-4"><Skeleton className="h-10" /></div>)
+                ) : todayEvents?.length ? (
+                  todayEvents.map(event => {
+                    const isNext = new Date(event.startsAt) > new Date() && new Date(event.startsAt).getTime() - new Date().getTime() < 1000 * 60 * 60 * 2;
+                    return (
+                      <div key={event.id} className={`p-4 flex gap-4 ${isNext ? 'bg-primary/5 relative overflow-hidden' : ''}`}>
+                        {isNext && <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />}
+                        <div className="text-right shrink-0 w-16">
+                          <p className="text-sm font-semibold">{format(new Date(event.startsAt), 'h:mm')}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase">{format(new Date(event.startsAt), 'a')}</p>
+                        </div>
+                        <div className="flex-1 min-w-0 pt-0.5">
+                          <p className={`font-medium text-sm truncate ${isNext ? 'text-primary' : ''}`}>{event.title}</p>
+                          {event.location && <p className="text-xs text-muted-foreground truncate mt-0.5">{event.location}</p>}
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="p-8 text-center text-muted-foreground text-sm">No events scheduled for today.</div>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* 7. Quick AI Secretary */}
+          <motion.div variants={itemVariants}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-medium flex items-center gap-2">
+                <MessageSquare className="w-5 h-5 text-primary" />
+                Ask Secretary
+              </h3>
+            </div>
+            <Card className="bg-primary/5 border-primary/20">
+              <CardContent className="p-4 space-y-4">
+                {lastReply && (
+                  <div className="bg-card p-3 rounded-lg border text-sm text-foreground/90 leading-relaxed shadow-sm">
+                    {lastReply}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <Input 
+                    placeholder="E.g., What's my next meeting?" 
+                    value={askMsg} 
+                    onChange={e => setAskMsg(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleAsk()}
+                    className="bg-background"
+                  />
+                  <Button size="icon" onClick={handleAsk} disabled={askMutation.isPending || !askMsg.trim()}>
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </div>
+                <div className="flex justify-between items-center px-1">
+                  <span className="text-xs text-muted-foreground">Powered by Tyler AI</span>
+                  <Link href="/secretary" className="text-xs font-medium text-primary hover:underline">Full chat</Link>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function Plus({ className }: { className?: string }) {
+  return <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="M12 5v14"/></svg>;
+}

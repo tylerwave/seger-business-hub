@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <title>Tyler AI Business Solutions</title>
+    <link rel="icon" type="image/png" href="%BASE_URL%tyler-ai-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Replace %BASE_URL% at runtime if needed, Vite does it automatically for standard tags but let's just use it in the href.
+      // Wait, standard Vite expects BASE_URL in HTML like `<link rel="icon" href="/tyler-ai-logo.png" />` or `%BASE_URL%...`
+      // Actually standard is to use the absolute path since it's in public.
+      document.querySelector('link[rel="icon"]').href = import.meta.env ? import.meta.env.BASE_URL + 'tyler-ai-logo.png' : '/tyler-ai-logo.png';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+import { useLocation } from "wouter";
+import { Search, Plus, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+export default function Topbar() {
+  const [location] = useLocation();
+  const { theme, setTheme } = useTheme();
+
+  const getPageTitle = () => {
+    if (location === "/") return "Dashboard";
+    const path = location.split("/")[1];
+    return path.charAt(0).toUpperCase() + path.slice(1);
+  };
+
+  return (
+    <header className="h-16 border-b bg-card flex items-center justify-between px-6 shrink-0">
+      <h1 className="text-xl font-semibold tracking-tight">{getPageTitle()}</h1>
+
+      <div className="flex items-center gap-4">
+        <div className="relative w-64">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search everything..."
+            className="pl-9 bg-muted/50 border-none focus-visible:ring-1"
+          />
+        </div>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="default" size="sm" className="gap-2">
+              <Plus className="w-4 h-4" />
+              Quick Add
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem>New Event</DropdownMenuItem>
+            <DropdownMenuItem>New Contact</DropdownMenuItem>
+            <DropdownMenuItem>Log Call</DropdownMenuItem>
+            <DropdownMenuItem>New Note</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+        >
+          <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+          <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+          <span className="sr-only">Toggle theme</span>
+        </Button>
+      </div>
+    </header>
+  );
+}
