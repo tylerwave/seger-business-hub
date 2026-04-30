@@ -9,6 +9,17 @@ const POLL_INTERVAL_MS = 5 * 60 * 1000;
 let pollTimer: NodeJS.Timeout | null = null;
 let gmailReadDisabled = false;
 
+/**
+ * Re-enable the background Gmail poll. Call this after a manual sync succeeds,
+ * since a successful manual call proves the connection now has the read scope.
+ */
+export function reEnableGmailPoll() {
+  if (gmailReadDisabled) {
+    gmailReadDisabled = false;
+    logger.info("auto-poll: gmail read re-enabled after successful manual sync");
+  }
+}
+
 async function runGmailSync() {
   if (gmailReadDisabled) return;
   try {

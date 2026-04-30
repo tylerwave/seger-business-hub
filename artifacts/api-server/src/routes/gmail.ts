@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { sendGmailMessage, syncGmailInbox } from "../lib/gmail";
+import { reEnableGmailPoll } from "../jobs/autoTriage";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
@@ -8,6 +9,9 @@ const router: IRouter = Router();
 router.post("/gmail/sync", async (_req, res, next) => {
   try {
     const result = await syncGmailInbox({ autoTriage: true, maxResults: 25 });
+    // Manual sync proved the connection works — wake the background poll back
+    // up in case it self-disabled earlier from a 401/403.
+    reEnableGmailPoll();
     res.json(result);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

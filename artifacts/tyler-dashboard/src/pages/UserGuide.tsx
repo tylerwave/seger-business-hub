@@ -150,14 +150,12 @@ export default function UserGuide() {
               does <em>not</em> delete the original message from your real Gmail
               account — it just hides it from this dashboard view.
             </p>
-            <h4>How new mail gets into the dashboard</h4>
+            <h4>What about reading new mail?</h4>
             <p>
-              The dashboard checks Gmail for new messages every five minutes and
-              imports anything in your inbox automatically. The AI then summarizes
-              and ranks each new message in the background, so by the time you open
-              the Inbox page everything is already sorted by priority. You don't need
-              to refresh manually — but if you want to grab the very latest right
-              away, hit the refresh icon at the top of the Inbox.
+              The dashboard is currently set up in <strong>send-only mode</strong> for
+              Gmail. You'll continue reading and sorting incoming mail in Gmail itself,
+              and use this dashboard for AI-assisted replies and outbound messages. (See
+              "Future upgrades" at the end of this guide if you want to change that.)
             </p>
           </Section>
 
