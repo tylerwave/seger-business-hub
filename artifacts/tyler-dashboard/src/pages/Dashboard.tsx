@@ -93,6 +93,15 @@ export default function Dashboard() {
     })
       .formatToParts(now)
       .find((p) => p.type === "timeZoneName")?.value ?? "ET";
+  const easternHour = Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      hour: "numeric",
+      hour12: false,
+    }).format(now),
+  );
+  const greeting =
+    easternHour < 12 ? "Good morning" : easternHour < 17 ? "Good afternoon" : "Good evening";
 
   return (
     <motion.div
@@ -110,7 +119,7 @@ export default function Dashboard() {
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div>
               <h2 className="text-3xl font-semibold text-foreground">
-                Good morning, {profile?.ownerName?.split(' ')[0] || "Anthony"}.
+                {greeting}, {profile?.ownerName?.split(' ')[0] || "Anthony"}.
               </h2>
               <p className="text-muted-foreground mt-1">{todayStr}</p>
             </div>
