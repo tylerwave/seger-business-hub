@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
@@ -74,6 +74,26 @@ export default function Dashboard() {
 
   const todayStr = format(new Date(), "EEEE, MMMM do");
 
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const easternTime = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  }).format(now);
+  const easternZoneAbbr =
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      timeZoneName: "short",
+    })
+      .formatToParts(now)
+      .find((p) => p.type === "timeZoneName")?.value ?? "ET";
+
   return (
     <motion.div
       className="space-y-8 pb-10"
@@ -87,11 +107,24 @@ export default function Dashboard() {
           <img src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`} alt="Tyler AI" className="w-48 object-contain" />
         </div>
         <div className="flex-1 space-y-4 text-center md:text-left">
-          <div>
-            <h2 className="text-3xl font-semibold text-foreground">
-              Good morning, {profile?.ownerName?.split(' ')[0] || "Anthony"}.
-            </h2>
-            <p className="text-muted-foreground mt-1">{todayStr}</p>
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div>
+              <h2 className="text-3xl font-semibold text-foreground">
+                Good morning, {profile?.ownerName?.split(' ')[0] || "Anthony"}.
+              </h2>
+              <p className="text-muted-foreground mt-1">{todayStr}</p>
+            </div>
+            <div
+              className="shrink-0 rounded-xl border bg-background/60 px-4 py-2 text-center md:text-right"
+              data-testid="dashboard-clock"
+            >
+              <div className="font-mono text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+                {easternTime}
+              </div>
+              <div className="text-[11px] uppercase tracking-wider text-muted-foreground mt-0.5">
+                {easternZoneAbbr} · Eastern Time
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
