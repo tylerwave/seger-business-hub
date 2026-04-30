@@ -219,6 +219,9 @@ export interface CalendarEvent {
   /** @nullable */
   attendees?: string | null;
   category: string;
+  source: string;
+  /** @nullable */
+  calendarId?: string | null;
   startsAt: string;
   endsAt: string;
   allDay: boolean;

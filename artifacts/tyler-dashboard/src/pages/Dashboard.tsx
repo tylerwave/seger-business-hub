@@ -34,6 +34,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { profileToClient, openExternalMail, clientLabel } from "@/lib/externalMail";
+import { calendarSourceInfo } from "@/lib/calendarSource";
 import { Badge } from "@/components/ui/badge";
 
 const containerVariants = {
@@ -302,6 +303,7 @@ export default function Dashboard() {
                 ) : todayEvents?.length ? (
                   todayEvents.map(event => {
                     const isNext = new Date(event.startsAt) > new Date() && new Date(event.startsAt).getTime() - new Date().getTime() < 1000 * 60 * 60 * 2;
+                    const src = calendarSourceInfo(event.calendarId, event.source);
                     return (
                       <div key={event.id} className={`p-4 flex gap-4 ${isNext ? 'bg-primary/5 relative overflow-hidden' : ''}`}>
                         {isNext && <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />}
@@ -310,7 +312,16 @@ export default function Dashboard() {
                           <p className="text-[10px] text-muted-foreground uppercase">{format(new Date(event.startsAt), 'a')}</p>
                         </div>
                         <div className="flex-1 min-w-0 pt-0.5">
-                          <p className={`font-medium text-sm truncate ${isNext ? 'text-primary' : ''}`}>{event.title}</p>
+                          <div className="flex items-center gap-2 min-w-0">
+                            {src && (
+                              <span
+                                className={`shrink-0 w-2 h-2 rounded-full ${src.color}`}
+                                title={src.label}
+                                aria-label={src.label}
+                              />
+                            )}
+                            <p className={`font-medium text-sm truncate ${isNext ? 'text-primary' : ''}`}>{event.title}</p>
+                          </div>
                           {event.location && <p className="text-xs text-muted-foreground truncate mt-0.5">{event.location}</p>}
                         </div>
                       </div>

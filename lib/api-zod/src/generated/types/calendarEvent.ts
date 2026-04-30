@@ -16,6 +16,9 @@ export interface CalendarEvent {
   /** @nullable */
   attendees?: string | null;
   category: string;
+  source: string;
+  /** @nullable */
+  calendarId?: string | null;
   startsAt: Date;
   endsAt: Date;
   allDay: boolean;

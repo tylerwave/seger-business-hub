@@ -32,6 +32,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { calendarSourceInfo } from "@/lib/calendarSource";
 
 export default function Calendar() {
   const [currentDate] = useState(new Date());
@@ -151,7 +152,21 @@ export default function Calendar() {
                 </div>
 
                 <div className="flex-1 space-y-2">
-                  <h3 className="text-lg font-semibold">{event.title}</h3>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-lg font-semibold">{event.title}</h3>
+                    {(() => {
+                      const src = calendarSourceInfo(event.calendarId, event.source);
+                      if (!src) return null;
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${src.bg} ${src.text}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${src.color}`} />
+                          {src.label}
+                        </span>
+                      );
+                    })()}
+                  </div>
                   {event.description && (
                     <p className="text-sm text-muted-foreground line-clamp-2">
                       {event.description}

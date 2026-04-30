@@ -1117,12 +1117,14 @@ components:
         location: { type: ["string", "null"] }
         attendees: { type: ["string", "null"] }
         category: { type: string }
+        source: { type: string }
+        calendarId: { type: ["string", "null"] }
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         allDay: { type: boolean }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
-      required: [id, title, category, startsAt, endsAt, allDay, createdAt, updatedAt]
+      required: [id, title, category, source, startsAt, endsAt, allDay, createdAt, updatedAt]
 
     CalendarEventInput:
       type: object

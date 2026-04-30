@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, calendarEventsTable, insertCalendarEventSchema } from "@workspace/db";
+import { db, calendarEventsTable, insertCalendarEventSchema, type CalendarEvent } from "@workspace/db";
 import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import { pushEventToGoogleCalendar } from "../lib/gcal";
@@ -7,6 +7,54 @@ import { isConnectorAvailable } from "../lib/connectors";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
+
+/**
+ * When the same Google event lives on multiple subscribed calendars (e.g. you and a
+ * shared calendar are both invited as attendees), Google returns the event on each
+ * calendar's events feed — so it ends up stored as N separate rows with N different
+ * externalIds but an identical underlying Google event id.
+ *
+ * For display, collapse those down to a single row. We pick the row whose calendar_id
+ * matches the user's primary calendar when present, otherwise the first one. The
+ * dropped rows are still preserved in the database (so calendar-specific operations
+ * keep working) — this is purely a presentation layer dedupe.
+ */
+function dedupeSharedEvents(rows: CalendarEvent[]): CalendarEvent[] {
+  const groups = new Map<string, CalendarEvent[]>();
+  const ungrouped: CalendarEvent[] = [];
+  for (const r of rows) {
+    if (r.source === "gcal" && r.externalId && r.externalId.startsWith("gcal:")) {
+      // externalId is `gcal:<calendarId>:<eventId>`. Group by the trailing eventId.
+      const lastColon = r.externalId.lastIndexOf(":");
+      if (lastColon > 4) {
+        const eventId = r.externalId.slice(lastColon + 1);
+        const list = groups.get(eventId) ?? [];
+        list.push(r);
+        groups.set(eventId, list);
+        continue;
+      }
+    }
+    ungrouped.push(r);
+  }
+  const picked: CalendarEvent[] = [];
+  for (const list of groups.values()) {
+    if (list.length === 1) {
+      picked.push(list[0]!);
+      continue;
+    }
+    // Prefer rows whose calendar_id looks like a real user account (contains @gmail
+    // or doesn't end in a Google group suffix), then anything else.
+    const sorted = [...list].sort((a, b) => {
+      const aPersonal = a.calendarId?.endsWith("@gmail.com") ? 0 : 1;
+      const bPersonal = b.calendarId?.endsWith("@gmail.com") ? 0 : 1;
+      return aPersonal - bPersonal;
+    });
+    picked.push(sorted[0]!);
+  }
+  return [...ungrouped, ...picked].sort(
+    (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
+  );
+}
 
 router.get("/calendar/events", async (req, res, next) => {
   try {
@@ -20,7 +68,7 @@ router.get("/calendar/events", async (req, res, next) => {
       .from(calendarEventsTable)
       .where(and(...conditions))
       .orderBy(asc(calendarEventsTable.startsAt));
-    res.json(rows);
+    res.json(dedupeSharedEvents(rows));
   } catch (e) {
     next(e);
   }
@@ -64,7 +112,7 @@ router.get("/calendar/events/today", async (_req, res, next) => {
         ),
       )
       .orderBy(asc(calendarEventsTable.startsAt));
-    res.json(rows);
+    res.json(dedupeSharedEvents(rows));
   } catch (e) {
     next(e);
   }
@@ -87,7 +135,7 @@ router.get("/calendar/events/upcoming", async (_req, res, next) => {
       )
       .orderBy(asc(calendarEventsTable.startsAt))
       .limit(20);
-    res.json(rows);
+    res.json(dedupeSharedEvents(rows));
   } catch (e) {
     next(e);
   }
