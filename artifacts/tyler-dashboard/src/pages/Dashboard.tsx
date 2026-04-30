@@ -30,8 +30,10 @@ import {
   Users,
   Folder,
   Send,
-  MessageSquare
+  MessageSquare,
+  ExternalLink,
 } from "lucide-react";
+import { profileToClient, openExternalMail, clientLabel } from "@/lib/externalMail";
 import { Badge } from "@/components/ui/badge";
 
 const containerVariants = {
@@ -90,6 +92,26 @@ export default function Dashboard() {
               Good morning, {profile?.ownerName?.split(' ')[0] || "Anthony"}.
             </h2>
             <p className="text-muted-foreground mt-1">{todayStr}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/inbox">
+              <Button size="sm" variant="default">
+                <Mail className="w-4 h-4 mr-2" />
+                Compose in dashboard
+              </Button>
+            </Link>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const client = profileToClient(profile?.defaultEmailClient);
+                openExternalMail(client, {});
+              }}
+            >
+              <ExternalLink className="w-4 h-4 mr-2" />
+              Compose in {clientLabel(profileToClient(profile?.defaultEmailClient))}
+            </Button>
           </div>
 
           <div className="bg-primary/5 rounded-xl p-4 border border-primary/10">

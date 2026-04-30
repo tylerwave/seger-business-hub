@@ -28,7 +28,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Mail, Sparkles, Send, Copy, Check, Trash2 } from "lucide-react";
+import { Mail, Sparkles, Send, Copy, Check, Trash2, ExternalLink } from "lucide-react";
+import { profileToClient, openExternalMail, clientLabel } from "@/lib/externalMail";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -428,9 +429,26 @@ export default function Inbox() {
             </div>
           )}
 
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button variant="ghost" onClick={() => setReply(null)} disabled={sendMutation.isPending}>
               Cancel
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (!reply) return;
+                const client = profileToClient(profile?.defaultEmailClient);
+                openExternalMail(client, {
+                  to: reply.toEmail,
+                  subject: reply.subject,
+                  body: reply.body,
+                });
+              }}
+              disabled={!reply || reply.loadingDraft || !reply.toEmail}
+              title={`Open this reply in ${clientLabel(profileToClient(profile?.defaultEmailClient))}`}
+            >
+              <ExternalLink className="w-4 h-4 mr-2" />
+              Open in {clientLabel(profileToClient(profile?.defaultEmailClient))}
             </Button>
             <Button
               onClick={handleSend}

@@ -2,9 +2,11 @@ import { useState } from "react";
 import {
   useListContacts,
   useDeleteContact,
+  useGetProfile,
   getListContactsQueryKey,
   getGetDashboardSummaryQueryKey,
 } from "@workspace/api-client-react";
+import { profileToClient, openExternalMail } from "@/lib/externalMail";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,6 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function Contacts() {
   const [search, setSearch] = useState("");
   const { data: contacts, isLoading } = useListContacts({ search });
+  const { data: profile } = useGetProfile();
   const deleteMutation = useDeleteContact();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -139,15 +142,19 @@ export default function Contacts() {
                     </a>
                   )}
                   {contact.email && (
-                    <a
-                      href={`mailto:${contact.email}`}
-                      className="flex items-center gap-2.5 text-sm text-foreground/80 hover:text-primary transition-colors group"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const client = profileToClient(profile?.defaultEmailClient);
+                        openExternalMail(client, { to: contact.email! });
+                      }}
+                      className="flex items-center gap-2.5 text-sm text-foreground/80 hover:text-primary transition-colors group w-full text-left"
                     >
                       <div className="p-1.5 bg-muted rounded-md group-hover:bg-primary/10 transition-colors">
                         <Mail className="w-3.5 h-3.5" />
                       </div>
                       <span className="truncate">{contact.email}</span>
-                    </a>
+                    </button>
                   )}
                   {contact.address && (
                     <div className="flex items-center gap-2.5 text-sm text-foreground/80">

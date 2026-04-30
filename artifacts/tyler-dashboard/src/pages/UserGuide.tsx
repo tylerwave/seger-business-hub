@@ -280,6 +280,33 @@ export default function UserGuide() {
               You'll also see the connection status for Gmail and Calendar here. A green
               indicator means everything is talking to Google correctly.
             </p>
+            <h4>Default email client</h4>
+            <p>
+              Under <strong>Email Preferences</strong>, pick which email app you'd like
+              the dashboard to hand off to when you click an "Open in…" button. Choices:
+            </p>
+            <ul>
+              <li>
+                <strong>System default (Apple Mail, etc)</strong> — opens whatever app
+                your computer is set up to handle <code>mailto:</code> links.
+              </li>
+              <li>
+                <strong>Gmail in Browser</strong> — opens a new compose window in
+                Gmail web.
+              </li>
+              <li>
+                <strong>Outlook Web</strong> — opens a new compose window in Outlook
+                web.
+              </li>
+            </ul>
+            <p>
+              You'll see this preference at work in three places: a "Compose in [app]"
+              button on the dashboard home, an "Open in [app]" button next to "Send via
+              Gmail" in the Inbox reply dialog (handy for big attachments or formatting),
+              and on the Contacts page where clicking an email address now opens it in
+              your chosen client. The "Send via Gmail" button still uses your connected
+              Gmail account directly — this preference doesn't change that.
+            </p>
           </Section>
 
           <Section title="10. Recycle Bin">

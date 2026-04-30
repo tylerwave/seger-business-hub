@@ -7,7 +7,9 @@ import {
   useGetProfile,
   useUpdateProfile,
   useGetIntegrationsStatus,
+  getGetProfileQueryKey,
 } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -34,6 +36,7 @@ export default function Settings() {
   const { data: integrations } = useGetIntegrationsStatus();
   const { user, logout } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const form = useForm<z.infer<typeof profileSchema>>({
     resolver: zodResolver(profileSchema),
@@ -60,7 +63,13 @@ export default function Settings() {
 
   const onSubmit = (data: z.infer<typeof profileSchema>) => {
     updateMutation.mutate({ data }, {
-      onSuccess: () => {
+      onSuccess: (updated) => {
+        // Push the freshly-saved profile straight into the React Query cache
+        // and also invalidate, so other pages (Dashboard hero, Inbox reply
+        // dialog, Contacts) reflect the new email-client preference
+        // immediately — no hard refresh, no race with refetch latency.
+        queryClient.setQueryData(getGetProfileQueryKey(), updated);
+        queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
         toast({ title: "Settings saved", description: "Your profile has been updated successfully." });
       }
     });
@@ -173,7 +182,10 @@ export default function Settings() {
                       </SelectContent>
                     </Select>
                     <FormDescription>
-                      When you click "Reply" on an email, it will open in this client.
+                      Used by the "Open in…" buttons on the dashboard, Inbox reply
+                      dialog, and Contacts page. The in-app composer (Send via Gmail)
+                      always uses your connected Gmail account regardless of this
+                      setting.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
