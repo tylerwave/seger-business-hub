@@ -6,6 +6,8 @@ import {
   useUpdateNote,
   useDeleteNote,
   useDeleteProjectFolder,
+  useCreateProjectFolder,
+  useCreateNote,
   getGetProjectFolderTreeQueryKey,
   getListNotesQueryKey,
   getGetDashboardSummaryQueryKey,
@@ -25,7 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Folder, FileText, ChevronRight, Save, Trash2 } from "lucide-react";
+import { Folder, FileText, ChevronRight, Save, Trash2, Plus, FolderPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type PendingDelete =
@@ -44,8 +46,64 @@ export default function Projects() {
 
   const deleteFolderMutation = useDeleteProjectFolder();
   const deleteNoteMutation = useDeleteNote();
+  const createFolderMutation = useCreateProjectFolder();
+  const createNoteMutation = useCreateNote();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  const handleCreateFolder = () => {
+    createFolderMutation.mutate(
+      { data: { name: "New Project" } },
+      {
+        onSuccess: (folder) => {
+          queryClient.invalidateQueries({ queryKey: getGetProjectFolderTreeQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+          setSelectedFolderId(folder.id);
+          setSelectedNoteId(undefined);
+          toast({
+            title: "Project created",
+            description: "Rename it by adding a note, or click the trash icon to remove.",
+          });
+        },
+        onError: () => {
+          toast({
+            title: "Couldn't create project",
+            description: "Please try again.",
+            variant: "destructive",
+          });
+        },
+      },
+    );
+  };
+
+  const handleCreateNote = () => {
+    createNoteMutation.mutate(
+      {
+        data: {
+          folderId: selectedFolderId ?? null,
+          title: "Untitled Note",
+          content: "",
+        },
+      },
+      {
+        onSuccess: (newNote) => {
+          queryClient.invalidateQueries({
+            queryKey: getListNotesQueryKey({ folderId: selectedFolderId }),
+          });
+          queryClient.invalidateQueries({ queryKey: getListNotesQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+          setSelectedNoteId(newNote.id);
+        },
+        onError: () => {
+          toast({
+            title: "Couldn't create note",
+            description: "Please try again.",
+            variant: "destructive",
+          });
+        },
+      },
+    );
+  };
 
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const isDeleting = deleteFolderMutation.isPending || deleteNoteMutation.isPending;
@@ -113,8 +171,22 @@ export default function Projects() {
     <div className="h-[calc(100vh-6rem)] flex flex-col md:flex-row gap-6 pb-6">
       {/* Folders */}
       <Card className="w-full md:w-64 flex flex-col overflow-hidden shrink-0 border-r-0 md:border-r rounded-none md:rounded-xl bg-card/50">
-        <div className="p-4 border-b font-medium flex items-center gap-2">
-          <Folder className="w-4 h-4 text-primary" /> Folders
+        <div className="p-4 border-b font-medium flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Folder className="w-4 h-4 text-primary" /> Folders
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 px-2 text-xs"
+            onClick={handleCreateFolder}
+            disabled={createFolderMutation.isPending}
+            data-testid="button-new-project"
+            aria-label="New project folder"
+          >
+            <FolderPlus className="w-3.5 h-3.5 mr-1" />
+            New Project
+          </Button>
         </div>
         <div className="flex-1 overflow-y-auto p-2">
           {loadingTree ? (
@@ -163,7 +235,26 @@ export default function Projects() {
 
       {/* Notes List */}
       <Card className="w-full md:w-80 flex flex-col overflow-hidden shrink-0 rounded-none md:rounded-xl">
-        <div className="p-4 border-b">
+        <div className="p-4 border-b space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium text-muted-foreground">
+              {selectedFolderId
+                ? tree?.find((n) => n.id === selectedFolderId)?.name ?? "Notes"
+                : "All Notes"}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 px-2 text-xs"
+              onClick={handleCreateNote}
+              disabled={createNoteMutation.isPending}
+              data-testid="button-new-note"
+              aria-label="New note"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1" />
+              New Note
+            </Button>
+          </div>
           <Input placeholder="Search notes..." className="h-8 bg-muted/50" />
         </div>
         <div className="flex-1 overflow-y-auto divide-y">
