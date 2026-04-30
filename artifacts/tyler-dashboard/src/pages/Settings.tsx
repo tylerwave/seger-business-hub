@@ -99,13 +99,13 @@ export default function Settings() {
         <CardContent className="space-y-3">
           {(["gmail", "googleCalendar", "twilio"] as const).map((key) => {
             const labels = {
-              gmail: "Gmail (send-only)",
+              gmail: "Gmail",
               googleCalendar: "Google Calendar",
               twilio: "Twilio",
             };
             const subtitles: Record<string, string> = {
               gmail:
-                "Used to send replies from your Gmail account. Inbox reading isn't enabled with the current connection.",
+                "Two-way: pulls new inbox messages every 5 minutes and sends replies from your Gmail account.",
               googleCalendar: "Two-way sync with your primary calendar.",
               twilio: "Imports your Twilio call log.",
             };

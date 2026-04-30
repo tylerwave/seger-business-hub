@@ -1,24 +1,31 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
-import { sendGmailMessage } from "../lib/gmail";
+import { sendGmailMessage, syncGmailInbox } from "../lib/gmail";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
-/**
- * /gmail/sync intentionally returns a clear "not supported" payload.
- * The Replit Gmail blueprint does NOT grant inbox-read scope, so listing
- * messages will always return 403. The frontend uses the response to show
- * a friendly note instead of a generic error.
- */
-router.post("/gmail/sync", (_req, res) => {
-  res.json({
-    imported: 0,
-    skipped: 0,
-    total: 0,
-    triaged: 0,
-    note: "Live inbox read isn't available with the current Gmail connection — only sending replies is supported.",
-  });
+router.post("/gmail/sync", async (_req, res, next) => {
+  try {
+    const result = await syncGmailInbox({ autoTriage: true, maxResults: 25 });
+    res.json(result);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    logger.warn({ err: e }, "gmail sync failed");
+    // 403 from Gmail means the connection doesn't have the read scope. Surface
+    // a clear payload the UI can show instead of a raw 500.
+    if (/Gmail list failed: 40[13]/.test(msg)) {
+      res.status(200).json({
+        imported: 0,
+        skipped: 0,
+        total: 0,
+        triaged: 0,
+        note: "Gmail inbox read isn't authorized on the current connection. Re-authorize Gmail with read access in Settings to enable.",
+      });
+      return;
+    }
+    next(e);
+  }
 });
 
 const sendSchema = z.object({

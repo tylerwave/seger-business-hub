@@ -1,11 +1,32 @@
 import { db, emailsTable, integrationSyncTable } from "@workspace/db";
 import { and, eq, isNull, desc } from "drizzle-orm";
 import { triageEmailRow } from "../lib/triage";
+import { syncGmailInbox } from "../lib/gmail";
 import { logger } from "../lib/logger";
 
-const TRIAGE_INTERVAL_MS = 5 * 60 * 1000;
+const POLL_INTERVAL_MS = 5 * 60 * 1000;
 
-let triageTimer: NodeJS.Timeout | null = null;
+let pollTimer: NodeJS.Timeout | null = null;
+let gmailReadDisabled = false;
+
+async function runGmailSync() {
+  if (gmailReadDisabled) return;
+  try {
+    const result = await syncGmailInbox({ autoTriage: true, maxResults: 25 });
+    if (result.imported > 0 || result.triaged > 0) {
+      logger.info(result, "auto-poll: gmail sync");
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/Gmail list failed: 40[13]/.test(msg)) {
+      // Insufficient scope — stop hammering until the connection is re-authorized.
+      gmailReadDisabled = true;
+      logger.warn({ err }, "auto-poll: gmail read scope missing — disabling background poll until reconnect");
+      return;
+    }
+    logger.warn({ err }, "auto-poll: gmail sync failed");
+  }
+}
 
 async function runTriagePass() {
   try {
@@ -29,16 +50,21 @@ async function runTriagePass() {
   }
 }
 
+async function runPass() {
+  await runGmailSync();
+  await runTriagePass();
+}
+
 /**
- * Background worker. Gmail polling is disabled because the granted Gmail
- * scopes don't allow inbox reads — that loop just produced 403s. The triage
- * sweep still runs so any emails added (manually, via webhook, or via a
- * future custom OAuth path) get auto-summarized.
+ * Background worker. Polls Gmail for new inbox messages and runs AI triage
+ * on anything that hasn't been summarized yet. If Gmail returns 401/403,
+ * the poll self-disables (the user can re-authorize from Settings) so we
+ * don't burn the connector with permission errors.
  */
 export function startAutoTriage() {
-  if (triageTimer) return;
-  setTimeout(runTriagePass, 15_000);
-  triageTimer = setInterval(runTriagePass, TRIAGE_INTERVAL_MS);
+  if (pollTimer) return;
+  setTimeout(runPass, 15_000);
+  pollTimer = setInterval(runPass, POLL_INTERVAL_MS);
   db.insert(integrationSyncTable)
     .values({ provider: "auto-triage", cursor: null, lastSyncedAt: new Date() })
     .onConflictDoNothing()
