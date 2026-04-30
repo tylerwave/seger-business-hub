@@ -279,6 +279,14 @@ export default function UserGuide() {
               its notes; click a note to open it in the editor. Notes save
               automatically as you type.
             </p>
+            <h4>Starting a new project</h4>
+            <p>
+              Click <strong>New Project</strong> in the top-right of the Folders column.
+              The dashboard creates the folder, drops in a starter note, and opens the
+              editor on the right — ready for you to type a title and start writing.
+              You can also use the <strong>New Note</strong> button in the Notes column
+              to add another note to the currently selected folder at any time.
+            </p>
             <h4>Removing a note</h4>
             <p>
               Hover over the note in the middle list and click the small trash-can

@@ -59,11 +59,33 @@ export default function Projects() {
           queryClient.invalidateQueries({ queryKey: getGetProjectFolderTreeQueryKey() });
           queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
           setSelectedFolderId(folder.id);
-          setSelectedNoteId(undefined);
-          toast({
-            title: "Project created",
-            description: "Rename it by adding a note, or click the trash icon to remove.",
-          });
+          // Immediately create a starter note inside the new project so the editor opens.
+          createNoteMutation.mutate(
+            {
+              data: {
+                folderId: folder.id,
+                title: "Untitled Note",
+                content: "",
+              },
+            },
+            {
+              onSuccess: (newNote) => {
+                queryClient.invalidateQueries({
+                  queryKey: getListNotesQueryKey({ folderId: folder.id }),
+                });
+                queryClient.invalidateQueries({ queryKey: getListNotesQueryKey() });
+                queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+                setSelectedNoteId(newNote.id);
+              },
+              onError: () => {
+                toast({
+                  title: "Project created, but couldn't add a note",
+                  description: "Click 'New Note' to add one manually.",
+                  variant: "destructive",
+                });
+              },
+            },
+          );
         },
         onError: () => {
           toast({
