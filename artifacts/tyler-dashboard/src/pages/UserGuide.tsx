@@ -86,7 +86,13 @@ export default function UserGuide() {
               The home page is your daily overview. At a glance you can see:
             </p>
             <ul>
-              <li><strong>Today's schedule</strong> — your next calendar events.</li>
+              <li>
+                <strong>Today's schedule</strong> — your next calendar events,
+                pulled from every connected calendar. A small colored dot in front
+                of each title shows which calendar it came from
+                (<span className="inline-block w-2 h-2 rounded-full bg-blue-500 align-middle" /> Personal,
+                {" "}<span className="inline-block w-2 h-2 rounded-full bg-amber-500 align-middle" /> TBS Systems).
+              </li>
               <li>
                 <strong>Priority inbox</strong> — emails the AI has flagged as needing
                 your attention soonest.
@@ -164,15 +170,53 @@ export default function UserGuide() {
               The Calendar page shows your Google Calendar events. Use the date selector
               at the top to move between days or weeks.
             </p>
+            <h4>Multiple calendars in one view</h4>
+            <p>
+              The dashboard pulls events from <strong>every Google calendar</strong>
+              {" "}you have access to — your personal calendar
+              (<code>anthonytyler63@gmail.com</code>), your business calendar
+              (<code>tbssystems001@gmail.com</code>), and any shared calendars (like
+              Family). Holiday and birthday calendars are filtered out automatically
+              so they don't clutter the view.
+            </p>
+            <p>
+              Each event card carries a small colored badge in the top-right that
+              tells you which calendar the event came from:
+            </p>
             <ul>
-              <li>Events are read directly from your Google Calendar.</li>
+              <li>
+                <span className="inline-block w-2 h-2 rounded-full bg-blue-500 align-middle mr-2" />
+                <strong>Personal</strong> — events from
+                {" "}<code>anthonytyler63@gmail.com</code>.
+              </li>
+              <li>
+                <span className="inline-block w-2 h-2 rounded-full bg-amber-500 align-middle mr-2" />
+                <strong>TBS Systems</strong> — events from
+                {" "}<code>tbssystems001@gmail.com</code>.
+              </li>
+              <li>
+                Other shared calendars get their own neutral badge with the calendar's
+                name.
+              </li>
+            </ul>
+            <p>
+              If you're invited to the same meeting on two calendars (for example,
+              you and TBS Systems are both attendees), the dashboard collapses it
+              down to a <strong>single card</strong> automatically — no duplicates
+              cluttering your day.
+            </p>
+            <h4>General use</h4>
+            <ul>
+              <li>Events are read directly from Google Calendar and refresh on every visit.</li>
               <li>
                 Click any event to see the full details — attendees, location, notes,
                 and the meeting link if there is one.
               </li>
               <li>
-                Use the <strong>New Event</strong> button to add an appointment. It will
-                appear on your real Google Calendar within a few seconds.
+                Use the <strong>New Event</strong> button to add an appointment. New
+                events you create from the dashboard land on your primary
+                {" "}<code>anthonytyler63@gmail.com</code> calendar within a few
+                seconds.
               </li>
               <li>
                 <strong>Remove an event:</strong> Hover over an event card and click the
