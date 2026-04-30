@@ -81,6 +81,35 @@ export default function UserGuide() {
             </ul>
           </Section>
 
+          <Section title="1.5 Quick Add (top bar)">
+            <p>
+              On every page you'll see a <strong>Quick Add</strong> button in the top
+              right. It opens a small menu with four shortcuts so you can capture
+              something without first navigating to its page:
+            </p>
+            <ul>
+              <li>
+                <strong>New Event</strong> — opens a small form for title, start/end
+                time, location, and notes. Saving it adds the event to your calendar
+                and pushes it to Google Calendar, then jumps you to the Calendar page.
+              </li>
+              <li>
+                <strong>New Contact</strong> — name, company, email, phone, notes.
+                Saves to your CRM and jumps to the Contacts page.
+              </li>
+              <li>
+                <strong>Log Call</strong> — record who you spoke with, the number,
+                direction (incoming/outgoing/missed), status, when, duration in
+                minutes, and notes. Saves to your call log and jumps to the Calls page.
+              </li>
+              <li>
+                <strong>New Note</strong> — title, an optional project to file it
+                under, and the content. Jumps to the Projects page where you can keep
+                editing.
+              </li>
+            </ul>
+          </Section>
+
           <Section title="2. The Dashboard (home page)">
             <p>
               The home page is your daily overview. At a glance you can see:

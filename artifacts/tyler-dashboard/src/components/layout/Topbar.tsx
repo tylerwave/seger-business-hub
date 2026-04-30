@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { Search, Plus, Moon, Sun, Monitor, Check } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -14,10 +15,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import QuickAddDialogs, { type QuickAddKind } from "./QuickAddDialogs";
 
 export default function Topbar() {
   const [location] = useLocation();
   const { theme, setTheme } = useTheme();
+  const [quickAdd, setQuickAdd] = useState<QuickAddKind>(null);
 
   const getPageTitle = () => {
     if (location === "/") return "Dashboard";
@@ -46,12 +49,34 @@ export default function Topbar() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem>New Event</DropdownMenuItem>
-            <DropdownMenuItem>New Contact</DropdownMenuItem>
-            <DropdownMenuItem>Log Call</DropdownMenuItem>
-            <DropdownMenuItem>New Note</DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => setQuickAdd("event")}
+              data-testid="quickadd-event"
+            >
+              New Event
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => setQuickAdd("contact")}
+              data-testid="quickadd-contact"
+            >
+              New Contact
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => setQuickAdd("call")}
+              data-testid="quickadd-call"
+            >
+              Log Call
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => setQuickAdd("note")}
+              data-testid="quickadd-note"
+            >
+              New Note
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        <QuickAddDialogs open={quickAdd} onClose={() => setQuickAdd(null)} />
 
         <DropdownMenu>
           <Tooltip>
