@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useCreateCalendarEvent,
   useCreateContact,
+  useUpdateContact,
   useCreateCallLog,
   useCreateNote,
   useGetProjectFolderTree,
@@ -13,6 +14,7 @@ import {
   getListCallLogsQueryKey,
   getListNotesQueryKey,
   getGetDashboardSummaryQueryKey,
+  type Contact,
 } from "@workspace/api-client-react";
 import {
   Dialog,
@@ -47,7 +49,7 @@ export default function QuickAddDialogs({
   return (
     <>
       <NewEventDialog open={open === "event"} onClose={onClose} />
-      <NewContactDialog open={open === "contact"} onClose={onClose} />
+      <ContactFormDialog open={open === "contact"} onClose={onClose} />
       <NewCallDialog open={open === "call"} onClose={onClose} />
       <NewNoteDialog open={open === "note"} onClose={onClose} />
     </>
@@ -210,11 +212,21 @@ function NewEventDialog({ open, onClose }: { open: boolean; onClose: () => void 
 /* New Contact                                                        */
 /* ------------------------------------------------------------------ */
 
-function NewContactDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ContactFormDialog({
+  open,
+  onClose,
+  contact,
+}: {
+  open: boolean;
+  onClose: () => void;
+  contact?: Contact | null;
+}) {
+  const isEdit = !!contact;
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const create = useCreateContact();
+  const update = useUpdateContact();
 
   const [name, setName] = useState("");
   const [title, setTitle] = useState("");
@@ -229,18 +241,18 @@ function NewContactDialog({ open, onClose }: { open: boolean; onClose: () => voi
 
   useEffect(() => {
     if (open) {
-      setName("");
-      setTitle("");
-      setCompany("");
-      setAddress("");
-      setEmail("");
-      setPhone("");
-      setWebsite("");
-      setNotes("");
-      setBusinessCardUrl(null);
+      setName(contact?.name ?? "");
+      setTitle(contact?.title ?? "");
+      setCompany(contact?.company ?? "");
+      setAddress(contact?.address ?? "");
+      setEmail(contact?.email ?? "");
+      setPhone(contact?.phone ?? "");
+      setWebsite(contact?.website ?? "");
+      setNotes(contact?.notes ?? "");
+      setBusinessCardUrl(contact?.businessCardUrl ?? null);
       setUploadingCard(false);
     }
-  }, [open]);
+  }, [open, contact]);
 
   const handleCardUpload = async (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -297,51 +309,57 @@ function NewContactDialog({ open, onClose }: { open: boolean; onClose: () => voi
     }
   };
 
-  const canSubmit = name.trim().length > 0 && !create.isPending && !uploadingCard;
+  const isPending = create.isPending || update.isPending;
+  const canSubmit = name.trim().length > 0 && !isPending && !uploadingCard;
 
   const handleSubmit = () => {
-    create.mutate(
-      {
-        data: {
-          name: name.trim(),
-          title: title.trim() || null,
-          company: company.trim() || null,
-          address: address.trim() || null,
-          email: email.trim() || null,
-          phone: phone.trim() || null,
-          website: website.trim() || null,
-          businessCardUrl: businessCardUrl,
-          notes: notes.trim() || null,
-        },
-      },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListContactsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
-          toast({
-            title: "Contact added",
-            description: `"${name.trim()}" was added to your contacts.`,
-          });
-          onClose();
-          setLocation("/contacts");
-        },
-        onError: () => {
-          toast({
-            title: "Couldn't add contact",
-            description: "Please try again.",
-            variant: "destructive",
-          });
-        },
-      },
-    );
+    const data = {
+      name: name.trim(),
+      title: title.trim() || null,
+      company: company.trim() || null,
+      address: address.trim() || null,
+      email: email.trim() || null,
+      phone: phone.trim() || null,
+      website: website.trim() || null,
+      businessCardUrl: businessCardUrl,
+      notes: notes.trim() || null,
+    };
+
+    const onSuccess = () => {
+      queryClient.invalidateQueries({ queryKey: getListContactsQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+      toast({
+        title: isEdit ? "Contact updated" : "Contact added",
+        description: isEdit
+          ? `"${name.trim()}" was updated.`
+          : `"${name.trim()}" was added to your contacts.`,
+      });
+      onClose();
+      if (!isEdit) setLocation("/contacts");
+    };
+    const onError = () => {
+      toast({
+        title: isEdit ? "Couldn't update contact" : "Couldn't add contact",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    };
+
+    if (isEdit && contact) {
+      update.mutate({ id: contact.id, data }, { onSuccess, onError });
+    } else {
+      create.mutate({ data }, { onSuccess, onError });
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>New Contact</DialogTitle>
-          <DialogDescription>Save someone to your CRM.</DialogDescription>
+          <DialogTitle>{isEdit ? "Edit Contact" : "New Contact"}</DialogTitle>
+          <DialogDescription>
+            {isEdit ? "Update this contact's details." : "Save someone to your CRM."}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
@@ -456,11 +474,15 @@ function NewContactDialog({ open, onClose }: { open: boolean; onClose: () => voi
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={create.isPending || uploadingCard}>
+          <Button variant="outline" onClick={onClose} disabled={isPending || uploadingCard}>
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={!canSubmit}>
-            {create.isPending ? "Saving…" : "Save Contact"}
+            {isPending
+              ? "Saving…"
+              : isEdit
+                ? "Save Changes"
+                : "Save Contact"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5,6 +5,7 @@ import {
   useGetProfile,
   getListContactsQueryKey,
   getGetDashboardSummaryQueryKey,
+  type Contact,
 } from "@workspace/api-client-react";
 import { profileToClient, openExternalMail } from "@/lib/externalMail";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,9 +23,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Search, Phone, Mail, Building, MapPin, UserPlus, Trash2, Globe, Image as ImageIcon } from "lucide-react";
+import { Search, Phone, Mail, Building, MapPin, UserPlus, Trash2, Globe, Image as ImageIcon, Pencil } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import QuickAddDialogs, { type QuickAddKind } from "@/components/layout/QuickAddDialogs";
+import { ContactFormDialog } from "@/components/layout/QuickAddDialogs";
 
 export default function Contacts() {
   const [search, setSearch] = useState("");
@@ -37,6 +39,7 @@ export default function Contacts() {
   const [pendingDelete, setPendingDelete] = useState<{ id: number; name: string } | null>(null);
   const [quickAdd, setQuickAdd] = useState<QuickAddKind>(null);
   const [cardPreview, setCardPreview] = useState<{ url: string; name: string } | null>(null);
+  const [editingContact, setEditingContact] = useState<Contact | null>(null);
 
   const handleDelete = () => {
     if (!pendingDelete) return;
@@ -126,15 +129,27 @@ export default function Contacts() {
                       </div>
                     )}
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => setPendingDelete({ id: contact.id, name: contact.name })}
-                    aria-label={`Delete ${contact.name}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground hover:text-primary"
+                      onClick={() => setEditingContact(contact)}
+                      aria-label={`Edit ${contact.name}`}
+                      data-testid={`contact-edit-${contact.id}`}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => setPendingDelete({ id: contact.id, name: contact.name })}
+                      aria-label={`Delete ${contact.name}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="mt-6 space-y-2.5">
@@ -239,6 +254,12 @@ export default function Contacts() {
       </AlertDialog>
 
       <QuickAddDialogs open={quickAdd} onClose={() => setQuickAdd(null)} />
+
+      <ContactFormDialog
+        open={!!editingContact}
+        onClose={() => setEditingContact(null)}
+        contact={editingContact}
+      />
 
       <AlertDialog
         open={!!cardPreview}

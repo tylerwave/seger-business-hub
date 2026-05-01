@@ -29,7 +29,7 @@ Deep royal/midnight navy surfaces. Electric blue and warm gold accents. A muted 
 - **Dashboard (/)** — AI morning briefing, KPIs, today's schedule, priority inbox preview, today's calls, recent notes, secretary quick-input
 - **Inbox (/inbox)** — Emails grouped by priority. Each row has AI triage, "Reply" via the user's preferred email client (mailto / Gmail web / Outlook web), and copy-address fallback
 - **Calendar (/calendar)** — Today + upcoming events with create/edit
-- **Contacts (/contacts)** — Searchable directory with quick call/email/log-call actions. New Contact form captures name, title, company, address, email, phone, website, business card image (uploaded to App Storage), and notes. Cards display all fields with a clickable business-card lightbox.
+- **Contacts (/contacts)** — Searchable directory with quick call/email/log-call actions. New Contact form captures name, title, company, address, email, phone, website, business card image (uploaded to App Storage), and notes. Each card shows all fields plus a clickable business-card lightbox; hover reveals Edit (pencil) and Delete (trash) buttons. Edit reuses the same dialog pre-filled with the existing values.
 - **Calls (/calls)** — Full call log with direction, status, follow-up tracking
 - **Projects (/projects)** — Three-pane: nestable folder tree → notes list → auto-saving rich-text editor
 - **Secretary (/secretary)** — Conversational AI assistant (gpt-5.4) with live business context
