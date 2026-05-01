@@ -217,31 +217,100 @@ function NewContactDialog({ open, onClose }: { open: boolean; onClose: () => voi
   const create = useCreateContact();
 
   const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
+  const [address, setAddress] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [website, setWebsite] = useState("");
   const [notes, setNotes] = useState("");
+  const [businessCardUrl, setBusinessCardUrl] = useState<string | null>(null);
+  const [uploadingCard, setUploadingCard] = useState(false);
 
   useEffect(() => {
     if (open) {
       setName("");
+      setTitle("");
       setCompany("");
+      setAddress("");
       setEmail("");
       setPhone("");
+      setWebsite("");
       setNotes("");
+      setBusinessCardUrl(null);
+      setUploadingCard(false);
     }
   }, [open]);
 
-  const canSubmit = name.trim().length > 0 && !create.isPending;
+  const handleCardUpload = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Image required",
+        description: "Please choose a JPG, PNG, or other image file.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Business card images must be under 10 MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploadingCard(true);
+    try {
+      const reqRes = await fetch("/api/storage/uploads/request-url", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: file.name,
+          size: file.size,
+          contentType: file.type,
+        }),
+      });
+      if (!reqRes.ok) throw new Error("request-url failed");
+      const { uploadURL, objectPath } = (await reqRes.json()) as {
+        uploadURL: string;
+        objectPath: string;
+      };
+
+      const putRes = await fetch(uploadURL, {
+        method: "PUT",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      if (!putRes.ok) throw new Error("upload failed");
+
+      setBusinessCardUrl(objectPath);
+    } catch {
+      toast({
+        title: "Upload failed",
+        description: "Couldn't upload the business card. Try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingCard(false);
+    }
+  };
+
+  const canSubmit = name.trim().length > 0 && !create.isPending && !uploadingCard;
 
   const handleSubmit = () => {
     create.mutate(
       {
         data: {
           name: name.trim(),
+          title: title.trim() || null,
           company: company.trim() || null,
+          address: address.trim() || null,
           email: email.trim() || null,
           phone: phone.trim() || null,
+          website: website.trim() || null,
+          businessCardUrl: businessCardUrl,
           notes: notes.trim() || null,
         },
       },
@@ -269,7 +338,7 @@ function NewContactDialog({ open, onClose }: { open: boolean; onClose: () => voi
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>New Contact</DialogTitle>
           <DialogDescription>Save someone to your CRM.</DialogDescription>
@@ -286,6 +355,15 @@ function NewContactDialog({ open, onClose }: { open: boolean; onClose: () => voi
             />
           </div>
           <div className="space-y-1">
+            <Label htmlFor="contact-title">Title (optional)</Label>
+            <Input
+              id="contact-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Director of Operations"
+            />
+          </div>
+          <div className="space-y-1">
             <Label htmlFor="contact-company">Company (optional)</Label>
             <Input
               id="contact-company"
@@ -293,24 +371,79 @@ function NewContactDialog({ open, onClose }: { open: boolean; onClose: () => voi
               onChange={(e) => setCompany(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label htmlFor="contact-email">Email</Label>
+          <div className="space-y-1">
+            <Label htmlFor="contact-address">Address (optional)</Label>
+            <Input
+              id="contact-address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="123 Main St, City, ST 12345"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="contact-email">Email address (optional)</Label>
+            <Input
+              id="contact-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="contact-phone">Phone (optional)</Label>
+            <Input
+              id="contact-phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="contact-website">Website (optional)</Label>
+            <Input
+              id="contact-website"
+              type="url"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              placeholder="https://example.com"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="contact-card">Business card (optional)</Label>
+            {businessCardUrl ? (
+              <div className="flex items-center gap-3 rounded-md border p-2">
+                <img
+                  src={`/api/storage${businessCardUrl}`}
+                  alt="Business card preview"
+                  className="h-16 w-24 object-cover rounded border"
+                />
+                <div className="flex-1 text-sm text-muted-foreground">
+                  Uploaded.
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setBusinessCardUrl(null)}
+                >
+                  Remove
+                </Button>
+              </div>
+            ) : (
               <Input
-                id="contact-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                id="contact-card"
+                type="file"
+                accept="image/*"
+                disabled={uploadingCard}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleCardUpload(f);
+                  e.target.value = "";
+                }}
               />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="contact-phone">Phone</Label>
-              <Input
-                id="contact-phone"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </div>
+            )}
+            {uploadingCard && (
+              <p className="text-xs text-muted-foreground">Uploading…</p>
+            )}
           </div>
           <div className="space-y-1">
             <Label htmlFor="contact-notes">Notes (optional)</Label>
@@ -323,7 +456,7 @@ function NewContactDialog({ open, onClose }: { open: boolean; onClose: () => voi
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={create.isPending}>
+          <Button variant="outline" onClick={onClose} disabled={create.isPending || uploadingCard}>
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={!canSubmit}>

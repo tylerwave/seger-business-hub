@@ -173,10 +173,13 @@ export const ListContactsQueryParams = zod.object({
 export const ListContactsResponseItem = zod.object({
   id: zod.number(),
   name: zod.string(),
+  title: zod.string().nullish(),
   phone: zod.string().nullish(),
   email: zod.string().nullish(),
   address: zod.string().nullish(),
   company: zod.string().nullish(),
+  website: zod.string().nullish(),
+  businessCardUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -185,20 +188,26 @@ export const ListContactsResponse = zod.array(ListContactsResponseItem);
 
 export const CreateContactBody = zod.object({
   name: zod.string(),
+  title: zod.string().nullish(),
   phone: zod.string().nullish(),
   email: zod.string().nullish(),
   address: zod.string().nullish(),
   company: zod.string().nullish(),
+  website: zod.string().nullish(),
+  businessCardUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
 });
 
 export const CreateContactResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
+  title: zod.string().nullish(),
   phone: zod.string().nullish(),
   email: zod.string().nullish(),
   address: zod.string().nullish(),
   company: zod.string().nullish(),
+  website: zod.string().nullish(),
+  businessCardUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -211,10 +220,13 @@ export const GetContactParams = zod.object({
 export const GetContactResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
+  title: zod.string().nullish(),
   phone: zod.string().nullish(),
   email: zod.string().nullish(),
   address: zod.string().nullish(),
   company: zod.string().nullish(),
+  website: zod.string().nullish(),
+  businessCardUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -226,20 +238,26 @@ export const UpdateContactParams = zod.object({
 
 export const UpdateContactBody = zod.object({
   name: zod.string(),
+  title: zod.string().nullish(),
   phone: zod.string().nullish(),
   email: zod.string().nullish(),
   address: zod.string().nullish(),
   company: zod.string().nullish(),
+  website: zod.string().nullish(),
+  businessCardUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
 });
 
 export const UpdateContactResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
+  title: zod.string().nullish(),
   phone: zod.string().nullish(),
   email: zod.string().nullish(),
   address: zod.string().nullish(),
   company: zod.string().nullish(),
+  website: zod.string().nullish(),
+  businessCardUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -1011,4 +1029,43 @@ export const UpdateProfileResponse = zod.object({
   location: zod.string(),
   website: zod.string(),
   defaultEmailClient: zod.string(),
+});
+
+/**
+ * Returns a presigned GCS URL for direct upload. The client sends JSON
+metadata here, then uploads the file directly to the returned URL.
+
+ * @summary Request a presigned URL for file upload
+ */
+
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string().min(1),
+  size: zod.number().min(1),
+  contentType: zod.string().min(1),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string().url(),
+  objectPath: zod.string(),
+  metadata: zod
+    .object({
+      name: zod.string().min(1),
+      size: zod.number().min(1),
+      contentType: zod.string().min(1),
+    })
+    .optional(),
+});
+
+/**
+ * @summary Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+ */
+export const GetPublicObjectParams = zod.object({
+  filePath: zod.coerce.string(),
+});
+
+/**
+ * @summary Serve an object entity from PRIVATE_OBJECT_DIR
+ */
+export const GetStorageObjectParams = zod.object({
+  objectPath: zod.coerce.string(),
 });

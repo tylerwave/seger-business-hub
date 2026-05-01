@@ -22,7 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Search, Phone, Mail, Building, MapPin, UserPlus, Trash2 } from "lucide-react";
+import { Search, Phone, Mail, Building, MapPin, UserPlus, Trash2, Globe, Image as ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import QuickAddDialogs, { type QuickAddKind } from "@/components/layout/QuickAddDialogs";
 
@@ -36,6 +36,7 @@ export default function Contacts() {
 
   const [pendingDelete, setPendingDelete] = useState<{ id: number; name: string } | null>(null);
   const [quickAdd, setQuickAdd] = useState<QuickAddKind>(null);
+  const [cardPreview, setCardPreview] = useState<{ url: string; name: string } | null>(null);
 
   const handleDelete = () => {
     if (!pendingDelete) return;
@@ -113,6 +114,11 @@ export default function Contacts() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-lg truncate">{contact.name}</h3>
+                    {contact.title && (
+                      <div className="text-sm text-muted-foreground truncate">
+                        {contact.title}
+                      </div>
+                    )}
                     {contact.company && (
                       <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-1">
                         <Building className="w-3.5 h-3.5" />
@@ -166,6 +172,40 @@ export default function Contacts() {
                       <span className="truncate">{contact.address}</span>
                     </div>
                   )}
+                  {contact.website && (
+                    <a
+                      href={
+                        contact.website.startsWith("http")
+                          ? contact.website
+                          : `https://${contact.website}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2.5 text-sm text-foreground/80 hover:text-primary transition-colors group"
+                    >
+                      <div className="p-1.5 bg-muted rounded-md group-hover:bg-primary/10 transition-colors">
+                        <Globe className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="truncate">{contact.website}</span>
+                    </a>
+                  )}
+                  {contact.businessCardUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCardPreview({
+                          url: `/api/storage${contact.businessCardUrl}`,
+                          name: contact.name,
+                        })
+                      }
+                      className="flex items-center gap-2.5 text-sm text-foreground/80 hover:text-primary transition-colors group w-full text-left"
+                    >
+                      <div className="p-1.5 bg-muted rounded-md group-hover:bg-primary/10 transition-colors">
+                        <ImageIcon className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="truncate">View business card</span>
+                    </button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -199,6 +239,32 @@ export default function Contacts() {
       </AlertDialog>
 
       <QuickAddDialogs open={quickAdd} onClose={() => setQuickAdd(null)} />
+
+      <AlertDialog
+        open={!!cardPreview}
+        onOpenChange={(o) => !o && setCardPreview(null)}
+      >
+        <AlertDialogContent className="max-w-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Business card · {cardPreview?.name}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Scanned business card uploaded for this contact.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {cardPreview && (
+            <div className="flex justify-center">
+              <img
+                src={cardPreview.url}
+                alt={`Business card for ${cardPreview.name}`}
+                className="max-h-[70vh] w-auto rounded border"
+              />
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel>Close</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

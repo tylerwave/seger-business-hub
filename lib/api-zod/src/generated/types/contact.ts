@@ -10,6 +10,8 @@ export interface Contact {
   id: number;
   name: string;
   /** @nullable */
+  title?: string | null;
+  /** @nullable */
   phone?: string | null;
   /** @nullable */
   email?: string | null;
@@ -17,6 +19,10 @@ export interface Contact {
   address?: string | null;
   /** @nullable */
   company?: string | null;
+  /** @nullable */
+  website?: string | null;
+  /** @nullable */
+  businessCardUrl?: string | null;
   /** @nullable */
   notes?: string | null;
   createdAt: Date;

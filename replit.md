@@ -29,7 +29,7 @@ Deep royal/midnight navy surfaces. Electric blue and warm gold accents. A muted 
 - **Dashboard (/)** — AI morning briefing, KPIs, today's schedule, priority inbox preview, today's calls, recent notes, secretary quick-input
 - **Inbox (/inbox)** — Emails grouped by priority. Each row has AI triage, "Reply" via the user's preferred email client (mailto / Gmail web / Outlook web), and copy-address fallback
 - **Calendar (/calendar)** — Today + upcoming events with create/edit
-- **Contacts (/contacts)** — Searchable directory with quick call/email/log-call actions
+- **Contacts (/contacts)** — Searchable directory with quick call/email/log-call actions. New Contact form captures name, title, company, address, email, phone, website, business card image (uploaded to App Storage), and notes. Cards display all fields with a clickable business-card lightbox.
 - **Calls (/calls)** — Full call log with direction, status, follow-up tracking
 - **Projects (/projects)** — Three-pane: nestable folder tree → notes list → auto-saving rich-text editor
 - **Secretary (/secretary)** — Conversational AI assistant (gpt-5.4) with live business context
@@ -44,6 +44,8 @@ All under `/api/*`. Full CRUD for contacts, call logs, calendar events, emails, 
 - `GET /secretary/briefing` — AI morning briefing (with local fallback so the dashboard never blocks)
 - `POST /secretary/chat` — Conversational secretary with full live context
 - `GET/PATCH /settings/profile` — Owner profile + email-client preference
+- `POST /storage/uploads/request-url` — presigned GCS upload URL for client-side direct upload (used by business-card upload). Behind the owner allowlist.
+- `GET /storage/objects/{path}` — serves uploaded objects from App Storage. Behind the owner allowlist.
 
 ## Workflows
 

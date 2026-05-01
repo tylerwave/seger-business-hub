@@ -130,6 +130,8 @@ export interface Contact {
   id: number;
   name: string;
   /** @nullable */
+  title?: string | null;
+  /** @nullable */
   phone?: string | null;
   /** @nullable */
   email?: string | null;
@@ -137,6 +139,10 @@ export interface Contact {
   address?: string | null;
   /** @nullable */
   company?: string | null;
+  /** @nullable */
+  website?: string | null;
+  /** @nullable */
+  businessCardUrl?: string | null;
   /** @nullable */
   notes?: string | null;
   createdAt: string;
@@ -146,6 +152,8 @@ export interface Contact {
 export interface ContactInput {
   name: string;
   /** @nullable */
+  title?: string | null;
+  /** @nullable */
   phone?: string | null;
   /** @nullable */
   email?: string | null;
@@ -154,7 +162,26 @@ export interface ContactInput {
   /** @nullable */
   company?: string | null;
   /** @nullable */
+  website?: string | null;
+  /** @nullable */
+  businessCardUrl?: string | null;
+  /** @nullable */
   notes?: string | null;
+}
+
+export interface UploadUrlRequest {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: UploadUrlRequest;
 }
 
 export type CallLogDirection =

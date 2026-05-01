@@ -61,3 +61,5 @@ export * from "./trashContents";
 export * from "./trashEmptyResult";
 export * from "./trashItem";
 export * from "./twilioSyncResult";
+export * from "./uploadUrlRequest";
+export * from "./uploadUrlResponse";

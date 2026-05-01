@@ -15,6 +15,7 @@ import gmailRouter from "./gmail";
 import gcalRouter from "./gcal";
 import twilioRouter from "./twilio";
 import integrationsRouter from "./integrations";
+import storageRouter from "./storage";
 import { requireOwner } from "../middlewares/requireOwner";
 import { logger } from "../lib/logger";
 
@@ -39,6 +40,7 @@ router.use(gmailRouter);
 router.use(gcalRouter);
 router.use(twilioRouter);
 router.use(integrationsRouter);
+router.use(storageRouter);
 
 router.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   logger.error({ err }, "Request failed");
