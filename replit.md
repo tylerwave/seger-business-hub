@@ -70,7 +70,7 @@ This dashboard is **owner-only** and now wired to live business data.
 ### 1. Owner-only authentication (Replit Auth)
 - Browser OIDC login via `@workspace/replit-auth-web` (`useAuth` hook). Sessions are signed and stored in the `sessions` Postgres table with `connect-pg-simple`.
 - `authMiddleware` decorates every request with `req.user`/`req.isAuthenticated()`.
-- `requireOwner` middleware (mounted in `routes/index.ts` after `/api/auth` and `/api/healthz`) returns **401** for anonymous callers and **403** for any signed-in user whose email ≠ `OWNER_EMAIL` (defaults to `tbssystems001@gmail.com`).
+- `requireOwner` middleware (mounted in `routes/index.ts` after `/api/auth` and `/api/healthz`) returns **401** for anonymous callers and **403** for any signed-in user whose email is not in the `OWNER_EMAIL` allowlist (defaults to `tyleraisolutions@gmail.com,anthonytyler63@gmail.com`).
 - The frontend `<AuthGate>` in `App.tsx` shows the Login screen when signed out, an Access Denied screen for the wrong email, and the dashboard for the owner. Sign-out lives in **Settings**.
 
 ### 2. Gmail integration — send-only mode (`POST /api/gmail/send`)

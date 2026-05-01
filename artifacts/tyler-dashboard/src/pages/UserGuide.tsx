@@ -62,8 +62,9 @@ export default function UserGuide() {
             <p>
               Welcome to your private business dashboard. This is a single place to keep
               track of email replies, your calendar, contacts, calls, projects, and your
-              AI secretary. The dashboard is locked to your Google account
-              (<code>tbssystems001@gmail.com</code>) — no one else can sign in.
+              AI secretary. The dashboard is locked to your Google accounts
+              (<code>tyleraisolutions@gmail.com</code> and <code>anthonytyler63@gmail.com</code>)
+              — no one else can sign in.
             </p>
             <ul>
               <li>
@@ -119,8 +120,8 @@ export default function UserGuide() {
                 <strong>Today's schedule</strong> — your next calendar events,
                 pulled from every connected calendar. A small colored dot in front
                 of each title shows which calendar it came from
-                (<span className="inline-block w-2 h-2 rounded-full bg-blue-500 align-middle" /> Personal,
-                {" "}<span className="inline-block w-2 h-2 rounded-full bg-amber-500 align-middle" /> TBS Systems).
+                (<span className="inline-block w-2 h-2 rounded-full bg-amber-500 align-middle" /> Tyler AI,
+                {" "}<span className="inline-block w-2 h-2 rounded-full bg-blue-500 align-middle" /> Personal).
               </li>
               <li>
                 <strong>Priority inbox</strong> — emails the AI has flagged as needing
@@ -202,9 +203,9 @@ export default function UserGuide() {
             <h4>Multiple calendars in one view</h4>
             <p>
               The dashboard pulls events from <strong>every Google calendar</strong>
-              {" "}you have access to — your personal calendar
-              (<code>anthonytyler63@gmail.com</code>), your business calendar
-              (<code>tbssystems001@gmail.com</code>), and any shared calendars (like
+              {" "}you have access to — your business calendar
+              (<code>tyleraisolutions@gmail.com</code>), your personal calendar
+              (<code>anthonytyler63@gmail.com</code>), and any shared calendars (like
               Family). Holiday and birthday calendars are filtered out automatically
               so they don't clutter the view.
             </p>
@@ -214,14 +215,14 @@ export default function UserGuide() {
             </p>
             <ul>
               <li>
+                <span className="inline-block w-2 h-2 rounded-full bg-amber-500 align-middle mr-2" />
+                <strong>Tyler AI</strong> — events from
+                {" "}<code>tyleraisolutions@gmail.com</code>.
+              </li>
+              <li>
                 <span className="inline-block w-2 h-2 rounded-full bg-blue-500 align-middle mr-2" />
                 <strong>Personal</strong> — events from
                 {" "}<code>anthonytyler63@gmail.com</code>.
-              </li>
-              <li>
-                <span className="inline-block w-2 h-2 rounded-full bg-amber-500 align-middle mr-2" />
-                <strong>TBS Systems</strong> — events from
-                {" "}<code>tbssystems001@gmail.com</code>.
               </li>
               <li>
                 Other shared calendars get their own neutral badge with the calendar's
@@ -230,9 +231,9 @@ export default function UserGuide() {
             </ul>
             <p>
               If you're invited to the same meeting on two calendars (for example,
-              you and TBS Systems are both attendees), the dashboard collapses it
-              down to a <strong>single card</strong> automatically — no duplicates
-              cluttering your day.
+              both your business and personal accounts are attendees), the dashboard
+              collapses it down to a <strong>single card</strong> automatically — no
+              duplicates cluttering your day.
             </p>
             <h4>General use</h4>
             <ul>
@@ -459,9 +460,10 @@ export default function UserGuide() {
           <Section title="12. Troubleshooting">
             <h4>I can't sign in</h4>
             <p>
-              Make sure you're using <code>tbssystems001@gmail.com</code>. The dashboard
-              only allows that account. If Google asks you to choose, pick the business
-              account.
+              Make sure you're using <code>tyleraisolutions@gmail.com</code> or
+              {" "}<code>anthonytyler63@gmail.com</code>. The dashboard only allows
+              those two accounts. If Google asks you to choose, pick the one you
+              want to sign in with.
             </p>
             <h4>The Inbox or Calendar looks empty</h4>
             <p>
@@ -525,7 +527,7 @@ export default function UserGuide() {
           <div className="text-center text-xs text-muted-foreground">
             <p>
               Tyler AI Solutions · Elgin, SC ·
-              {" "}<span className="whitespace-nowrap">tbssystems001@gmail.com</span> ·
+              {" "}<span className="whitespace-nowrap">tyleraisolutions@gmail.com</span> ·
               {" "}<span className="whitespace-nowrap">803-795-8942</span>
             </p>
             <p className="mt-1">

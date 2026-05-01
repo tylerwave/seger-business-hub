@@ -19,10 +19,10 @@ import Trash from "@/pages/Trash";
 import Login from "@/pages/Login";
 import AccessDenied from "@/pages/AccessDenied";
 
-// Emails allowed to access the dashboard. Includes both the business address
-// and Anthony's personal Replit account.
+// Emails allowed to access the dashboard. Both of Anthony's Google accounts
+// can sign in (provides a backup login path).
 const OWNER_EMAILS = new Set([
-  "tbssystems001@gmail.com",
+  "tyleraisolutions@gmail.com",
   "anthonytyler63@gmail.com",
 ]);
 

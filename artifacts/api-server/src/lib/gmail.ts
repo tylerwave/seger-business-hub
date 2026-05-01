@@ -100,7 +100,7 @@ export async function syncGmailInbox(opts: { autoTriage?: boolean; maxResults?: 
   const messageRefs = listJson.messages ?? [];
 
   const [profile] = await db.select().from(profileTable).limit(1);
-  const ownerEmail = profile?.email || "tbssystems001@gmail.com";
+  const ownerEmail = profile?.email || "tyleraisolutions@gmail.com";
 
   let imported = 0;
   let skipped = 0;

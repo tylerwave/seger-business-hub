@@ -40,7 +40,7 @@ async function main() {
   await db.insert(profileTable).values({
     ownerName: "Anthony R. Tyler",
     businessName: "Tyler AI Solutions",
-    email: "tbssystems001@gmail.com",
+    email: "tyleraisolutions@gmail.com",
     phone: "803-795-8942",
     location: "Elgin, SC",
     website: "http://tyler-buisness-solutions.replit.app",
@@ -272,7 +272,7 @@ async function main() {
     {
       fromName: "Marcus Whitfield",
       fromEmail: "marcus@whitfieldlaw.com",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "Proposal questions before today's call",
       body: "Anthony,\n\nA few quick items before our 1:30 call. We need clarity on the intake-form integration timeline, security review for client data, and pricing for two additional matter-types.\n\nAlso — can the assistant route urgent matters to a paralegal queue?\n\nThanks,\nMarcus",
       preview: "A few quick items before our 1:30 call.",
@@ -287,7 +287,7 @@ async function main() {
     {
       fromName: "Reggie Patterson",
       fromEmail: "reggie@pattersonbuilds.com",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "Need 2 more seats on the dashboard",
       body: "Anthony — adding two project managers next week. Can you provision two more seats and send me the onboarding link? Appreciate it.\n\nReggie",
       preview: "Adding two project managers next week.",
@@ -302,7 +302,7 @@ async function main() {
     {
       fromName: "Dana Holcombe",
       fromEmail: "dana@holcombeclinic.com",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "Re: Scheduling agent — go-live readiness",
       body: "Thanks for the update. Front-desk team likes the test calls. Let's plan the soft launch for next Tuesday morning. I'll have Brenda available by phone.\n\n— Dana",
       preview: "Front-desk team likes the test calls.",
@@ -317,7 +317,7 @@ async function main() {
     {
       fromName: "Brent Olsson",
       fromEmail: "brent@olssonfreight.com",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "Discovery agenda",
       body: "Anthony, here's what we want to cover Wednesday: route inputs, driver-app integration, ROI examples from similar fleets. We have 60 minutes.\n\nBrent",
       preview: "Discovery agenda for Wednesday.",
@@ -332,7 +332,7 @@ async function main() {
     {
       fromName: "Sandra Choi",
       fromEmail: "schoi@choiwealth.com",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "Quarterly review — quick prep doc?",
       body: "Hi Anthony — could you send a one-pager of usage stats and wins before Thursday? Helps me run the meeting tighter. Thank you.\n\nSandra",
       preview: "Could you send a one-pager before Thursday?",
@@ -347,7 +347,7 @@ async function main() {
     {
       fromName: "Helena Marsh",
       fromEmail: "helena@marshvineyards.com",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "Loved the first draft",
       body: "The cadence reads beautifully. Two small tweaks attached. Excited to push this live.\n\nHelena",
       preview: "Loved the first draft of the email cadence.",
@@ -362,7 +362,7 @@ async function main() {
     {
       fromName: "Imani Reeves",
       fromEmail: "imani@reevesgroup.org",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "Grant deadline shift",
       body: "Anthony, the foundation moved the deadline up by 10 days. We need the assistant tuned for the new cadence by next Friday. Possible?\n\nImani",
       preview: "Foundation moved the deadline up by 10 days.",
@@ -377,7 +377,7 @@ async function main() {
     {
       fromName: "Replit Billing",
       fromEmail: "billing@replit.com",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "Your monthly invoice is ready",
       body: "Your invoice for the period is attached. No action required.",
       preview: "Your invoice for the period is attached.",
@@ -391,7 +391,7 @@ async function main() {
     {
       fromName: "AI Weekly",
       fromEmail: "newsletter@aiweekly.dev",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "This week in applied AI",
       body: "Top stories on agentic workflows, evals, and a new open-source voice stack.",
       preview: "Top stories on agentic workflows.",
@@ -405,7 +405,7 @@ async function main() {
     {
       fromName: "Tom Bridger",
       fromEmail: "tom@bridgerautomotive.com",
-      toEmail: "tbssystems001@gmail.com",
+      toEmail: "tyleraisolutions@gmail.com",
       subject: "Pilot kickoff Tuesday",
       body: "Confirmed for Tuesday at 9. Service advisors briefed. Looking forward to it.\n\nTom",
       preview: "Confirmed for Tuesday at 9.",

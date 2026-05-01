@@ -6,8 +6,8 @@ export interface CalendarSourceInfo {
 }
 
 const KNOWN: Record<string, { label: string; tone: string }> = {
+  "tyleraisolutions@gmail.com": { label: "Tyler AI", tone: "amber" },
   "anthonytyler63@gmail.com": { label: "Personal", tone: "blue" },
-  "tbssystems001@gmail.com": { label: "TBS Systems", tone: "amber" },
 };
 
 const TONES: Record<string, { color: string; bg: string; text: string }> = {
