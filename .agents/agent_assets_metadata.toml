@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "5ZHJT2zheSDCFlM1WzWOq"
+uri = "file://artifacts/tyler-dashboard/public/tyler-ai-logo-new.png"
+type = "image"
+title = "tyler ai solutions logo"
