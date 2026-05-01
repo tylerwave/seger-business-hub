@@ -13,7 +13,7 @@ export async function triageEmailRow(id: number): Promise<void> {
       {
         role: "system",
         content:
-          "You are the executive assistant for Anthony R. Tyler at Tyler AI Business Solutions. Triage the email. Return strict JSON only with keys: priority (urgent|high|normal|low), category (client|prospect|vendor|internal|billing|newsletter|personal|spam), summary (one or two sentences, no greetings). Use 'urgent' only when there is a same-day deadline or a paying client with an active issue.",
+          "You are the executive assistant for Anthony R. Tyler at Tyler AI Solutions. Triage the email. Return strict JSON only with keys: priority (urgent|high|normal|low), category (client|prospect|vendor|internal|billing|newsletter|personal|spam), summary (one or two sentences, no greetings). Use 'urgent' only when there is a same-day deadline or a paying client with an active issue.",
       },
       {
         role: "user",

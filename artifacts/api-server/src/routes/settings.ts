@@ -19,7 +19,7 @@ function normalizeClient(value: string | null | undefined): string {
 
 const DEFAULT_PROFILE = {
   ownerName: "Anthony R. Tyler",
-  businessName: "Tyler AI Business Solutions",
+  businessName: "Tyler AI Solutions",
   email: "tbssystems001@gmail.com",
   phone: "803-795-8942",
   location: "Elgin, SC",

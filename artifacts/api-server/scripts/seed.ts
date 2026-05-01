@@ -39,7 +39,7 @@ async function main() {
   console.log("Profile...");
   await db.insert(profileTable).values({
     ownerName: "Anthony R. Tyler",
-    businessName: "Tyler AI Business Solutions",
+    businessName: "Tyler AI Solutions",
     email: "tbssystems001@gmail.com",
     phone: "803-795-8942",
     location: "Elgin, SC",

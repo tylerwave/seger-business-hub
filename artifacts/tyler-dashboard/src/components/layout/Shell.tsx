@@ -17,7 +17,7 @@ export default function Shell({ children }: ShellProps) {
           {children}
         </main>
         <footer className="border-t bg-card px-6 py-3 text-xs text-muted-foreground text-center no-print">
-          © {year} Tyler AI Business Solutions. All rights reserved.
+          © {year} Tyler AI Solutions. All rights reserved.
         </footer>
       </div>
     </div>

@@ -1,6 +1,6 @@
-# Tyler AI Business Solutions — Owner Dashboard
+# Tyler AI Solutions — Owner Dashboard
 
-A premium, calm, executive command-center built for **Anthony R. Tyler**, owner of Tyler AI Business Solutions in Elgin, SC. Used as the morning starting point: priority inbox, calendar, contacts, call log, AI secretary, and a notes editor with nestable project folders.
+A premium, calm, executive command-center built for **Anthony R. Tyler**, owner of Tyler AI Solutions in Elgin, SC. Used as the morning starting point: priority inbox, calendar, contacts, call log, AI secretary, and a notes editor with nestable project folders.
 
 ## Project structure
 
