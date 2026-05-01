@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Search, Phone, Mail, Building, MapPin, UserPlus, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import QuickAddDialogs, { type QuickAddKind } from "@/components/layout/QuickAddDialogs";
 
 export default function Contacts() {
   const [search, setSearch] = useState("");
@@ -34,6 +35,7 @@ export default function Contacts() {
   const { toast } = useToast();
 
   const [pendingDelete, setPendingDelete] = useState<{ id: number; name: string } | null>(null);
+  const [quickAdd, setQuickAdd] = useState<QuickAddKind>(null);
 
   const handleDelete = () => {
     if (!pendingDelete) return;
@@ -79,7 +81,7 @@ export default function Contacts() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Button>
+          <Button onClick={() => setQuickAdd("contact")} data-testid="contacts-add">
             <UserPlus className="w-4 h-4 mr-2" />
             Add
           </Button>
@@ -195,6 +197,8 @@ export default function Contacts() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <QuickAddDialogs open={quickAdd} onClose={() => setQuickAdd(null)} />
     </div>
   );
 }
