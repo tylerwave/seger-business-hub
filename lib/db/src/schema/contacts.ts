@@ -7,6 +7,8 @@ export const contactsTable = pgTable("contacts", {
   name: text("name").notNull(),
   title: text("title"),
   phone: text("phone"),
+  cell: text("cell"),
+  fax: text("fax"),
   email: text("email"),
   address: text("address"),
   company: text("company"),

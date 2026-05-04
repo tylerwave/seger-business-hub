@@ -23,7 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Search, Phone, Mail, Building, MapPin, UserPlus, Trash2, Globe, Image as ImageIcon, Pencil } from "lucide-react";
+import { Search, Phone, Mail, Building, MapPin, UserPlus, Trash2, Globe, Image as ImageIcon, Pencil, Smartphone, Printer } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import QuickAddDialogs, { type QuickAddKind } from "@/components/layout/QuickAddDialogs";
 import { ContactFormDialog } from "@/components/layout/QuickAddDialogs";
@@ -163,6 +163,25 @@ export default function Contacts() {
                       </div>
                       {contact.phone}
                     </a>
+                  )}
+                  {contact.cell && (
+                    <a
+                      href={`tel:${contact.cell}`}
+                      className="flex items-center gap-2.5 text-sm text-foreground/80 hover:text-primary transition-colors group"
+                    >
+                      <div className="p-1.5 bg-muted rounded-md group-hover:bg-primary/10 transition-colors">
+                        <Smartphone className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="truncate">{contact.cell}<span className="text-muted-foreground"> · cell</span></span>
+                    </a>
+                  )}
+                  {contact.fax && (
+                    <div className="flex items-center gap-2.5 text-sm text-foreground/80">
+                      <div className="p-1.5 bg-muted rounded-md">
+                        <Printer className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="truncate">{contact.fax}<span className="text-muted-foreground"> · fax</span></span>
+                    </div>
                   )}
                   {contact.email && (
                     <button

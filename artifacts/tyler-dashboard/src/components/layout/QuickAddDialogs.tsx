@@ -234,6 +234,8 @@ export function ContactFormDialog({
   const [address, setAddress] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [cell, setCell] = useState("");
+  const [fax, setFax] = useState("");
   const [website, setWebsite] = useState("");
   const [notes, setNotes] = useState("");
   const [businessCardUrl, setBusinessCardUrl] = useState<string | null>(null);
@@ -247,6 +249,8 @@ export function ContactFormDialog({
       setAddress(contact?.address ?? "");
       setEmail(contact?.email ?? "");
       setPhone(contact?.phone ?? "");
+      setCell(contact?.cell ?? "");
+      setFax(contact?.fax ?? "");
       setWebsite(contact?.website ?? "");
       setNotes(contact?.notes ?? "");
       setBusinessCardUrl(contact?.businessCardUrl ?? null);
@@ -320,6 +324,8 @@ export function ContactFormDialog({
       address: address.trim() || null,
       email: email.trim() || null,
       phone: phone.trim() || null,
+      cell: cell.trim() || null,
+      fax: fax.trim() || null,
       website: website.trim() || null,
       businessCardUrl: businessCardUrl,
       notes: notes.trim() || null,
@@ -407,13 +413,31 @@ export function ContactFormDialog({
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="contact-phone">Phone (optional)</Label>
-            <Input
-              id="contact-phone"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="contact-phone">Phone (optional)</Label>
+              <Input
+                id="contact-phone"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="contact-cell">Cell (optional)</Label>
+              <Input
+                id="contact-cell"
+                value={cell}
+                onChange={(e) => setCell(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="contact-fax">Fax (optional)</Label>
+              <Input
+                id="contact-fax"
+                value={fax}
+                onChange={(e) => setFax(e.target.value)}
+              />
+            </div>
           </div>
           <div className="space-y-1">
             <Label htmlFor="contact-website">Website (optional)</Label>

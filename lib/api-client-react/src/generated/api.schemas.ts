@@ -134,6 +134,10 @@ export interface Contact {
   /** @nullable */
   phone?: string | null;
   /** @nullable */
+  cell?: string | null;
+  /** @nullable */
+  fax?: string | null;
+  /** @nullable */
   email?: string | null;
   /** @nullable */
   address?: string | null;
@@ -155,6 +159,10 @@ export interface ContactInput {
   title?: string | null;
   /** @nullable */
   phone?: string | null;
+  /** @nullable */
+  cell?: string | null;
+  /** @nullable */
+  fax?: string | null;
   /** @nullable */
   email?: string | null;
   /** @nullable */

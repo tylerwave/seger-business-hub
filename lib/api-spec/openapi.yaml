@@ -1134,6 +1134,8 @@ components:
         name: { type: string }
         title: { type: ["string", "null"] }
         phone: { type: ["string", "null"] }
+        cell: { type: ["string", "null"] }
+        fax: { type: ["string", "null"] }
         email: { type: ["string", "null"] }
         address: { type: ["string", "null"] }
         company: { type: ["string", "null"] }
@@ -1150,6 +1152,8 @@ components:
         name: { type: string }
         title: { type: ["string", "null"] }
         phone: { type: ["string", "null"] }
+        cell: { type: ["string", "null"] }
+        fax: { type: ["string", "null"] }
         email: { type: ["string", "null"] }
         address: { type: ["string", "null"] }
         company: { type: ["string", "null"] }
