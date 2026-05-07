@@ -283,6 +283,123 @@ export const DeleteContactResponse = zod.object({
   success: zod.boolean(),
 });
 
+export const ListBuildsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  status: zod.string(),
+  progress: zod.number(),
+  nextAction: zod.string().nullish(),
+  url: zod.string().nullish(),
+  color: zod.string(),
+  commits: zod.number(),
+  hours: zod.number(),
+  sparkline: zod.array(zod.number()),
+  sortOrder: zod.number(),
+  lastTouchedAt: zod.coerce.date(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListBuildsResponse = zod.array(ListBuildsResponseItem);
+
+export const CreateBuildBody = zod.object({
+  name: zod.string(),
+  description: zod.string().nullish(),
+  status: zod.string().optional(),
+  progress: zod.number().optional(),
+  nextAction: zod.string().nullish(),
+  url: zod.string().nullish(),
+  color: zod.string().optional(),
+  commits: zod.number().optional(),
+  hours: zod.number().optional(),
+  sparkline: zod.array(zod.number()).optional(),
+  sortOrder: zod.number().optional(),
+});
+
+export const CreateBuildResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  status: zod.string(),
+  progress: zod.number(),
+  nextAction: zod.string().nullish(),
+  url: zod.string().nullish(),
+  color: zod.string(),
+  commits: zod.number(),
+  hours: zod.number(),
+  sparkline: zod.array(zod.number()),
+  sortOrder: zod.number(),
+  lastTouchedAt: zod.coerce.date(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const GetBuildParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetBuildResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  status: zod.string(),
+  progress: zod.number(),
+  nextAction: zod.string().nullish(),
+  url: zod.string().nullish(),
+  color: zod.string(),
+  commits: zod.number(),
+  hours: zod.number(),
+  sparkline: zod.array(zod.number()),
+  sortOrder: zod.number(),
+  lastTouchedAt: zod.coerce.date(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const UpdateBuildParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateBuildBody = zod.object({
+  name: zod.string(),
+  description: zod.string().nullish(),
+  status: zod.string().optional(),
+  progress: zod.number().optional(),
+  nextAction: zod.string().nullish(),
+  url: zod.string().nullish(),
+  color: zod.string().optional(),
+  commits: zod.number().optional(),
+  hours: zod.number().optional(),
+  sparkline: zod.array(zod.number()).optional(),
+  sortOrder: zod.number().optional(),
+});
+
+export const UpdateBuildResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  status: zod.string(),
+  progress: zod.number(),
+  nextAction: zod.string().nullish(),
+  url: zod.string().nullish(),
+  color: zod.string(),
+  commits: zod.number(),
+  hours: zod.number(),
+  sparkline: zod.array(zod.number()),
+  sortOrder: zod.number(),
+  lastTouchedAt: zod.coerce.date(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const DeleteBuildParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteBuildResponse = zod.object({
+  success: zod.boolean(),
+});
+
 export const ListCallLogsQueryParams = zod.object({
   limit: zod.coerce.number().optional(),
   contactId: zod.coerce.number().optional(),
@@ -959,10 +1076,26 @@ export const GetTrashResponse = zod.object({
       deletedAt: zod.coerce.date().nullable(),
     }),
   ),
+  builds: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string().nullable(),
+      subtitle: zod.string().nullish(),
+      deletedAt: zod.coerce.date().nullable(),
+    }),
+  ),
 });
 
 export const RestoreFromTrashParams = zod.object({
-  type: zod.enum(["email", "contact", "call", "project", "event", "note"]),
+  type: zod.enum([
+    "email",
+    "contact",
+    "call",
+    "project",
+    "event",
+    "note",
+    "build",
+  ]),
   id: zod.coerce.number(),
 });
 
@@ -971,7 +1104,15 @@ export const RestoreFromTrashResponse = zod.object({
 });
 
 export const DeleteForeverParams = zod.object({
-  type: zod.enum(["email", "contact", "call", "project", "event", "note"]),
+  type: zod.enum([
+    "email",
+    "contact",
+    "call",
+    "project",
+    "event",
+    "note",
+    "build",
+  ]),
   id: zod.coerce.number(),
 });
 

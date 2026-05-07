@@ -19,6 +19,8 @@ import type {
 import type {
   AuthUserEnvelope,
   BeginBrowserLoginParams,
+  Build,
+  BuildInput,
   CalendarEvent,
   CalendarEventInput,
   CallLog,
@@ -1558,6 +1560,389 @@ export const useDeleteContact = <
   TContext
 > => {
   return useMutation(getDeleteContactMutationOptions(options));
+};
+
+export const getListBuildsUrl = () => {
+  return `/api/builds`;
+};
+
+export const listBuilds = async (options?: RequestInit): Promise<Build[]> => {
+  return customFetch<Build[]>(getListBuildsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBuildsQueryKey = () => {
+  return [`/api/builds`] as const;
+};
+
+export const getListBuildsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBuilds>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBuilds>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListBuildsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBuilds>>> = ({
+    signal,
+  }) => listBuilds({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBuilds>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListBuildsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listBuilds>>
+>;
+export type ListBuildsQueryError = ErrorType<unknown>;
+
+export function useListBuilds<
+  TData = Awaited<ReturnType<typeof listBuilds>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listBuilds>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListBuildsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCreateBuildUrl = () => {
+  return `/api/builds`;
+};
+
+export const createBuild = async (
+  buildInput: BuildInput,
+  options?: RequestInit,
+): Promise<Build> => {
+  return customFetch<Build>(getCreateBuildUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(buildInput),
+  });
+};
+
+export const getCreateBuildMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBuild>>,
+    TError,
+    { data: BodyType<BuildInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createBuild>>,
+  TError,
+  { data: BodyType<BuildInput> },
+  TContext
+> => {
+  const mutationKey = ["createBuild"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createBuild>>,
+    { data: BodyType<BuildInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createBuild(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateBuildMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createBuild>>
+>;
+export type CreateBuildMutationBody = BodyType<BuildInput>;
+export type CreateBuildMutationError = ErrorType<unknown>;
+
+export const useCreateBuild = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBuild>>,
+    TError,
+    { data: BodyType<BuildInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createBuild>>,
+  TError,
+  { data: BodyType<BuildInput> },
+  TContext
+> => {
+  return useMutation(getCreateBuildMutationOptions(options));
+};
+
+export const getGetBuildUrl = (id: number) => {
+  return `/api/builds/${id}`;
+};
+
+export const getBuild = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Build> => {
+  return customFetch<Build>(getGetBuildUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBuildQueryKey = (id: number) => {
+  return [`/api/builds/${id}`] as const;
+};
+
+export const getGetBuildQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBuild>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getBuild>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBuildQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBuild>>> = ({
+    signal,
+  }) => getBuild(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getBuild>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetBuildQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBuild>>
+>;
+export type GetBuildQueryError = ErrorType<unknown>;
+
+export function useGetBuild<
+  TData = Awaited<ReturnType<typeof getBuild>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getBuild>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBuildQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getUpdateBuildUrl = (id: number) => {
+  return `/api/builds/${id}`;
+};
+
+export const updateBuild = async (
+  id: number,
+  buildInput: BuildInput,
+  options?: RequestInit,
+): Promise<Build> => {
+  return customFetch<Build>(getUpdateBuildUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(buildInput),
+  });
+};
+
+export const getUpdateBuildMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBuild>>,
+    TError,
+    { id: number; data: BodyType<BuildInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateBuild>>,
+  TError,
+  { id: number; data: BodyType<BuildInput> },
+  TContext
+> => {
+  const mutationKey = ["updateBuild"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateBuild>>,
+    { id: number; data: BodyType<BuildInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateBuild(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateBuildMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateBuild>>
+>;
+export type UpdateBuildMutationBody = BodyType<BuildInput>;
+export type UpdateBuildMutationError = ErrorType<unknown>;
+
+export const useUpdateBuild = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateBuild>>,
+    TError,
+    { id: number; data: BodyType<BuildInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateBuild>>,
+  TError,
+  { id: number; data: BodyType<BuildInput> },
+  TContext
+> => {
+  return useMutation(getUpdateBuildMutationOptions(options));
+};
+
+export const getDeleteBuildUrl = (id: number) => {
+  return `/api/builds/${id}`;
+};
+
+export const deleteBuild = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DeletedResponse> => {
+  return customFetch<DeletedResponse>(getDeleteBuildUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteBuildMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBuild>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBuild>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteBuild"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBuild>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteBuild(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBuildMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBuild>>
+>;
+
+export type DeleteBuildMutationError = ErrorType<unknown>;
+
+export const useDeleteBuild = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBuild>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBuild>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteBuildMutationOptions(options));
 };
 
 export const getListCallLogsUrl = (params?: ListCallLogsParams) => {
@@ -3942,14 +4327,14 @@ export function useGetTrash<
 }
 
 export const getRestoreFromTrashUrl = (
-  type: "email" | "contact" | "call" | "project" | "event" | "note",
+  type: "email" | "contact" | "call" | "project" | "event" | "note" | "build",
   id: number,
 ) => {
   return `/api/trash/restore/${type}/${id}`;
 };
 
 export const restoreFromTrash = async (
-  type: "email" | "contact" | "call" | "project" | "event" | "note",
+  type: "email" | "contact" | "call" | "project" | "event" | "note" | "build",
   id: number,
   options?: RequestInit,
 ): Promise<DeletedResponse> => {
@@ -3967,7 +4352,14 @@ export const getRestoreFromTrashMutationOptions = <
     Awaited<ReturnType<typeof restoreFromTrash>>,
     TError,
     {
-      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      type:
+        | "email"
+        | "contact"
+        | "call"
+        | "project"
+        | "event"
+        | "note"
+        | "build";
       id: number;
     },
     TContext
@@ -3977,7 +4369,7 @@ export const getRestoreFromTrashMutationOptions = <
   Awaited<ReturnType<typeof restoreFromTrash>>,
   TError,
   {
-    type: "email" | "contact" | "call" | "project" | "event" | "note";
+    type: "email" | "contact" | "call" | "project" | "event" | "note" | "build";
     id: number;
   },
   TContext
@@ -3994,7 +4386,14 @@ export const getRestoreFromTrashMutationOptions = <
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof restoreFromTrash>>,
     {
-      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      type:
+        | "email"
+        | "contact"
+        | "call"
+        | "project"
+        | "event"
+        | "note"
+        | "build";
       id: number;
     }
   > = (props) => {
@@ -4020,7 +4419,14 @@ export const useRestoreFromTrash = <
     Awaited<ReturnType<typeof restoreFromTrash>>,
     TError,
     {
-      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      type:
+        | "email"
+        | "contact"
+        | "call"
+        | "project"
+        | "event"
+        | "note"
+        | "build";
       id: number;
     },
     TContext
@@ -4030,7 +4436,7 @@ export const useRestoreFromTrash = <
   Awaited<ReturnType<typeof restoreFromTrash>>,
   TError,
   {
-    type: "email" | "contact" | "call" | "project" | "event" | "note";
+    type: "email" | "contact" | "call" | "project" | "event" | "note" | "build";
     id: number;
   },
   TContext
@@ -4039,14 +4445,14 @@ export const useRestoreFromTrash = <
 };
 
 export const getDeleteForeverUrl = (
-  type: "email" | "contact" | "call" | "project" | "event" | "note",
+  type: "email" | "contact" | "call" | "project" | "event" | "note" | "build",
   id: number,
 ) => {
   return `/api/trash/forever/${type}/${id}`;
 };
 
 export const deleteForever = async (
-  type: "email" | "contact" | "call" | "project" | "event" | "note",
+  type: "email" | "contact" | "call" | "project" | "event" | "note" | "build",
   id: number,
   options?: RequestInit,
 ): Promise<DeletedResponse> => {
@@ -4064,7 +4470,14 @@ export const getDeleteForeverMutationOptions = <
     Awaited<ReturnType<typeof deleteForever>>,
     TError,
     {
-      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      type:
+        | "email"
+        | "contact"
+        | "call"
+        | "project"
+        | "event"
+        | "note"
+        | "build";
       id: number;
     },
     TContext
@@ -4074,7 +4487,7 @@ export const getDeleteForeverMutationOptions = <
   Awaited<ReturnType<typeof deleteForever>>,
   TError,
   {
-    type: "email" | "contact" | "call" | "project" | "event" | "note";
+    type: "email" | "contact" | "call" | "project" | "event" | "note" | "build";
     id: number;
   },
   TContext
@@ -4091,7 +4504,14 @@ export const getDeleteForeverMutationOptions = <
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof deleteForever>>,
     {
-      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      type:
+        | "email"
+        | "contact"
+        | "call"
+        | "project"
+        | "event"
+        | "note"
+        | "build";
       id: number;
     }
   > = (props) => {
@@ -4117,7 +4537,14 @@ export const useDeleteForever = <
     Awaited<ReturnType<typeof deleteForever>>,
     TError,
     {
-      type: "email" | "contact" | "call" | "project" | "event" | "note";
+      type:
+        | "email"
+        | "contact"
+        | "call"
+        | "project"
+        | "event"
+        | "note"
+        | "build";
       id: number;
     },
     TContext
@@ -4127,7 +4554,7 @@ export const useDeleteForever = <
   Awaited<ReturnType<typeof deleteForever>>,
   TError,
   {
-    type: "email" | "contact" | "call" | "project" | "event" | "note";
+    type: "email" | "contact" | "call" | "project" | "event" | "note" | "build";
     id: number;
   },
   TContext

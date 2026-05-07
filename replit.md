@@ -32,11 +32,12 @@ Deep royal/midnight navy surfaces. Electric blue and warm gold accents. A muted 
 - **Contacts (/contacts)** — Searchable directory with quick call/email/log-call actions. New Contact form captures name, title, company, address, email, phone, website, business card image (uploaded to App Storage), and notes. Each card shows all fields plus a clickable business-card lightbox; hover reveals Edit (pencil) and Delete (trash) buttons. Edit reuses the same dialog pre-filled with the existing values.
 - **Calls (/calls)** — Full call log with direction, status, follow-up tracking
 - **Projects (/projects)** — Three-pane: nestable folder tree → notes list → auto-saving rich-text editor
+- **Builds (/builds)** — Vertical "telemetry" stack of the projects Anthony is building. Dark "command center" aesthetic (graduated from the Mission Control mockup family). Each row: cover gradient, name + status dot pulse, mini-metrics (commits, hours, last activity, % complete), sparkline of momentum, gold "next action" callout. Add / edit / soft-delete via dialog. Status drives color: Idea / Building / Live / Maintaining / Archived.
 - **Secretary (/secretary)** — Conversational AI assistant (gpt-5.4) with live business context
 - **Settings (/settings)** — Profile, default email client, business info
 
 ### Backend endpoints
-All under `/api/*`. Full CRUD for contacts, call logs, calendar events, emails, project folders, notes. Plus:
+All under `/api/*`. Full CRUD for contacts, call logs, calendar events, emails, project folders, notes, builds. Plus:
 - `GET /dashboard/summary` — KPI roll-up
 - `GET /emails/grouped` — emails grouped by priority + counts
 - `POST /emails/:id/triage` — AI re-classifies and summarizes an email
@@ -106,7 +107,7 @@ This dashboard is **owner-only** and now wired to live business data.
 - New tables: `users`, `sessions` (Replit Auth), `integration_sync`.
 
 ### 6. Recycle Bin / soft-delete (`/api/trash`, `/trash` page) — Apr 2026
-- All 6 user-facing tables (`emails`, `contacts`, `call_logs`, `project_folders`, `calendar_events`, `notes`) gained a nullable `deleted_at` timestamptz column.
+- All 7 user-facing tables (`emails`, `contacts`, `call_logs`, `project_folders`, `calendar_events`, `notes`, `builds`) gained a nullable `deleted_at` timestamptz column.
 - Every existing `DELETE /api/<entity>/:id` is now a **soft delete** (`SET deleted_at = NOW()`). All list / by-id / dashboard / secretary read paths filter out `deleted_at IS NOT NULL`.
 - New router `routes/trash.ts`:
   - `GET /api/trash` → `{ total, emails[], contacts[], calls[], projects[], events[], notes[] }`, each item `{ id, title, subtitle, deletedAt }`.

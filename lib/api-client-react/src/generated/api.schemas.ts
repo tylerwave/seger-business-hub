@@ -119,11 +119,50 @@ export interface TrashContents {
   projects: TrashItem[];
   events: TrashItem[];
   notes: TrashItem[];
+  builds: TrashItem[];
 }
 
 export interface TrashEmptyResult {
   success: boolean;
   total: number;
+}
+
+export interface Build {
+  id: number;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  status: string;
+  progress: number;
+  /** @nullable */
+  nextAction?: string | null;
+  /** @nullable */
+  url?: string | null;
+  color: string;
+  commits: number;
+  hours: number;
+  sparkline: number[];
+  sortOrder: number;
+  lastTouchedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BuildInput {
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  status?: string;
+  progress?: number;
+  /** @nullable */
+  nextAction?: string | null;
+  /** @nullable */
+  url?: string | null;
+  color?: string;
+  commits?: number;
+  hours?: number;
+  sparkline?: number[];
+  sortOrder?: number;
 }
 
 export interface Contact {

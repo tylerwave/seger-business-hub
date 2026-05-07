@@ -308,6 +308,81 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DeletedResponse" }
 
+  /builds:
+    get:
+      operationId: listBuilds
+      tags: [builds]
+      responses:
+        "200":
+          description: Builds
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Build" }
+    post:
+      operationId: createBuild
+      tags: [builds]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BuildInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Build" }
+  /builds/{id}:
+    get:
+      operationId: getBuild
+      tags: [builds]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Build
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Build" }
+    patch:
+      operationId: updateBuild
+      tags: [builds]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BuildInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Build" }
+    delete:
+      operationId: deleteBuild
+      tags: [builds]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
   /call-logs:
     get:
       operationId: listCallLogs
@@ -795,7 +870,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [email, contact, call, project, event, note]
+            enum: [email, contact, call, project, event, note, build]
         - in: path
           name: id
           required: true
@@ -817,7 +892,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [email, contact, call, project, event, note]
+            enum: [email, contact, call, project, event, note, build]
         - in: path
           name: id
           required: true
@@ -1118,7 +1193,10 @@ components:
         notes:
           type: array
           items: { $ref: "#/components/schemas/TrashItem" }
-      required: [total, emails, contacts, calls, projects, events, notes]
+        builds:
+          type: array
+          items: { $ref: "#/components/schemas/TrashItem" }
+      required: [total, emails, contacts, calls, projects, events, notes, builds]
 
     TrashEmptyResult:
       type: object
@@ -1126,6 +1204,47 @@ components:
         success: { type: boolean }
         total: { type: integer }
       required: [success, total]
+
+    Build:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        status: { type: string }
+        progress: { type: integer }
+        nextAction: { type: ["string", "null"] }
+        url: { type: ["string", "null"] }
+        color: { type: string }
+        commits: { type: integer }
+        hours: { type: number }
+        sparkline:
+          type: array
+          items: { type: number }
+        sortOrder: { type: integer }
+        lastTouchedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required:
+        [id, name, status, progress, color, commits, hours, sparkline, sortOrder, lastTouchedAt, createdAt, updatedAt]
+
+    BuildInput:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        status: { type: string }
+        progress: { type: integer }
+        nextAction: { type: ["string", "null"] }
+        url: { type: ["string", "null"] }
+        color: { type: string }
+        commits: { type: integer }
+        hours: { type: number }
+        sparkline:
+          type: array
+          items: { type: number }
+        sortOrder: { type: integer }
+      required: [name]
 
     Contact:
       type: object

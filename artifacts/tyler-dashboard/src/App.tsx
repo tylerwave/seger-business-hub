@@ -12,6 +12,7 @@ import Calendar from "@/pages/Calendar";
 import Contacts from "@/pages/Contacts";
 import Calls from "@/pages/Calls";
 import Projects from "@/pages/Projects";
+import Builds from "@/pages/Builds";
 import Secretary from "@/pages/Secretary";
 import Settings from "@/pages/Settings";
 import UserGuide from "@/pages/UserGuide";
@@ -64,6 +65,7 @@ function App() {
                   <Route path="/contacts" component={Contacts} />
                   <Route path="/calls" component={Calls} />
                   <Route path="/projects" component={Projects} />
+                  <Route path="/builds" component={Builds} />
                   <Route path="/secretary" component={Secretary} />
                   <Route path="/settings" component={Settings} />
                   <Route path="/guide" component={UserGuide} />
