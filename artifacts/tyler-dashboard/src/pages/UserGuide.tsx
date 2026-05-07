@@ -61,8 +61,8 @@ export default function UserGuide() {
           <Section title="1. Getting Started">
             <p>
               Welcome to your private business dashboard. This is a single place to keep
-              track of email replies, your calendar, contacts, calls, projects, and your
-              AI secretary. The dashboard is locked to your Google accounts
+              track of email replies, your calendar, contacts, calls, projects,
+              your personal builds, and your AI secretary. The dashboard is locked to your Google accounts
               (<code>tyleraisolutions@gmail.com</code> and <code>anthonytyler63@gmail.com</code>)
               — no one else can sign in.
             </p>
@@ -333,7 +333,59 @@ export default function UserGuide() {
             </p>
           </Section>
 
-          <Section title="8. Secretary (AI assistant)">
+          <Section title="8. Builds">
+            <p>
+              Builds is a private command center for the projects and products
+              you're personally building — apps, tools, side experiments, anything
+              you want to track from "idea" through "live." It's separate from
+              <strong> Projects</strong> (which is for client work) and styled like
+              a mission-control telemetry stack so you can see everything at a
+              glance.
+            </p>
+            <h4>What each row shows</h4>
+            <ul>
+              <li><strong>Name and status dot</strong> — the build's name with a
+              pulsing color dot for its current state.</li>
+              <li><strong>One-liner</strong> — a short description of what it is.</li>
+              <li><strong>Metrics</strong> — commits, hours invested, last activity,
+              and a percent-complete bar.</li>
+              <li><strong>Sparkline</strong> — a small momentum chart that grows
+              automatically each time you save progress.</li>
+              <li><strong>Next action</strong> — a gold callout for the very next
+              thing to do on this build.</li>
+            </ul>
+            <h4>Status colors</h4>
+            <ul>
+              <li><strong>Idea</strong> — slate blue. Captured but not started.</li>
+              <li><strong>Building</strong> — gold. Actively in progress.</li>
+              <li><strong>Live</strong> — electric blue. Shipped and running.</li>
+              <li><strong>Maintaining</strong> — green. Live and stable, low effort.</li>
+              <li><strong>Archived</strong> — muted grey. Wound down or paused.</li>
+            </ul>
+            <h4>Adding and editing</h4>
+            <ul>
+              <li>Click <strong>+ INIT BUILD</strong> in the top-right to add a new
+              build. Fill in name, one-liner, status, % complete, next action,
+              live URL (optional), commits, and hours.</li>
+              <li>Hover over a row and click the <strong>pencil</strong> icon to
+              edit any field.</li>
+              <li>Each save adds a new point to the sparkline so you can watch
+              momentum build over time.</li>
+            </ul>
+            <h4>Removing a build</h4>
+            <p>
+              Hover over a row and click the small <strong>trash-can</strong> icon.
+              After confirming, the build moves to the Recycle Bin and can be
+              restored later.
+            </p>
+            <h4>Searching</h4>
+            <p>
+              Use the search box at the top to filter by name, one-liner, or next
+              action — handy once the stack gets long.
+            </p>
+          </Section>
+
+          <Section title="9. Secretary (AI assistant)">
             <p>
               The Secretary is your private AI assistant for the business. Ask it
               anything about your work — it has context on your contacts, projects, and
@@ -352,7 +404,7 @@ export default function UserGuide() {
             </p>
           </Section>
 
-          <Section title="9. Settings">
+          <Section title="10. Settings">
             <p>
               Settings is where you keep your business profile up to date — name,
               company, email, phone, and address. The AI uses this information when
@@ -391,7 +443,7 @@ export default function UserGuide() {
             </p>
           </Section>
 
-          <Section title="10. Recycle Bin">
+          <Section title="11. Recycle Bin">
             <p>
               Anything you delete from Inbox, Contacts, Calls, Calendar, or Projects
               isn't gone for good — it goes into the <strong>Recycle Bin</strong>, which
@@ -436,7 +488,7 @@ export default function UserGuide() {
             </ul>
           </Section>
 
-          <Section title="11. Tips and best practices">
+          <Section title="12. Tips and best practices">
             <ul>
               <li>
                 <strong>Trust but verify the AI.</strong> Always read drafts before
@@ -457,7 +509,7 @@ export default function UserGuide() {
             </ul>
           </Section>
 
-          <Section title="12. Troubleshooting">
+          <Section title="13. Troubleshooting">
             <h4>I can't sign in</h4>
             <p>
               Make sure you're using <code>tyleraisolutions@gmail.com</code> or
@@ -483,7 +535,7 @@ export default function UserGuide() {
             </p>
           </Section>
 
-          <Section title="13. Privacy and security">
+          <Section title="14. Privacy and security">
             <ul>
               <li>
                 Only your Google account can sign in. Anyone else who visits the URL
@@ -502,7 +554,7 @@ export default function UserGuide() {
             </ul>
           </Section>
 
-          <Section title="14. Future upgrades (optional)">
+          <Section title="15. Future upgrades (optional)">
             <ul>
               <li>
                 <strong>Full inbox reading inside the dashboard.</strong> Today the
