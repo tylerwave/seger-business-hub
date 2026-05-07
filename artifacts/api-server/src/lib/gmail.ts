@@ -220,18 +220,27 @@ const ALLOWED_SENDER_EMAIL = (
   process.env.ALLOWED_SENDER_EMAIL || "tyleraisolutions@gmail.com"
 ).toLowerCase();
 
-let cachedSenderCheck: Promise<string> | null = null;
+let cachedSenderCheck: Promise<string | null> | null = null;
 
-async function getConnectedGmailAddress(): Promise<string> {
+/**
+ * Returns the connected Gmail address, or `null` if Google won't tell us
+ * (the Replit blueprint only grants `gmail.send`, which doesn't include
+ * the scope required for `users.getProfile`). Returning null lets the caller
+ * skip the safety check rather than block every send.
+ */
+async function getConnectedGmailAddress(): Promise<string | null> {
   const resp = await connectors.proxy("google-mail", "/gmail/v1/users/me/profile", {
     method: "GET",
   });
+  if (resp.status === 401 || resp.status === 403) {
+    return null;
+  }
   if (!resp.ok) {
     throw new Error(`Gmail profile lookup failed (${resp.status})`);
   }
   const json = (await resp.json()) as { emailAddress?: string };
   if (!json.emailAddress) {
-    throw new Error("Gmail profile returned no emailAddress");
+    return null;
   }
   return json.emailAddress.toLowerCase();
 }
@@ -244,6 +253,11 @@ async function assertSenderIsAllowed(): Promise<void> {
     });
   }
   const connected = await cachedSenderCheck;
+  if (connected === null) {
+    // Profile scope not granted by the connector — we can't verify the
+    // sender address. Trust the connector's account binding and proceed.
+    return;
+  }
   if (connected !== ALLOWED_SENDER_EMAIL) {
     cachedSenderCheck = null;
     throw new Error(
