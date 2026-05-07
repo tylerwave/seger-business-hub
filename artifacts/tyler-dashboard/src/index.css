@@ -235,11 +235,20 @@
     display: none !important;
   }
 
-  /* Let the main content area expand to the full page. */
+  /* Let the layout chain expand to the full document height so every page
+     of the guide renders, not just the first viewport. */
+  html,
+  body,
+  #root,
+  #root > div,
   main {
-    overflow: visible !important;
-    padding: 0 !important;
     height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  main {
+    padding: 0 !important;
   }
 
   /* Strip cards back to plain paper — no shadows, no fancy borders. */
