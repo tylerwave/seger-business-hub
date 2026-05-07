@@ -385,7 +385,53 @@ export default function UserGuide() {
             </p>
           </Section>
 
-          <Section title="9. Secretary (AI assistant)">
+          <Section title="9. Documents">
+            <p>
+              Documents is your single home for every file that touches the
+              business — contracts, invoices, scans of business cards, screenshots
+              of receipts, proposals, anything you'd otherwise lose in a downloads
+              folder. Each file is uploaded to private cloud storage, then read by
+              the AI to tag it automatically with type (Invoice, Contract, etc.),
+              the parties involved, the amount, and the date.
+            </p>
+            <h4>Uploading</h4>
+            <ul>
+              <li>Click <strong>Upload document</strong> in the top-right, or drag
+              a file onto the dashed drop area at the top of the page.</li>
+              <li>A small dialog appears so you can add an optional description and
+              attach the file to a contact, build, or project folder.</li>
+              <li>PDFs, images (JPEG, PNG), text files, and common Office docs are
+              all supported.</li>
+            </ul>
+            <h4>Searching and filtering</h4>
+            <p>
+              The search box matches filename, your description, AI summary, tags,
+              parties, amount, and the names of attached entities — so "Acme
+              invoice 2025" finds the right document even if you titled it
+              <code>scan_0042.pdf</code>. The dropdown on the right narrows by
+              attachment type (contacts, builds, projects, or unattached).
+            </p>
+            <h4>Previewing</h4>
+            <p>
+              Click any card to open a full-size preview. Images render inline,
+              PDFs render in a built-in viewer, and other file types offer a
+              download button. The AI summary, type, parties, amount, and date
+              show beneath the preview.
+            </p>
+            <h4>Re-running AI analysis</h4>
+            <p>
+              The sparkle icon on each card re-runs the AI tagger. Use it if you
+              uploaded a file before adding context, or if the first pass missed
+              something.
+            </p>
+            <h4>Deleting</h4>
+            <p>
+              The trash-can icon moves the document to the Recycle Bin. The file
+              itself stays in storage until you empty the bin.
+            </p>
+          </Section>
+
+          <Section title="10. Secretary (AI assistant)">
             <p>
               The Secretary is your private AI assistant for the business. Ask it
               anything about your work — it has context on your contacts, projects, and
@@ -404,7 +450,7 @@ export default function UserGuide() {
             </p>
           </Section>
 
-          <Section title="10. Settings">
+          <Section title="11. Settings">
             <p>
               Settings is where you keep your business profile up to date — name,
               company, email, phone, and address. The AI uses this information when
@@ -443,7 +489,7 @@ export default function UserGuide() {
             </p>
           </Section>
 
-          <Section title="11. Recycle Bin">
+          <Section title="12. Recycle Bin">
             <p>
               Anything you delete from Inbox, Contacts, Calls, Calendar, or Projects
               isn't gone for good — it goes into the <strong>Recycle Bin</strong>, which

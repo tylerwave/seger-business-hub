@@ -29,6 +29,9 @@ import type {
   ContactInput,
   DashboardSummary,
   DeletedResponse,
+  Document,
+  DocumentInput,
+  DocumentPatch,
   DraftReply,
   DraftReplyInput,
   Email,
@@ -46,6 +49,7 @@ import type {
   ListCalendarEventsParams,
   ListCallLogsParams,
   ListContactsParams,
+  ListDocumentsParams,
   ListEmailsParams,
   ListNotesParams,
   ListProjectFoldersParams,
@@ -62,6 +66,7 @@ import type {
   SecretaryAskInput,
   SecretaryBriefing,
   SecretaryReply,
+  StorageQuota,
   TrashContents,
   TrashEmptyResult,
   TwilioSyncResult,
@@ -4327,14 +4332,30 @@ export function useGetTrash<
 }
 
 export const getRestoreFromTrashUrl = (
-  type: "email" | "contact" | "call" | "project" | "event" | "note" | "build",
+  type:
+    | "email"
+    | "contact"
+    | "call"
+    | "project"
+    | "event"
+    | "note"
+    | "build"
+    | "document",
   id: number,
 ) => {
   return `/api/trash/restore/${type}/${id}`;
 };
 
 export const restoreFromTrash = async (
-  type: "email" | "contact" | "call" | "project" | "event" | "note" | "build",
+  type:
+    | "email"
+    | "contact"
+    | "call"
+    | "project"
+    | "event"
+    | "note"
+    | "build"
+    | "document",
   id: number,
   options?: RequestInit,
 ): Promise<DeletedResponse> => {
@@ -4359,7 +4380,8 @@ export const getRestoreFromTrashMutationOptions = <
         | "project"
         | "event"
         | "note"
-        | "build";
+        | "build"
+        | "document";
       id: number;
     },
     TContext
@@ -4369,7 +4391,15 @@ export const getRestoreFromTrashMutationOptions = <
   Awaited<ReturnType<typeof restoreFromTrash>>,
   TError,
   {
-    type: "email" | "contact" | "call" | "project" | "event" | "note" | "build";
+    type:
+      | "email"
+      | "contact"
+      | "call"
+      | "project"
+      | "event"
+      | "note"
+      | "build"
+      | "document";
     id: number;
   },
   TContext
@@ -4393,7 +4423,8 @@ export const getRestoreFromTrashMutationOptions = <
         | "project"
         | "event"
         | "note"
-        | "build";
+        | "build"
+        | "document";
       id: number;
     }
   > = (props) => {
@@ -4426,7 +4457,8 @@ export const useRestoreFromTrash = <
         | "project"
         | "event"
         | "note"
-        | "build";
+        | "build"
+        | "document";
       id: number;
     },
     TContext
@@ -4436,7 +4468,15 @@ export const useRestoreFromTrash = <
   Awaited<ReturnType<typeof restoreFromTrash>>,
   TError,
   {
-    type: "email" | "contact" | "call" | "project" | "event" | "note" | "build";
+    type:
+      | "email"
+      | "contact"
+      | "call"
+      | "project"
+      | "event"
+      | "note"
+      | "build"
+      | "document";
     id: number;
   },
   TContext
@@ -4445,14 +4485,30 @@ export const useRestoreFromTrash = <
 };
 
 export const getDeleteForeverUrl = (
-  type: "email" | "contact" | "call" | "project" | "event" | "note" | "build",
+  type:
+    | "email"
+    | "contact"
+    | "call"
+    | "project"
+    | "event"
+    | "note"
+    | "build"
+    | "document",
   id: number,
 ) => {
   return `/api/trash/forever/${type}/${id}`;
 };
 
 export const deleteForever = async (
-  type: "email" | "contact" | "call" | "project" | "event" | "note" | "build",
+  type:
+    | "email"
+    | "contact"
+    | "call"
+    | "project"
+    | "event"
+    | "note"
+    | "build"
+    | "document",
   id: number,
   options?: RequestInit,
 ): Promise<DeletedResponse> => {
@@ -4477,7 +4533,8 @@ export const getDeleteForeverMutationOptions = <
         | "project"
         | "event"
         | "note"
-        | "build";
+        | "build"
+        | "document";
       id: number;
     },
     TContext
@@ -4487,7 +4544,15 @@ export const getDeleteForeverMutationOptions = <
   Awaited<ReturnType<typeof deleteForever>>,
   TError,
   {
-    type: "email" | "contact" | "call" | "project" | "event" | "note" | "build";
+    type:
+      | "email"
+      | "contact"
+      | "call"
+      | "project"
+      | "event"
+      | "note"
+      | "build"
+      | "document";
     id: number;
   },
   TContext
@@ -4511,7 +4576,8 @@ export const getDeleteForeverMutationOptions = <
         | "project"
         | "event"
         | "note"
-        | "build";
+        | "build"
+        | "document";
       id: number;
     }
   > = (props) => {
@@ -4544,7 +4610,8 @@ export const useDeleteForever = <
         | "project"
         | "event"
         | "note"
-        | "build";
+        | "build"
+        | "document";
       id: number;
     },
     TContext
@@ -4554,7 +4621,15 @@ export const useDeleteForever = <
   Awaited<ReturnType<typeof deleteForever>>,
   TError,
   {
-    type: "email" | "contact" | "call" | "project" | "event" | "note" | "build";
+    type:
+      | "email"
+      | "contact"
+      | "call"
+      | "project"
+      | "event"
+      | "note"
+      | "build"
+      | "document";
     id: number;
   },
   TContext
@@ -4943,6 +5018,558 @@ export const useUpdateProfile = <
 > => {
   return useMutation(getUpdateProfileMutationOptions(options));
 };
+
+export const getListDocumentsUrl = (params?: ListDocumentsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/documents?${stringifiedParams}`
+    : `/api/documents`;
+};
+
+export const listDocuments = async (
+  params?: ListDocumentsParams,
+  options?: RequestInit,
+): Promise<Document[]> => {
+  return customFetch<Document[]>(getListDocumentsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListDocumentsQueryKey = (params?: ListDocumentsParams) => {
+  return [`/api/documents`, ...(params ? [params] : [])] as const;
+};
+
+export const getListDocumentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDocuments>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListDocumentsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDocuments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListDocumentsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listDocuments>>> = ({
+    signal,
+  }) => listDocuments(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDocuments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDocumentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDocuments>>
+>;
+export type ListDocumentsQueryError = ErrorType<unknown>;
+
+export function useListDocuments<
+  TData = Awaited<ReturnType<typeof listDocuments>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListDocumentsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listDocuments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDocumentsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCreateDocumentUrl = () => {
+  return `/api/documents`;
+};
+
+export const createDocument = async (
+  documentInput: DocumentInput,
+  options?: RequestInit,
+): Promise<Document> => {
+  return customFetch<Document>(getCreateDocumentUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(documentInput),
+  });
+};
+
+export const getCreateDocumentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDocument>>,
+    TError,
+    { data: BodyType<DocumentInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDocument>>,
+  TError,
+  { data: BodyType<DocumentInput> },
+  TContext
+> => {
+  const mutationKey = ["createDocument"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDocument>>,
+    { data: BodyType<DocumentInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createDocument(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDocumentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDocument>>
+>;
+export type CreateDocumentMutationBody = BodyType<DocumentInput>;
+export type CreateDocumentMutationError = ErrorType<unknown>;
+
+export const useCreateDocument = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDocument>>,
+    TError,
+    { data: BodyType<DocumentInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createDocument>>,
+  TError,
+  { data: BodyType<DocumentInput> },
+  TContext
+> => {
+  return useMutation(getCreateDocumentMutationOptions(options));
+};
+
+export const getGetDocumentUrl = (id: number) => {
+  return `/api/documents/${id}`;
+};
+
+export const getDocument = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Document> => {
+  return customFetch<Document>(getGetDocumentUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDocumentQueryKey = (id: number) => {
+  return [`/api/documents/${id}`] as const;
+};
+
+export const getGetDocumentQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDocument>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDocument>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDocumentQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDocument>>> = ({
+    signal,
+  }) => getDocument(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDocument>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDocumentQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDocument>>
+>;
+export type GetDocumentQueryError = ErrorType<unknown>;
+
+export function useGetDocument<
+  TData = Awaited<ReturnType<typeof getDocument>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDocument>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDocumentQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getUpdateDocumentUrl = (id: number) => {
+  return `/api/documents/${id}`;
+};
+
+export const updateDocument = async (
+  id: number,
+  documentPatch: DocumentPatch,
+  options?: RequestInit,
+): Promise<Document> => {
+  return customFetch<Document>(getUpdateDocumentUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(documentPatch),
+  });
+};
+
+export const getUpdateDocumentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDocument>>,
+    TError,
+    { id: number; data: BodyType<DocumentPatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateDocument>>,
+  TError,
+  { id: number; data: BodyType<DocumentPatch> },
+  TContext
+> => {
+  const mutationKey = ["updateDocument"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateDocument>>,
+    { id: number; data: BodyType<DocumentPatch> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateDocument(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateDocumentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateDocument>>
+>;
+export type UpdateDocumentMutationBody = BodyType<DocumentPatch>;
+export type UpdateDocumentMutationError = ErrorType<unknown>;
+
+export const useUpdateDocument = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDocument>>,
+    TError,
+    { id: number; data: BodyType<DocumentPatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateDocument>>,
+  TError,
+  { id: number; data: BodyType<DocumentPatch> },
+  TContext
+> => {
+  return useMutation(getUpdateDocumentMutationOptions(options));
+};
+
+export const getDeleteDocumentUrl = (id: number) => {
+  return `/api/documents/${id}`;
+};
+
+export const deleteDocument = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DeletedResponse> => {
+  return customFetch<DeletedResponse>(getDeleteDocumentUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteDocumentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDocument>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteDocument>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteDocument"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteDocument>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteDocument(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteDocumentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteDocument>>
+>;
+
+export type DeleteDocumentMutationError = ErrorType<unknown>;
+
+export const useDeleteDocument = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDocument>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteDocument>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteDocumentMutationOptions(options));
+};
+
+export const getAnalyzeDocumentUrl = (id: number) => {
+  return `/api/documents/${id}/analyze`;
+};
+
+export const analyzeDocument = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Document> => {
+  return customFetch<Document>(getAnalyzeDocumentUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAnalyzeDocumentMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeDocument>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeDocument>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["analyzeDocument"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeDocument>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return analyzeDocument(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeDocumentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeDocument>>
+>;
+
+export type AnalyzeDocumentMutationError = ErrorType<unknown>;
+
+export const useAnalyzeDocument = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeDocument>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeDocument>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getAnalyzeDocumentMutationOptions(options));
+};
+
+export const getGetStorageQuotaUrl = () => {
+  return `/api/storage/quota`;
+};
+
+export const getStorageQuota = async (
+  options?: RequestInit,
+): Promise<StorageQuota> => {
+  return customFetch<StorageQuota>(getGetStorageQuotaUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStorageQuotaQueryKey = () => {
+  return [`/api/storage/quota`] as const;
+};
+
+export const getGetStorageQuotaQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStorageQuota>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getStorageQuota>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStorageQuotaQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStorageQuota>>> = ({
+    signal,
+  }) => getStorageQuota({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStorageQuota>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetStorageQuotaQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStorageQuota>>
+>;
+export type GetStorageQuotaQueryError = ErrorType<unknown>;
+
+export function useGetStorageQuota<
+  TData = Awaited<ReturnType<typeof getStorageQuota>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getStorageQuota>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStorageQuotaQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * Returns a presigned GCS URL for direct upload. The client sends JSON

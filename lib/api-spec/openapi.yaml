@@ -870,7 +870,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [email, contact, call, project, event, note, build]
+            enum: [email, contact, call, project, event, note, build, document]
         - in: path
           name: id
           required: true
@@ -892,7 +892,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [email, contact, call, project, event, note, build]
+            enum: [email, contact, call, project, event, note, build, document]
         - in: path
           name: id
           required: true
@@ -967,6 +967,122 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Profile" }
+
+  /documents:
+    get:
+      tags: [Documents]
+      operationId: listDocuments
+      parameters:
+        - in: query
+          name: contactId
+          schema: { type: integer }
+        - in: query
+          name: buildId
+          schema: { type: integer }
+        - in: query
+          name: projectFolderId
+          schema: { type: integer }
+        - in: query
+          name: callId
+          schema: { type: integer }
+      responses:
+        "200":
+          description: List
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Document" }
+    post:
+      tags: [Documents]
+      operationId: createDocument
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+
+  /documents/{id}:
+    get:
+      tags: [Documents]
+      operationId: getDocument
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: One
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+    patch:
+      tags: [Documents]
+      operationId: updateDocument
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentPatch" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+    delete:
+      tags: [Documents]
+      operationId: deleteDocument
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Soft-deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
+  /documents/{id}/analyze:
+    post:
+      tags: [Documents]
+      operationId: analyzeDocument
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: AI analysis applied
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+
+  /storage/quota:
+    get:
+      tags: [Storage]
+      operationId: getStorageQuota
+      responses:
+        "200":
+          description: Storage usage roll-up
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorageQuota" }
 
   /storage/uploads/request-url:
     post:
@@ -1196,7 +1312,10 @@ components:
         builds:
           type: array
           items: { $ref: "#/components/schemas/TrashItem" }
-      required: [total, emails, contacts, calls, projects, events, notes, builds]
+        documents:
+          type: array
+          items: { $ref: "#/components/schemas/TrashItem" }
+      required: [total, emails, contacts, calls, projects, events, notes, builds, documents]
 
     TrashEmptyResult:
       type: object
@@ -1227,6 +1346,73 @@ components:
         updatedAt: { type: string, format: date-time }
       required:
         [id, name, status, progress, color, commits, hours, sparkline, sortOrder, lastTouchedAt, createdAt, updatedAt]
+
+    Document:
+      type: object
+      properties:
+        id: { type: integer }
+        filename: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer }
+        objectPath: { type: string }
+        description: { type: ["string", "null"] }
+        tags:
+          type: array
+          items: { type: string }
+        aiSummary: { type: ["string", "null"] }
+        aiDocType: { type: ["string", "null"] }
+        aiParties: { type: ["string", "null"] }
+        aiAmount: { type: ["string", "null"] }
+        aiDate: { type: ["string", "null"] }
+        aiAnalyzedAt: { type: ["string", "null"], format: date-time }
+        contactId: { type: ["integer", "null"] }
+        buildId: { type: ["integer", "null"] }
+        projectFolderId: { type: ["integer", "null"] }
+        callId: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, filename, contentType, sizeBytes, objectPath, tags, createdAt, updatedAt]
+
+    DocumentInput:
+      type: object
+      properties:
+        filename: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer }
+        objectPath: { type: string }
+        description: { type: ["string", "null"] }
+        tags:
+          type: array
+          items: { type: string }
+        contactId: { type: ["integer", "null"] }
+        buildId: { type: ["integer", "null"] }
+        projectFolderId: { type: ["integer", "null"] }
+        callId: { type: ["integer", "null"] }
+      required: [filename, contentType, objectPath]
+
+    DocumentPatch:
+      type: object
+      description: All fields optional — only the provided fields are updated.
+      properties:
+        filename: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer }
+        objectPath: { type: string }
+        description: { type: ["string", "null"] }
+        tags:
+          type: array
+          items: { type: string }
+        contactId: { type: ["integer", "null"] }
+        buildId: { type: ["integer", "null"] }
+        projectFolderId: { type: ["integer", "null"] }
+        callId: { type: ["integer", "null"] }
+
+    StorageQuota:
+      type: object
+      properties:
+        documentCount: { type: integer }
+        totalBytes: { type: integer }
+      required: [documentCount, totalBytes]
 
     BuildInput:
       type: object

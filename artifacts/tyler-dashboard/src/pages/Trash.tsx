@@ -33,14 +33,15 @@ import {
   Calendar,
   StickyNote,
   Hammer,
+  FileText,
   AlertTriangle,
 } from "lucide-react";
 
-type EntityType = "email" | "contact" | "call" | "project" | "event" | "note" | "build";
+type EntityType = "email" | "contact" | "call" | "project" | "event" | "note" | "build" | "document";
 
 const SECTIONS: Array<{
   type: EntityType;
-  key: "emails" | "contacts" | "calls" | "projects" | "events" | "notes" | "builds";
+  key: "emails" | "contacts" | "calls" | "projects" | "events" | "notes" | "builds" | "documents";
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
@@ -51,6 +52,7 @@ const SECTIONS: Array<{
   { type: "event", key: "events", label: "Calendar events", icon: Calendar },
   { type: "note", key: "notes", label: "Notes", icon: StickyNote },
   { type: "build", key: "builds", label: "Builds", icon: Hammer },
+  { type: "document", key: "documents", label: "Documents", icon: FileText },
 ];
 
 function formatDeletedAt(value: string | null | undefined): string {

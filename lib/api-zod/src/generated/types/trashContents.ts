@@ -16,4 +16,5 @@ export interface TrashContents {
   events: TrashItem[];
   notes: TrashItem[];
   builds: TrashItem[];
+  documents: TrashItem[];
 }

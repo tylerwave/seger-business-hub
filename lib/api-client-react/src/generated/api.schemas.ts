@@ -120,6 +120,7 @@ export interface TrashContents {
   events: TrashItem[];
   notes: TrashItem[];
   builds: TrashItem[];
+  documents: TrashItem[];
 }
 
 export interface TrashEmptyResult {
@@ -146,6 +147,83 @@ export interface Build {
   lastTouchedAt: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Document {
+  id: number;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  objectPath: string;
+  /** @nullable */
+  description?: string | null;
+  tags: string[];
+  /** @nullable */
+  aiSummary?: string | null;
+  /** @nullable */
+  aiDocType?: string | null;
+  /** @nullable */
+  aiParties?: string | null;
+  /** @nullable */
+  aiAmount?: string | null;
+  /** @nullable */
+  aiDate?: string | null;
+  /** @nullable */
+  aiAnalyzedAt?: string | null;
+  /** @nullable */
+  contactId?: number | null;
+  /** @nullable */
+  buildId?: number | null;
+  /** @nullable */
+  projectFolderId?: number | null;
+  /** @nullable */
+  callId?: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DocumentInput {
+  filename: string;
+  contentType: string;
+  sizeBytes?: number;
+  objectPath: string;
+  /** @nullable */
+  description?: string | null;
+  tags?: string[];
+  /** @nullable */
+  contactId?: number | null;
+  /** @nullable */
+  buildId?: number | null;
+  /** @nullable */
+  projectFolderId?: number | null;
+  /** @nullable */
+  callId?: number | null;
+}
+
+/**
+ * All fields optional — only the provided fields are updated.
+ */
+export interface DocumentPatch {
+  filename?: string;
+  contentType?: string;
+  sizeBytes?: number;
+  objectPath?: string;
+  /** @nullable */
+  description?: string | null;
+  tags?: string[];
+  /** @nullable */
+  contactId?: number | null;
+  /** @nullable */
+  buildId?: number | null;
+  /** @nullable */
+  projectFolderId?: number | null;
+  /** @nullable */
+  callId?: number | null;
+}
+
+export interface StorageQuota {
+  documentCount: number;
+  totalBytes: number;
 }
 
 export interface BuildInput {
@@ -552,4 +630,11 @@ export type ListProjectFoldersParams = {
 export type ListNotesParams = {
   folderId?: number;
   search?: string;
+};
+
+export type ListDocumentsParams = {
+  contactId?: number;
+  buildId?: number;
+  projectFolderId?: number;
+  callId?: number;
 };

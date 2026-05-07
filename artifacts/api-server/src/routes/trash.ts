@@ -8,13 +8,14 @@ import {
   calendarEventsTable,
   notesTable,
   buildsTable,
+  documentsTable,
 } from "@workspace/db";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 
 const router: IRouter = Router();
 
-const TYPES = ["email", "contact", "call", "project", "event", "note", "build"] as const;
+const TYPES = ["email", "contact", "call", "project", "event", "note", "build", "document"] as const;
 type EntityType = (typeof TYPES)[number];
 
 const typeSchema = z.enum(TYPES);
@@ -35,12 +36,14 @@ function tableFor(type: EntityType) {
       return notesTable;
     case "build":
       return buildsTable;
+    case "document":
+      return documentsTable;
   }
 }
 
 router.get("/trash", async (_req, res, next) => {
   try {
-    const [emails, contacts, calls, projects, events, notes, builds] = await Promise.all([
+    const [emails, contacts, calls, projects, events, notes, builds, documents] = await Promise.all([
       db
         .select({
           id: emailsTable.id,
@@ -111,6 +114,16 @@ router.get("/trash", async (_req, res, next) => {
         .from(buildsTable)
         .where(isNotNull(buildsTable.deletedAt))
         .orderBy(desc(buildsTable.deletedAt)),
+      db
+        .select({
+          id: documentsTable.id,
+          title: documentsTable.filename,
+          subtitle: documentsTable.aiDocType,
+          deletedAt: documentsTable.deletedAt,
+        })
+        .from(documentsTable)
+        .where(isNotNull(documentsTable.deletedAt))
+        .orderBy(desc(documentsTable.deletedAt)),
     ]);
 
     const total =
@@ -120,7 +133,8 @@ router.get("/trash", async (_req, res, next) => {
       projects.length +
       events.length +
       notes.length +
-      builds.length;
+      builds.length +
+      documents.length;
 
     res.json({
       total,
@@ -131,6 +145,7 @@ router.get("/trash", async (_req, res, next) => {
       events,
       notes,
       builds,
+      documents,
     });
   } catch (e) {
     next(e);

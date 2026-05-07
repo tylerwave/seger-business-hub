@@ -21,6 +21,7 @@
     "express": "^5",
     "google-auth-library": "^10.6.2",
     "openid-client": "^6.8.3",
+    "pdf-parse": "^2.4.5",
     "pino": "^9",
     "pino-http": "^10",
     "zod": "catalog:"

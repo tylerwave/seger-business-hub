@@ -1084,6 +1084,14 @@ export const GetTrashResponse = zod.object({
       deletedAt: zod.coerce.date().nullable(),
     }),
   ),
+  documents: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string().nullable(),
+      subtitle: zod.string().nullish(),
+      deletedAt: zod.coerce.date().nullable(),
+    }),
+  ),
 });
 
 export const RestoreFromTrashParams = zod.object({
@@ -1095,6 +1103,7 @@ export const RestoreFromTrashParams = zod.object({
     "event",
     "note",
     "build",
+    "document",
   ]),
   id: zod.coerce.number(),
 });
@@ -1112,6 +1121,7 @@ export const DeleteForeverParams = zod.object({
     "event",
     "note",
     "build",
+    "document",
   ]),
   id: zod.coerce.number(),
 });
@@ -1182,6 +1192,177 @@ export const UpdateProfileResponse = zod.object({
   location: zod.string(),
   website: zod.string(),
   defaultEmailClient: zod.string(),
+});
+
+export const ListDocumentsQueryParams = zod.object({
+  contactId: zod.coerce.number().optional(),
+  buildId: zod.coerce.number().optional(),
+  projectFolderId: zod.coerce.number().optional(),
+  callId: zod.coerce.number().optional(),
+});
+
+export const ListDocumentsResponseItem = zod.object({
+  id: zod.number(),
+  filename: zod.string(),
+  contentType: zod.string(),
+  sizeBytes: zod.number(),
+  objectPath: zod.string(),
+  description: zod.string().nullish(),
+  tags: zod.array(zod.string()),
+  aiSummary: zod.string().nullish(),
+  aiDocType: zod.string().nullish(),
+  aiParties: zod.string().nullish(),
+  aiAmount: zod.string().nullish(),
+  aiDate: zod.string().nullish(),
+  aiAnalyzedAt: zod.coerce.date().nullish(),
+  contactId: zod.number().nullish(),
+  buildId: zod.number().nullish(),
+  projectFolderId: zod.number().nullish(),
+  callId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListDocumentsResponse = zod.array(ListDocumentsResponseItem);
+
+export const CreateDocumentBody = zod.object({
+  filename: zod.string(),
+  contentType: zod.string(),
+  sizeBytes: zod.number().optional(),
+  objectPath: zod.string(),
+  description: zod.string().nullish(),
+  tags: zod.array(zod.string()).optional(),
+  contactId: zod.number().nullish(),
+  buildId: zod.number().nullish(),
+  projectFolderId: zod.number().nullish(),
+  callId: zod.number().nullish(),
+});
+
+export const CreateDocumentResponse = zod.object({
+  id: zod.number(),
+  filename: zod.string(),
+  contentType: zod.string(),
+  sizeBytes: zod.number(),
+  objectPath: zod.string(),
+  description: zod.string().nullish(),
+  tags: zod.array(zod.string()),
+  aiSummary: zod.string().nullish(),
+  aiDocType: zod.string().nullish(),
+  aiParties: zod.string().nullish(),
+  aiAmount: zod.string().nullish(),
+  aiDate: zod.string().nullish(),
+  aiAnalyzedAt: zod.coerce.date().nullish(),
+  contactId: zod.number().nullish(),
+  buildId: zod.number().nullish(),
+  projectFolderId: zod.number().nullish(),
+  callId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const GetDocumentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetDocumentResponse = zod.object({
+  id: zod.number(),
+  filename: zod.string(),
+  contentType: zod.string(),
+  sizeBytes: zod.number(),
+  objectPath: zod.string(),
+  description: zod.string().nullish(),
+  tags: zod.array(zod.string()),
+  aiSummary: zod.string().nullish(),
+  aiDocType: zod.string().nullish(),
+  aiParties: zod.string().nullish(),
+  aiAmount: zod.string().nullish(),
+  aiDate: zod.string().nullish(),
+  aiAnalyzedAt: zod.coerce.date().nullish(),
+  contactId: zod.number().nullish(),
+  buildId: zod.number().nullish(),
+  projectFolderId: zod.number().nullish(),
+  callId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const UpdateDocumentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateDocumentBody = zod
+  .object({
+    filename: zod.string().optional(),
+    contentType: zod.string().optional(),
+    sizeBytes: zod.number().optional(),
+    objectPath: zod.string().optional(),
+    description: zod.string().nullish(),
+    tags: zod.array(zod.string()).optional(),
+    contactId: zod.number().nullish(),
+    buildId: zod.number().nullish(),
+    projectFolderId: zod.number().nullish(),
+    callId: zod.number().nullish(),
+  })
+  .describe("All fields optional — only the provided fields are updated.");
+
+export const UpdateDocumentResponse = zod.object({
+  id: zod.number(),
+  filename: zod.string(),
+  contentType: zod.string(),
+  sizeBytes: zod.number(),
+  objectPath: zod.string(),
+  description: zod.string().nullish(),
+  tags: zod.array(zod.string()),
+  aiSummary: zod.string().nullish(),
+  aiDocType: zod.string().nullish(),
+  aiParties: zod.string().nullish(),
+  aiAmount: zod.string().nullish(),
+  aiDate: zod.string().nullish(),
+  aiAnalyzedAt: zod.coerce.date().nullish(),
+  contactId: zod.number().nullish(),
+  buildId: zod.number().nullish(),
+  projectFolderId: zod.number().nullish(),
+  callId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const DeleteDocumentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteDocumentResponse = zod.object({
+  success: zod.boolean(),
+});
+
+export const AnalyzeDocumentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AnalyzeDocumentResponse = zod.object({
+  id: zod.number(),
+  filename: zod.string(),
+  contentType: zod.string(),
+  sizeBytes: zod.number(),
+  objectPath: zod.string(),
+  description: zod.string().nullish(),
+  tags: zod.array(zod.string()),
+  aiSummary: zod.string().nullish(),
+  aiDocType: zod.string().nullish(),
+  aiParties: zod.string().nullish(),
+  aiAmount: zod.string().nullish(),
+  aiDate: zod.string().nullish(),
+  aiAnalyzedAt: zod.coerce.date().nullish(),
+  contactId: zod.number().nullish(),
+  buildId: zod.number().nullish(),
+  projectFolderId: zod.number().nullish(),
+  callId: zod.number().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const GetStorageQuotaResponse = zod.object({
+  documentCount: zod.number(),
+  totalBytes: zod.number(),
 });
 
 /**

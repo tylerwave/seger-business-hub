@@ -5,6 +5,7 @@ import {
   calendarEventsTable,
   callLogsTable,
   contactsTable,
+  documentsTable,
 } from "@workspace/db";
 import { and, asc, desc, eq, gte, isNull, lte } from "drizzle-orm";
 import { openai } from "@workspace/integrations-openai-ai-server";
@@ -19,7 +20,7 @@ async function buildContext() {
   const upcoming = new Date();
   upcoming.setDate(upcoming.getDate() + 7);
 
-  const [emails, todaysEvents, upcomingEvents, todaysCalls, followUps, recentContacts] =
+  const [emails, todaysEvents, upcomingEvents, todaysCalls, followUps, recentContacts, recentDocs] =
     await Promise.all([
       db
         .select()
@@ -75,6 +76,12 @@ async function buildContext() {
         .where(isNull(contactsTable.deletedAt))
         .orderBy(desc(contactsTable.updatedAt))
         .limit(15),
+      db
+        .select()
+        .from(documentsTable)
+        .where(isNull(documentsTable.deletedAt))
+        .orderBy(desc(documentsTable.createdAt))
+        .limit(20),
     ]);
 
   const fmt = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : "");
@@ -118,6 +125,16 @@ async function buildContext() {
     recentContacts
       .map((c) => `- ${c.name}${c.company ? ` (${c.company})` : ""} ${c.phone ?? ""} ${c.email ?? ""}`)
       .join("\n"),
+    "",
+    "## Recent documents (top 20, newest first)",
+    recentDocs.length === 0
+      ? "- (none)"
+      : recentDocs
+          .map(
+            (d) =>
+              `- ${d.filename}${d.aiDocType ? ` [${d.aiDocType}]` : ""}${d.aiParties ? ` — ${d.aiParties}` : ""}${d.aiAmount ? ` ${d.aiAmount}` : ""}${d.aiSummary ? ` :: ${d.aiSummary}` : ""}`,
+          )
+          .join("\n"),
   ].join("\n");
 }
 

@@ -32,6 +32,7 @@ Deep royal/midnight navy surfaces. Electric blue and warm gold accents. A muted 
 - **Contacts (/contacts)** — Searchable directory with quick call/email/log-call actions. New Contact form captures name, title, company, address, email, phone, website, business card image (uploaded to App Storage), and notes. Each card shows all fields plus a clickable business-card lightbox; hover reveals Edit (pencil) and Delete (trash) buttons. Edit reuses the same dialog pre-filled with the existing values.
 - **Calls (/calls)** — Full call log with direction, status, follow-up tracking
 - **Projects (/projects)** — Three-pane: nestable folder tree → notes list → auto-saving rich-text editor
+- **Documents (/documents)** — Central file storage. Upload PDFs / images / text / Office docs by drag-drop or picker; uploads go to App Storage via presigned URL. Each upload triggers fire-and-forget AI analysis (PDF text via `pdf-parse`, images via `gpt-5.4` vision, text directly) that fills in `aiSummary`, `aiDocType`, `aiParties`, `aiAmount`, `aiDate`, and merges generated `tags`. Cards show thumbnail (image) or icon, AI summary, tags, and attached entity chips. Click a card for a lightbox preview (images inline, PDFs in iframe, fallback download). Search matches filename, description, AI fields, tags, and attached-entity names. Filter dropdown narrows by attachment (contacts / builds / projects / unattached). Sparkle button re-runs analysis; trash-can soft-deletes to the Recycle Bin.
 - **Builds (/builds)** — Vertical "telemetry" stack of the projects Anthony is building. Dark "command center" aesthetic (graduated from the Mission Control mockup family). Each row: cover gradient, name + status dot pulse, mini-metrics (commits, hours, last activity, % complete), sparkline of momentum, gold "next action" callout. Add / edit / soft-delete via dialog. Status drives color: Idea / Building / Live / Maintaining / Archived.
 - **Secretary (/secretary)** — Conversational AI assistant (gpt-5.4) with live business context
 - **Settings (/settings)** — Profile, default email client, business info
@@ -45,8 +46,10 @@ All under `/api/*`. Full CRUD for contacts, call logs, calendar events, emails, 
 - `GET /secretary/briefing` — AI morning briefing (with local fallback so the dashboard never blocks)
 - `POST /secretary/chat` — Conversational secretary with full live context
 - `GET/PATCH /settings/profile` — Owner profile + email-client preference
-- `POST /storage/uploads/request-url` — presigned GCS upload URL for client-side direct upload (used by business-card upload). Behind the owner allowlist.
+- `POST /storage/uploads/request-url` — presigned GCS upload URL for client-side direct upload (used by business-card upload **and** the Documents page). Behind the owner allowlist.
 - `GET /storage/objects/{path}` — serves uploaded objects from App Storage. Behind the owner allowlist.
+- `GET /storage/quota` — `{ documentCount, totalBytes }` roll-up over live (non-deleted) documents.
+- Full CRUD `/documents` + `POST /documents/:id/analyze` — manual re-tag. Create endpoint returns immediately and fires AI analysis in the background so uploads feel instant. AI tagging uses `lib/documentAnalyzer.ts` (pdf-parse for PDFs, gpt-5.4 vision for images, plain-text fallback).
 
 ## Workflows
 
@@ -107,7 +110,7 @@ This dashboard is **owner-only** and now wired to live business data.
 - New tables: `users`, `sessions` (Replit Auth), `integration_sync`.
 
 ### 6. Recycle Bin / soft-delete (`/api/trash`, `/trash` page) — Apr 2026
-- All 7 user-facing tables (`emails`, `contacts`, `call_logs`, `project_folders`, `calendar_events`, `notes`, `builds`) gained a nullable `deleted_at` timestamptz column.
+- All 8 user-facing tables (`emails`, `contacts`, `call_logs`, `project_folders`, `calendar_events`, `notes`, `builds`, `documents`) gained a nullable `deleted_at` timestamptz column.
 - Every existing `DELETE /api/<entity>/:id` is now a **soft delete** (`SET deleted_at = NOW()`). All list / by-id / dashboard / secretary read paths filter out `deleted_at IS NOT NULL`.
 - New router `routes/trash.ts`:
   - `GET /api/trash` → `{ total, emails[], contacts[], calls[], projects[], events[], notes[] }`, each item `{ id, title, subtitle, deletedAt }`.
