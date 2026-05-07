@@ -99,11 +99,15 @@ export default function Secretary() {
           {messages.length === 1 && (
             <div className="flex flex-wrap gap-2 mb-4">
               {SUGGESTED_PROMPTS.map(prompt => (
-                <Badge key={prompt} variant="secondary" className="cursor-pointer hover:bg-primary/20 py-1.5 px-3"
+                <button
+                  key={prompt}
+                  type="button"
                   onClick={() => handleSend(prompt)}
+                  className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  data-testid={`prompt-${prompt.slice(0, 12)}`}
                 >
                   {prompt}
-                </Badge>
+                </button>
               ))}
             </div>
           )}
@@ -125,6 +129,3 @@ export default function Secretary() {
   );
 }
 
-function Badge({ className, variant, ...props }: any) {
-  return <div className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 ${className}`} {...props} />;
-}
