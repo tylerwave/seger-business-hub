@@ -210,12 +210,55 @@ function chunk76(s: string): string {
   return out.join("\r\n");
 }
 
+/**
+ * The Gmail account we require for outgoing mail. The dashboard refuses to send
+ * if the connected Google account is anything else, so reconnecting with the
+ * wrong account can never accidentally route messages from your personal inbox.
+ * Override at deploy time via ALLOWED_SENDER_EMAIL if needed.
+ */
+const ALLOWED_SENDER_EMAIL = (
+  process.env.ALLOWED_SENDER_EMAIL || "tyleraisolutions@gmail.com"
+).toLowerCase();
+
+let cachedSenderCheck: Promise<string> | null = null;
+
+async function getConnectedGmailAddress(): Promise<string> {
+  const resp = await connectors.proxy("google-mail", "/gmail/v1/users/me/profile", {
+    method: "GET",
+  });
+  if (!resp.ok) {
+    throw new Error(`Gmail profile lookup failed (${resp.status})`);
+  }
+  const json = (await resp.json()) as { emailAddress?: string };
+  if (!json.emailAddress) {
+    throw new Error("Gmail profile returned no emailAddress");
+  }
+  return json.emailAddress.toLowerCase();
+}
+
+async function assertSenderIsAllowed(): Promise<void> {
+  if (!cachedSenderCheck) {
+    cachedSenderCheck = getConnectedGmailAddress().catch((err) => {
+      cachedSenderCheck = null;
+      throw err;
+    });
+  }
+  const connected = await cachedSenderCheck;
+  if (connected !== ALLOWED_SENDER_EMAIL) {
+    cachedSenderCheck = null;
+    throw new Error(
+      `Refusing to send: connected Gmail account is ${connected}, but ALLOWED_SENDER_EMAIL is ${ALLOWED_SENDER_EMAIL}. Reconnect the Google Mail integration with ${ALLOWED_SENDER_EMAIL}.`,
+    );
+  }
+}
+
 export async function sendGmailMessage(opts: {
   to: string;
   subject: string;
   body: string;
   fromName?: string;
 }): Promise<GmailSendResult> {
+  await assertSenderIsAllowed();
   const to = escapeHeader(opts.to);
   const subject = escapeHeader(opts.subject);
   // Display name is intentionally NOT sent in a `From:` header — Gmail fills that
