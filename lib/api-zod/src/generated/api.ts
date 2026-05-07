@@ -28,6 +28,16 @@ export const GetCurrentAuthUserResponse = zod.object({
     }),
     zod.null(),
   ]),
+  isOwner: zod
+    .boolean()
+    .describe(
+      "True when the signed-in user's email is on the owner allowlist for this deployment.",
+    ),
+  isDemoMode: zod
+    .boolean()
+    .describe(
+      "True when this deployment is running in demo mode (DEMO_MODE=true). Outbound integrations (Gmail send, Calendar push) are no-op'd.",
+    ),
 });
 
 /**

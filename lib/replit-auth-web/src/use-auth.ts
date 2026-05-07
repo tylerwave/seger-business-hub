@@ -7,6 +7,8 @@ interface AuthState {
   user: AuthUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  isOwner: boolean;
+  isDemoMode: boolean;
   login: () => void;
   logout: () => void;
 }
@@ -19,6 +21,8 @@ function currentReturnTo(): string {
 
 export function useAuth(): AuthState {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -27,17 +31,25 @@ export function useAuth(): AuthState {
     fetch("/api/auth/user", { credentials: "include" })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<{ user: AuthUser | null }>;
+        return res.json() as Promise<{
+          user: AuthUser | null;
+          isOwner?: boolean;
+          isDemoMode?: boolean;
+        }>;
       })
       .then((data) => {
         if (!cancelled) {
           setUser(data.user ?? null);
+          setIsOwner(!!data.isOwner);
+          setIsDemoMode(!!data.isDemoMode);
           setIsLoading(false);
         }
       })
       .catch(() => {
         if (!cancelled) {
           setUser(null);
+          setIsOwner(false);
+          setIsDemoMode(false);
           setIsLoading(false);
         }
       });
@@ -59,6 +71,8 @@ export function useAuth(): AuthState {
     user,
     isLoading,
     isAuthenticated: !!user,
+    isOwner,
+    isDemoMode,
     login,
     logout,
   };

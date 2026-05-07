@@ -5,6 +5,7 @@ import { z } from "zod";
 import { pushEventToGoogleCalendar } from "../lib/gcal";
 import { isConnectorAvailable } from "../lib/connectors";
 import { logger } from "../lib/logger";
+import { isDemoMode } from "../lib/demoMode";
 
 const router: IRouter = Router();
 
@@ -84,7 +85,8 @@ router.post("/calendar/events", async (req, res, next) => {
     const data = insertCalendarEventSchema.parse(body);
     const [row] = await db.insert(calendarEventsTable).values(data).returning();
     // Best-effort two-way sync: push manually-created events to Google Calendar.
-    if (row && (!data.source || data.source === "manual")) {
+    // Suppressed in demo mode so guest testers can't write to anyone's real calendar.
+    if (row && (!data.source || data.source === "manual") && !isDemoMode()) {
       isConnectorAvailable("google-calendar")
         .then((ok) => (ok ? pushEventToGoogleCalendar(row.id) : null))
         .catch((err) => logger.warn({ err }, "two-way gcal push failed"));

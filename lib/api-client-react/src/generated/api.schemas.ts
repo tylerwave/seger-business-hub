@@ -19,6 +19,10 @@ export interface AuthUser {
 
 export interface AuthUserEnvelope {
   user: AuthUser | null;
+  /** True when the signed-in user's email is on the owner allowlist for this deployment. */
+  isOwner: boolean;
+  /** True when this deployment is running in demo mode (DEMO_MODE=true). Outbound integrations (Gmail send, Calendar push) are no-op'd. */
+  isDemoMode: boolean;
 }
 
 export interface MobileTokenExchangeRequest {

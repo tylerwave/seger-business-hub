@@ -109,6 +109,16 @@ This dashboard is **owner-only** and now wired to live business data.
 - `emails`, `calendar_events`, `call_logs` each gained `external_id` (UNIQUE) + `source` columns for dedupe.
 - New tables: `users`, `sessions` (Replit Auth), `integration_sync`.
 
+### Demo / sandbox forks (`DEMO_MODE` env var)
+- The dashboard supports running as a guest-testable sandbox by setting `DEMO_MODE=true` on the deployment.
+- `lib/demoMode.ts` is the single source of truth; backend `/api/auth/user` returns `isDemoMode` so the frontend can render an amber `<DemoBanner>` across the top.
+- When `DEMO_MODE=true`:
+  - `POST /api/gmail/send` short-circuits with a fake success response and never hits Google. The Inbox UI's Reply flow still appears to work.
+  - `POST /api/calendar/events` skips the best-effort push to Google Calendar.
+  - All read paths and AI features still function normally (against the demo's own database).
+- The frontend owner check is now **server-driven**: `/api/auth/user` returns `isOwner` based on the deployment's `OWNER_EMAIL` secret. To onboard a guest tester on a fork, just add their email to that secret — no code change needed.
+- Re-seed the demo's database any time with `cd artifacts/api-server && pnpm run seed` (uses the existing `scripts/seed.ts` which truncates and inserts realistic-looking fake data).
+
 ### 6. Recycle Bin / soft-delete (`/api/trash`, `/trash` page) — Apr 2026
 - All 8 user-facing tables (`emails`, `contacts`, `call_logs`, `project_folders`, `calendar_events`, `notes`, `builds`, `documents`) gained a nullable `deleted_at` timestamptz column.
 - Every existing `DELETE /api/<entity>/:id` is now a **soft delete** (`SET deleted_at = NOW()`). All list / by-id / dashboard / secretary read paths filter out `deleted_at IS NOT NULL`.

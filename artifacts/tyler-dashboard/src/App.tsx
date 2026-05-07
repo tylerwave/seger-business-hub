@@ -20,16 +20,10 @@ import UserGuide from "@/pages/UserGuide";
 import Trash from "@/pages/Trash";
 import Login from "@/pages/Login";
 import AccessDenied from "@/pages/AccessDenied";
-
-// Emails allowed to access the dashboard. Both of Anthony's Google accounts
-// can sign in (provides a backup login path).
-const OWNER_EMAILS = new Set([
-  "tyleraisolutions@gmail.com",
-  "anthonytyler63@gmail.com",
-]);
+import { DemoBanner } from "@/components/layout/DemoBanner";
 
 function AuthGate({ children }: { children: React.ReactNode }) {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, isAuthenticated, isOwner, isDemoMode } = useAuth();
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-muted-foreground">
@@ -38,8 +32,13 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
   if (!isAuthenticated || !user) return <Login />;
-  if (!OWNER_EMAILS.has((user.email ?? "").toLowerCase())) return <AccessDenied user={user} />;
-  return <>{children}</>;
+  if (!isOwner) return <AccessDenied user={user} />;
+  return (
+    <>
+      {isDemoMode && <DemoBanner />}
+      {children}
+    </>
+  );
 }
 
 const queryClient = new QueryClient({

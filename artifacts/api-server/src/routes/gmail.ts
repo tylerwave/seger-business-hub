@@ -3,6 +3,7 @@ import { z } from "zod";
 import { sendGmailMessage, syncGmailInbox } from "../lib/gmail";
 import { reEnableGmailPoll } from "../jobs/autoTriage";
 import { logger } from "../lib/logger";
+import { isDemoMode } from "../lib/demoMode";
 
 const router: IRouter = Router();
 
@@ -42,6 +43,15 @@ const sendSchema = z.object({
 router.post("/gmail/send", async (req, res, next) => {
   try {
     const parsed = sendSchema.parse(req.body);
+    if (isDemoMode()) {
+      logger.info({ to: parsed.to }, "demo mode: Gmail send suppressed");
+      res.json({
+        id: `demo-${Date.now()}`,
+        threadId: null,
+        note: "Demo mode: email was not actually sent.",
+      });
+      return;
+    }
     const result = await sendGmailMessage(parsed);
     res.json({ id: result.id, threadId: result.threadId ?? null });
   } catch (e) {

@@ -1188,12 +1188,18 @@ components:
         profileImageUrl: { type: [string, 'null'] }
     AuthUserEnvelope:
       type: object
-      required: [user]
+      required: [user, isOwner, isDemoMode]
       properties:
         user:
           oneOf:
             - $ref: '#/components/schemas/AuthUser'
             - type: 'null'
+        isOwner:
+          type: boolean
+          description: True when the signed-in user's email is on the owner allowlist for this deployment.
+        isDemoMode:
+          type: boolean
+          description: True when this deployment is running in demo mode (DEMO_MODE=true). Outbound integrations (Gmail send, Calendar push) are no-op'd.
     MobileTokenExchangeRequest:
       type: object
       required: [code, code_verifier, redirect_uri, state]

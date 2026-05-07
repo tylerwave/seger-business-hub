@@ -18,6 +18,8 @@ import {
   ISSUER_URL,
   type SessionData,
 } from "../lib/auth";
+import { OWNER_EMAILS } from "../middlewares/requireOwner";
+import { isDemoMode } from "../lib/demoMode";
 
 const OIDC_COOKIE_TTL = 10 * 60 * 1000;
 
@@ -83,9 +85,13 @@ async function upsertUser(claims: Record<string, unknown>) {
 }
 
 router.get("/auth/user", (req: Request, res: Response) => {
+  const user = req.isAuthenticated() ? req.user : null;
+  const email = (user?.email ?? "").toLowerCase();
   res.json(
     GetCurrentAuthUserResponse.parse({
-      user: req.isAuthenticated() ? req.user : null,
+      user,
+      isOwner: !!user && OWNER_EMAILS.has(email),
+      isDemoMode: isDemoMode(),
     }),
   );
 });
