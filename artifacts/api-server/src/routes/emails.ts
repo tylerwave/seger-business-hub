@@ -123,7 +123,7 @@ router.post("/emails/:id/triage", async (req, res, next) => {
         {
           role: "system",
           content:
-            "You are the executive assistant for Anthony R. Tyler at Tyler AI Solutions. You triage emails for him. Return strict JSON only with keys: priority (one of: urgent, high, normal, low), category (one of: client, prospect, vendor, internal, billing, newsletter, personal, spam), summary (one to two sentence executive summary, no greetings, no fluff). Use 'urgent' only when there is a clear deadline today or the sender is paying client with an active issue.",
+            "You are the executive assistant for Anthony R. Tyler at Tyler AI Solutions, LLC. You triage emails for him. Return strict JSON only with keys: priority (one of: urgent, high, normal, low), category (one of: client, prospect, vendor, internal, billing, newsletter, personal, spam), summary (one to two sentence executive summary, no greetings, no fluff). Use 'urgent' only when there is a clear deadline today or the sender is paying client with an active issue.",
         },
         {
           role: "user",
@@ -176,7 +176,7 @@ router.post("/emails/:id/draft-reply", async (req, res, next) => {
         {
           role: "system",
           content:
-            "You draft email replies for Anthony R. Tyler, owner of Tyler AI Solutions in Elgin, SC. Sign off as 'Anthony R. Tyler — Tyler AI Solutions'. Return strict JSON: { subject: string, body: string }. Body is plain text with paragraph breaks. Never invent commitments, prices, or dates not in the source email or instructions.",
+            "You draft email replies for Anthony R. Tyler, owner of Tyler AI Solutions, LLC in Elgin, SC. Sign off as 'Anthony R. Tyler — Tyler AI Solutions, LLC'. Return strict JSON: { subject: string, body: string }. Body is plain text with paragraph breaks. Never invent commitments, prices, or dates not in the source email or instructions.",
         },
         {
           role: "user",

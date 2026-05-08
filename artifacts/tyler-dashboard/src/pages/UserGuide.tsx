@@ -24,7 +24,7 @@ export default function UserGuide() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">User Guide</h1>
           <p className="text-muted-foreground">
-            How to get the most out of your Tyler AI Solutions dashboard.
+            How to get the most out of your Tyler AI Solutions, LLC dashboard.
           </p>
         </div>
         <div className="flex gap-2">
@@ -49,7 +49,7 @@ export default function UserGuide() {
               className="w-32 h-auto print:w-24"
             />
             <CardTitle className="text-2xl print:text-xl">
-              Tyler AI Solutions — Dashboard User Guide
+              Tyler AI Solutions, LLC — Dashboard User Guide
             </CardTitle>
             <p className="text-base text-foreground/80">
               Prepared for {profile?.ownerName ?? "Anthony R. Tyler"} · {today}
@@ -624,12 +624,12 @@ export default function UserGuide() {
 
           <div className="text-center text-sm text-foreground/80">
             <p>
-              Tyler AI Solutions · Elgin, SC ·
+              Tyler AI Solutions, LLC · Elgin, SC ·
               {" "}<span className="whitespace-nowrap">tyleraisolutions@gmail.com</span> ·
               {" "}<span className="whitespace-nowrap">803-795-8942</span>
             </p>
             <p className="mt-1">
-              © {new Date().getFullYear()} Tyler AI Solutions. All rights reserved.
+              © {new Date().getFullYear()} Tyler AI Solutions, LLC. All rights reserved.
             </p>
             <p className="mt-1">
               Guide generated {today}.
