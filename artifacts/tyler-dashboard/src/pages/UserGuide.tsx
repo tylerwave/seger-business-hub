@@ -51,13 +51,13 @@ export default function UserGuide() {
             <CardTitle className="text-2xl print:text-xl">
               Tyler AI Solutions — Dashboard User Guide
             </CardTitle>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-foreground/80">
               Prepared for {profile?.ownerName ?? "Anthony R. Tyler"} · {today}
             </p>
           </div>
         </CardHeader>
 
-        <CardContent className="prose prose-sm max-w-none pt-6 print:pt-4">
+        <CardContent className="prose prose-base dark:prose-invert max-w-none pt-6 print:pt-4 prose-headings:text-foreground prose-p:text-foreground prose-li:text-foreground prose-strong:text-foreground">
           <Section title="1. Getting Started">
             <p>
               Welcome to your private business dashboard. This is a single place to keep
@@ -622,7 +622,7 @@ export default function UserGuide() {
 
           <Separator className="my-6" />
 
-          <div className="text-center text-xs text-muted-foreground">
+          <div className="text-center text-sm text-foreground/80">
             <p>
               Tyler AI Solutions · Elgin, SC ·
               {" "}<span className="whitespace-nowrap">tyleraisolutions@gmail.com</span> ·
@@ -644,10 +644,10 @@ export default function UserGuide() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="guide-section mb-6">
-      <h2 className="text-lg font-semibold mt-6 mb-2 print:text-base print:mt-4">
+      <h2 className="text-xl font-semibold mt-6 mb-3 print:text-base print:mt-4">
         {title}
       </h2>
-      <div className="text-sm leading-relaxed space-y-2">{children}</div>
+      <div className="text-base leading-relaxed space-y-2 text-foreground">{children}</div>
     </section>
   );
 }
