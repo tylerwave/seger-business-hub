@@ -14,4 +14,5 @@ export interface ProfileInput {
   location?: string;
   website?: string;
   defaultEmailClient?: string;
+  timezone?: string;
 }

@@ -80,29 +80,42 @@ export default function Dashboard() {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  const easternTime = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
+  const tz = profile?.timezone || "America/New_York";
+  // Wrap each Intl call so an invalid/unsupported tz string from the DB
+  // never crashes the dashboard hero — fall back to the browser's local zone.
+  const safeTz = (() => {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: tz });
+      return tz;
+    } catch {
+      return undefined;
+    }
+  })();
+  const localTime = new Intl.DateTimeFormat("en-US", {
+    timeZone: safeTz,
     hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
     hour12: true,
   }).format(now);
-  const easternZoneAbbr =
+  const zoneAbbr =
     new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/New_York",
+      timeZone: safeTz,
       timeZoneName: "short",
     })
       .formatToParts(now)
-      .find((p) => p.type === "timeZoneName")?.value ?? "ET";
-  const easternHour = Number(
+      .find((p) => p.type === "timeZoneName")?.value ?? "";
+  const localHour = Number(
     new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/New_York",
+      timeZone: safeTz,
       hour: "numeric",
       hour12: false,
     }).format(now),
   );
   const greeting =
-    easternHour < 12 ? "Good morning" : easternHour < 17 ? "Good afternoon" : "Good evening";
+    localHour < 12 ? "Good morning" : localHour < 17 ? "Good afternoon" : "Good evening";
+  // Friendly label after the abbreviation: "America/New_York" -> "New York"
+  const zoneLabel = (safeTz || "").split("/").pop()?.replaceAll("_", " ") ?? "";
 
   return (
     <motion.div
@@ -129,10 +142,10 @@ export default function Dashboard() {
               data-testid="dashboard-clock"
             >
               <div className="font-mono text-2xl font-semibold tabular-nums tracking-tight text-foreground">
-                {easternTime}
+                {localTime}
               </div>
               <div className="text-[11px] uppercase tracking-wider text-muted-foreground mt-0.5">
-                {easternZoneAbbr} · Eastern Time
+                {zoneAbbr}{zoneLabel ? ` · ${zoneLabel}` : ""}
               </div>
             </div>
           </div>

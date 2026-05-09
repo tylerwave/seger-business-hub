@@ -9,6 +9,7 @@ export const profileTable = pgTable("profile", {
   location: text("location").notNull(),
   website: text("website").notNull(),
   defaultEmailClient: text("default_email_client").default("default").notNull(),
+  timezone: text("timezone").default("America/New_York").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

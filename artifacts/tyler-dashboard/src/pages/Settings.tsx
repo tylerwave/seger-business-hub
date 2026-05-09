@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Building2, Mail, MapPin, Phone, User, CheckCircle2, XCircle, LogOut } from "lucide-react";
+import { Building2, Clock, Mail, MapPin, Phone, User, CheckCircle2, XCircle, LogOut } from "lucide-react";
 
 const profileSchema = z.object({
   ownerName: z.string().min(2),
@@ -28,7 +28,33 @@ const profileSchema = z.object({
   location: z.string(),
   website: z.string().url(),
   defaultEmailClient: z.enum(["System default (mailto)", "Gmail in browser", "Outlook web"]),
+  timezone: z.string().min(1),
 });
+
+const TIMEZONE_OPTIONS: { value: string; label: string }[] = [
+  { value: "America/New_York", label: "Eastern Time — New York" },
+  { value: "America/Chicago", label: "Central Time — Chicago" },
+  { value: "America/Denver", label: "Mountain Time — Denver" },
+  { value: "America/Phoenix", label: "Arizona (no DST) — Phoenix" },
+  { value: "America/Los_Angeles", label: "Pacific Time — Los Angeles" },
+  { value: "America/Anchorage", label: "Alaska Time — Anchorage" },
+  { value: "Pacific/Honolulu", label: "Hawaii Time — Honolulu" },
+  { value: "America/Halifax", label: "Atlantic Time — Halifax" },
+  { value: "America/St_Johns", label: "Newfoundland — St. John's" },
+  { value: "America/Mexico_City", label: "Mexico City" },
+  { value: "America/Sao_Paulo", label: "São Paulo" },
+  { value: "Europe/London", label: "London (GMT/BST)" },
+  { value: "Europe/Paris", label: "Paris / Berlin / Madrid" },
+  { value: "Europe/Athens", label: "Athens / Helsinki" },
+  { value: "Africa/Johannesburg", label: "Johannesburg" },
+  { value: "Asia/Dubai", label: "Dubai" },
+  { value: "Asia/Kolkata", label: "India — Kolkata" },
+  { value: "Asia/Singapore", label: "Singapore" },
+  { value: "Asia/Tokyo", label: "Tokyo" },
+  { value: "Australia/Sydney", label: "Sydney" },
+  { value: "Pacific/Auckland", label: "Auckland" },
+  { value: "UTC", label: "UTC" },
+];
 
 export default function Settings() {
   const { data: profile, isLoading } = useGetProfile();
@@ -48,6 +74,7 @@ export default function Settings() {
       location: "",
       website: "",
       defaultEmailClient: "System default (mailto)",
+      timezone: "America/New_York",
     },
   });
 
@@ -266,6 +293,49 @@ export default function Settings() {
                       <FormMessage />
                     </FormItem>
                   )}
+                />
+                <FormField
+                  control={form.control}
+                  name="timezone"
+                  render={({ field }) => {
+                    const isCustom =
+                      !!field.value &&
+                      !TIMEZONE_OPTIONS.some((o) => o.value === field.value);
+                    return (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Clock className="w-4 h-4" /> Time Zone
+                        </FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select your time zone" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {isCustom && (
+                              <SelectItem value={field.value}>
+                                {field.value} (custom)
+                              </SelectItem>
+                            )}
+                            {TIMEZONE_OPTIONS.map((tz) => (
+                              <SelectItem key={tz.value} value={tz.value}>
+                                {tz.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Drives the dashboard clock and the AI greeting. Pick the
+                          zone you actually live in.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
               </div>
             </CardContent>

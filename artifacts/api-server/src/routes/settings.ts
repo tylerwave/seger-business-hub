@@ -25,7 +25,17 @@ const DEFAULT_PROFILE = {
   location: "Elgin, SC",
   website: "http://tyler-buisness-solutions.replit.app",
   defaultEmailClient: "System default (mailto)",
+  timezone: "America/New_York",
 };
+
+function isValidTimezone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function loadProfile() {
   const [row] = await db.select().from(profileTable).limit(1);
@@ -45,6 +55,7 @@ router.get("/settings/profile", async (_req, res, next) => {
       location: p.location,
       website: p.website,
       defaultEmailClient: normalizeClient(p.defaultEmailClient),
+      timezone: p.timezone || "America/New_York",
     });
   } catch (e) {
     next(e);
@@ -63,11 +74,16 @@ router.patch("/settings/profile", async (req, res, next) => {
       "location",
       "website",
       "defaultEmailClient",
+      "timezone",
     ] as const) {
       if (typeof req.body?.[key] === "string") data[key] = req.body[key];
     }
     if (typeof data["defaultEmailClient"] === "string") {
       data["defaultEmailClient"] = normalizeClient(data["defaultEmailClient"] as string);
+    }
+    if (typeof data["timezone"] === "string" && !isValidTimezone(data["timezone"] as string)) {
+      res.status(400).json({ error: { code: "invalid_timezone", message: "Unknown IANA timezone identifier." } });
+      return;
     }
     const [updated] = await db
       .update(profileTable)
@@ -82,6 +98,7 @@ router.patch("/settings/profile", async (req, res, next) => {
       location: updated!.location,
       website: updated!.website,
       defaultEmailClient: normalizeClient(updated!.defaultEmailClient),
+      timezone: updated!.timezone || "America/New_York",
     });
   } catch (e) {
     next(e);

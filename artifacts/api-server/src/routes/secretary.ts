@@ -6,6 +6,7 @@ import {
   callLogsTable,
   contactsTable,
   documentsTable,
+  profileTable,
 } from "@workspace/db";
 import { and, asc, desc, eq, gte, isNull, lte } from "drizzle-orm";
 import { openai } from "@workspace/integrations-openai-ai-server";
@@ -171,12 +172,41 @@ router.post("/secretary/chat", async (req, res, next) => {
   }
 });
 
-function localBriefingFallback(): {
+function safeTimezone(tz: string | null | undefined): string {
+  const candidate = tz || "America/New_York";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: candidate });
+    return candidate;
+  } catch {
+    return "America/New_York";
+  }
+}
+
+function hourInZone(tz: string): number {
+  return Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      hour: "numeric",
+      hour12: false,
+    }).format(new Date()),
+  );
+}
+
+async function loadOwnerTimezone(): Promise<string> {
+  try {
+    const [row] = await db.select().from(profileTable).limit(1);
+    return safeTimezone(row?.timezone);
+  } catch {
+    return "America/New_York";
+  }
+}
+
+function localBriefingFallback(tz: string): {
   greeting: string;
   summary: string;
   priorities: string[];
 } {
-  const hour = new Date().getHours();
+  const hour = hourInZone(tz);
   const greeting =
     hour < 12
       ? "Good morning, Anthony."
@@ -196,6 +226,7 @@ function localBriefingFallback(): {
 }
 
 router.get("/secretary/briefing", async (_req, res) => {
+  const tz = await loadOwnerTimezone();
   try {
     const ctx = await buildContext();
     const completion = await openai.chat.completions.create({
@@ -204,8 +235,7 @@ router.get("/secretary/briefing", async (_req, res) => {
       messages: [
         {
           role: "system",
-          content:
-            "You are Anthony R. Tyler's executive secretary at Tyler AI Solutions, LLC. Write a calm, professional morning briefing. Return strict JSON with keys: greeting (one short line addressing him by name based on the time of day in US Eastern), summary (two to four sentence narrative of what today looks like), priorities (an array of 3 to 5 short imperative sentences, ordered by importance, each under 90 characters). No markdown, no emojis. Base everything ONLY on the live context.",
+          content: `You are Anthony R. Tyler's executive secretary at Tyler AI Solutions, LLC. Write a calm, professional morning briefing. Return strict JSON with keys: greeting (one short line addressing him by name based on the time of day in his timezone "${tz}"), summary (two to four sentence narrative of what today looks like), priorities (an array of 3 to 5 short imperative sentences, ordered by importance, each under 90 characters). No markdown, no emojis. Base everything ONLY on the live context.`,
         },
         { role: "user", content: ctx },
       ],
@@ -218,7 +248,7 @@ router.get("/secretary/briefing", async (_req, res) => {
     } catch {
       parsed = {};
     }
-    const fb = localBriefingFallback();
+    const fb = localBriefingFallback(tz);
     res.json({
       greeting: parsed.greeting || fb.greeting,
       summary: parsed.summary || fb.summary,
@@ -228,7 +258,7 @@ router.get("/secretary/briefing", async (_req, res) => {
       generatedAt: new Date().toISOString(),
     });
   } catch (err) {
-    const fb = localBriefingFallback();
+    const fb = localBriefingFallback(tz);
     res.json({ ...fb, generatedAt: new Date().toISOString() });
   }
 });

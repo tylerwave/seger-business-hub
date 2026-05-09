@@ -1182,6 +1182,11 @@ export const GetProfileResponse = zod.object({
   location: zod.string(),
   website: zod.string(),
   defaultEmailClient: zod.string(),
+  timezone: zod
+    .string()
+    .describe(
+      'IANA timezone identifier (e.g. \"America\/New_York\") used for the dashboard clock and AI greetings.',
+    ),
 });
 
 export const UpdateProfileBody = zod.object({
@@ -1192,6 +1197,7 @@ export const UpdateProfileBody = zod.object({
   location: zod.string().optional(),
   website: zod.string().optional(),
   defaultEmailClient: zod.string().optional(),
+  timezone: zod.string().optional(),
 });
 
 export const UpdateProfileResponse = zod.object({
@@ -1202,6 +1208,11 @@ export const UpdateProfileResponse = zod.object({
   location: zod.string(),
   website: zod.string(),
   defaultEmailClient: zod.string(),
+  timezone: zod
+    .string()
+    .describe(
+      'IANA timezone identifier (e.g. \"America\/New_York\") used for the dashboard clock and AI greetings.',
+    ),
 });
 
 export const ListDocumentsQueryParams = zod.object({

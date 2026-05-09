@@ -1734,7 +1734,10 @@ components:
         location: { type: string }
         website: { type: string }
         defaultEmailClient: { type: string }
-      required: [ownerName, businessName, email, phone, location, website, defaultEmailClient]
+        timezone:
+          type: string
+          description: IANA timezone identifier (e.g. "America/New_York") used for the dashboard clock and AI greetings.
+      required: [ownerName, businessName, email, phone, location, website, defaultEmailClient, timezone]
 
     ProfileInput:
       type: object
@@ -1746,6 +1749,7 @@ components:
         location: { type: string }
         website: { type: string }
         defaultEmailClient: { type: string }
+        timezone: { type: string }
 
     DashboardSummary:
       type: object

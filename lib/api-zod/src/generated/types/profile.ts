@@ -14,4 +14,6 @@ export interface Profile {
   location: string;
   website: string;
   defaultEmailClient: string;
+  /** IANA timezone identifier (e.g. "America/New_York") used for the dashboard clock and AI greetings. */
+  timezone: string;
 }
