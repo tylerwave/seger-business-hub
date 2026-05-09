@@ -36,8 +36,8 @@ export default function Sidebar() {
   const { data: profile } = useGetProfile();
 
   return (
-    <aside className="w-64 bg-sidebar border-r flex flex-col transition-all duration-300">
-      <div className="p-6 flex items-center justify-center">
+    <aside className="w-64 bg-sidebar border-r flex flex-col transition-all duration-300 h-full min-h-0">
+      <div className="p-6 flex items-center justify-center shrink-0">
         <img
           src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`}
           alt="Tyler AI Logo"
@@ -45,7 +45,7 @@ export default function Sidebar() {
         />
       </div>
 
-      <nav className="flex-1 px-4 space-y-1">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-4 space-y-1 pb-2">
         {NAV_ITEMS.map((item) => {
           const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
           return (
@@ -67,7 +67,7 @@ export default function Sidebar() {
       </nav>
 
       {profile && (
-        <div className="p-4 mt-auto border-t border-sidebar-border">
+        <div className="p-4 border-t border-sidebar-border shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
               {profile.ownerName.charAt(0)}
