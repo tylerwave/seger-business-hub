@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useGetProfile } from "@workspace/api-client-react";
+import { useAuth } from "@workspace/replit-auth-web";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -34,6 +35,14 @@ const NAV_ITEMS = [
 export default function Sidebar() {
   const [location] = useLocation();
   const { data: profile } = useGetProfile();
+  const { user } = useAuth();
+  const displayName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
+    user?.email ||
+    profile?.ownerName ||
+    "Signed in";
+  const displayEmail = user?.email || profile?.email || "";
+  const initial = (displayName.charAt(0) || "?").toUpperCase();
 
   return (
     <aside className="w-64 bg-sidebar border-r flex flex-col transition-all duration-300 h-full min-h-0">
@@ -68,18 +77,26 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {profile && (
+      {(user || profile) && (
         <div className="p-4 border-t border-sidebar-border shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
-              {profile.ownerName.charAt(0)}
-            </div>
+            {user?.profileImageUrl ? (
+              <img
+                src={user.profileImageUrl}
+                alt={displayName}
+                className="w-10 h-10 rounded-full object-cover ring-1 ring-sidebar-border"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold">
+                {initial}
+              </div>
+            )}
             <div className="flex flex-col min-w-0">
               <span className="text-sm font-medium text-sidebar-foreground truncate">
-                {profile.ownerName}
+                {displayName}
               </span>
               <span className="text-xs text-sidebar-foreground/70 truncate">
-                {profile.email}
+                {displayEmail}
               </span>
             </div>
           </div>
