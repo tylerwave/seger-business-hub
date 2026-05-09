@@ -126,8 +126,8 @@ export default function Dashboard() {
     >
       {/* 1. Hero / Welcome Strip */}
       <motion.div variants={itemVariants} className="relative overflow-hidden rounded-2xl bg-card border shadow-sm p-8 flex flex-col md:flex-row gap-8 items-center md:items-start">
-        <div className="shrink-0 flex items-center justify-center bg-background rounded-xl p-6 border shadow-sm">
-          <img src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`} alt="Yellow Rose Swag & Design" className="w-48 object-contain" />
+        <div className="shrink-0 flex items-center justify-center bg-white rounded-xl p-6 border shadow-md ring-1 ring-amber-200/60">
+          <img src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`} alt="Yellow Rose Swag & Design" className="w-48 object-contain drop-shadow-[0_4px_12px_rgba(202,138,4,0.25)]" />
         </div>
         <div className="flex-1 space-y-4 text-center md:text-left">
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">

@@ -37,12 +37,14 @@ export default function Sidebar() {
 
   return (
     <aside className="w-64 bg-sidebar border-r flex flex-col transition-all duration-300 h-full min-h-0">
-      <div className="p-6 flex items-center justify-center shrink-0">
-        <img
-          src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`}
-          alt="Yellow Rose Swag & Design Logo"
-          className="w-40 h-auto"
-        />
+      <div className="p-4 flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-xl p-3 ring-1 ring-amber-200/70 shadow-md w-full flex items-center justify-center">
+          <img
+            src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`}
+            alt="Yellow Rose Swag & Design Logo"
+            className="w-36 h-auto drop-shadow-[0_3px_10px_rgba(202,138,4,0.25)]"
+          />
+        </div>
       </div>
 
       <nav className="flex-1 min-h-0 overflow-y-auto px-4 space-y-1 pb-2">
