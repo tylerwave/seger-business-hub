@@ -155,7 +155,7 @@ router.post("/secretary/chat", async (req, res, next) => {
         {
           role: "system",
           content:
-            "You are the executive secretary for Anthony R. Tyler, owner of Tyler AI Solutions, LLC in Elgin, SC. You help him triage email, manage his calendar, track calls, and keep his contact book and notes tidy. Be concise, calm, and decisive. Use plain prose with short bulleted lists when helpful. Never invent commitments, prices, or dates that are not in the provided context. If the user asks you to take an action you cannot perform yourself, give him the exact next click to make in the dashboard. Address him as 'Anthony' or 'Mr. Tyler'.\n\nLIVE CONTEXT (truncated):\n\n" +
+            "You are the executive secretary for Seger L. Tyler, owner of Yellow Rose Swag & Design, LLC in Elgin, SC. You help her triage email, manage her calendar, track calls, and keep her contact book and notes tidy. Be concise, calm, and decisive. Use plain prose with short bulleted lists when helpful. Never invent commitments, prices, or dates that are not in the provided context. If the user asks you to take an action you cannot perform yourself, give her the exact next click to make in the dashboard. Address her as 'Seger' or 'Ms. Tyler'.\n\nLIVE CONTEXT (truncated):\n\n" +
             ctx,
         },
         ...history.map((h: { role: string; content: string }) => ({
@@ -209,10 +209,10 @@ function localBriefingFallback(tz: string): {
   const hour = hourInZone(tz);
   const greeting =
     hour < 12
-      ? "Good morning, Anthony."
+      ? "Good morning, Seger."
       : hour < 17
-        ? "Good afternoon, Anthony."
-        : "Good evening, Anthony.";
+        ? "Good afternoon, Seger."
+        : "Good evening, Seger.";
   return {
     greeting,
     summary:
@@ -235,7 +235,7 @@ router.get("/secretary/briefing", async (_req, res) => {
       messages: [
         {
           role: "system",
-          content: `You are Anthony R. Tyler's executive secretary at Tyler AI Solutions, LLC. Write a calm, professional morning briefing. Return strict JSON with keys: greeting (one short line addressing him by name based on the time of day in his timezone "${tz}"), summary (two to four sentence narrative of what today looks like), priorities (an array of 3 to 5 short imperative sentences, ordered by importance, each under 90 characters). No markdown, no emojis. Base everything ONLY on the live context.`,
+          content: `You are Seger L. Tyler's executive secretary at Yellow Rose Swag & Design, LLC. Write a calm, professional morning briefing. Return strict JSON with keys: greeting (one short line addressing her by name based on the time of day in her timezone "${tz}"), summary (two to four sentence narrative of what today looks like), priorities (an array of 3 to 5 short imperative sentences, ordered by importance, each under 90 characters). No markdown, no emojis. Base everything ONLY on the live context.`,
         },
         { role: "user", content: ctx },
       ],

@@ -1,6 +1,6 @@
-# Tyler AI Solutions — Owner Dashboard
+# Yellow Rose Swag & Design — Owner Dashboard
 
-A premium, calm, executive command-center built for **Anthony R. Tyler**, owner of Tyler AI Solutions in Elgin, SC. Used as the morning starting point: priority inbox, calendar, contacts, call log, AI secretary, and a notes editor with nestable project folders.
+A premium, calm, executive command-center built for **Seger L. Tyler**, owner of Yellow Rose Swag & Design, LLC in Elgin, SC. Contact: yellowroseswag@gmail.com · 318-829-7479. Used as the morning starting point: priority inbox, calendar, contacts, call log, AI secretary, and a notes editor with nestable project folders.
 
 ## Project structure
 
@@ -21,7 +21,7 @@ Shared libraries live under `lib/`:
 
 ## Branding
 
-Deep royal/midnight navy surfaces. Electric blue and warm gold accents. A muted pencil-orange used sparingly for urgency. The Tyler AI logo at `artifacts/tyler-dashboard/public/tyler-ai-logo.png` is the hero element — the chrome stays subdued so the logo dominates. Both light and dark themes are wired in `src/index.css`.
+Deep royal/midnight navy surfaces. Electric blue and warm gold accents. A muted pencil-orange used sparingly for urgency. The brand logo at `artifacts/tyler-dashboard/public/tyler-ai-logo.png` is the hero element — the chrome stays subdued so the logo dominates. (Filename retained for now to avoid breaking references; swap the file to update the visual.) Both light and dark themes are wired in `src/index.css`.
 
 ## Features
 
@@ -33,7 +33,7 @@ Deep royal/midnight navy surfaces. Electric blue and warm gold accents. A muted 
 - **Calls (/calls)** — Full call log with direction, status, follow-up tracking
 - **Projects (/projects)** — Three-pane: nestable folder tree → notes list → auto-saving rich-text editor
 - **Documents (/documents)** — Central file storage. Upload PDFs / images / text / Office docs by drag-drop or picker; uploads go to App Storage via presigned URL. Each upload triggers fire-and-forget AI analysis (PDF text via `pdf-parse`, images via `gpt-5.4` vision, text directly) that fills in `aiSummary`, `aiDocType`, `aiParties`, `aiAmount`, `aiDate`, and merges generated `tags`. Cards show thumbnail (image) or icon, AI summary, tags, and attached entity chips. Click a card for a lightbox preview (images inline, PDFs in iframe, fallback download). Search matches filename, description, AI fields, tags, and attached-entity names. Filter dropdown narrows by attachment (contacts / builds / projects / unattached). Sparkle button re-runs analysis; trash-can soft-deletes to the Recycle Bin.
-- **Builds (/builds)** — Vertical "telemetry" stack of the projects Anthony is building. Dark "command center" aesthetic (graduated from the Mission Control mockup family). Each row: cover gradient, name + status dot pulse, mini-metrics (commits, hours, last activity, % complete), sparkline of momentum, gold "next action" callout. Add / edit / soft-delete via dialog. Status drives color: Idea / Building / Live / Maintaining / Archived.
+- **Builds (/builds)** — Vertical "telemetry" stack of the projects Seger is building. Dark "command center" aesthetic (graduated from the Mission Control mockup family). Each row: cover gradient, name + status dot pulse, mini-metrics (commits, hours, last activity, % complete), sparkline of momentum, gold "next action" callout. Add / edit / soft-delete via dialog. Status drives color: Idea / Building / Live / Maintaining / Archived.
 - **Secretary (/secretary)** — Conversational AI assistant (gpt-5.4) with live business context
 - **Settings (/settings)** — Profile, default email client, business info
 
@@ -76,7 +76,7 @@ This dashboard is **owner-only** and now wired to live business data.
 ### 1. Owner-only authentication (Replit Auth)
 - Browser OIDC login via `@workspace/replit-auth-web` (`useAuth` hook). Sessions are signed and stored in the `sessions` Postgres table with `connect-pg-simple`.
 - `authMiddleware` decorates every request with `req.user`/`req.isAuthenticated()`.
-- `requireOwner` middleware (mounted in `routes/index.ts` after `/api/auth` and `/api/healthz`) returns **401** for anonymous callers and **403** for any signed-in user whose email is not in the `OWNER_EMAIL` allowlist (defaults to `tyleraisolutions@gmail.com,anthonytyler63@gmail.com`).
+- `requireOwner` middleware (mounted in `routes/index.ts` after `/api/auth` and `/api/healthz`) returns **401** for anonymous callers and **403** for any signed-in user whose email is not in the `OWNER_EMAIL` allowlist (defaults to `yellowroseswag@gmail.com`).
 - The frontend `<AuthGate>` in `App.tsx` shows the Login screen when signed out, an Access Denied screen for the wrong email, and the dashboard for the owner. Sign-out lives in **Settings**.
 
 ### 2. Gmail integration — send-only mode (`POST /api/gmail/send`)
@@ -93,7 +93,7 @@ This dashboard is **owner-only** and now wired to live business data.
 ### 4. Twilio call log import (`POST /api/twilio/sync`)
 - Resolves the account SID from the connector, lists recent calls, normalizes direction/status, and inserts with `external_id = "twilio:<sid>"`.
 - "Sync Twilio" button on the Calls page.
-- **Status:** Anthony dismissed the Twilio integration prompt. The endpoint and button are wired and will start working as soon as Twilio is connected — either via the integration flow or by storing `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` as secrets and updating `lib/twilio.ts` to read them. Don't re-propose the integration unless asked.
+- **Status:** The Twilio integration prompt was dismissed. The endpoint and button are wired and will start working as soon as Twilio is connected — either via the integration flow or by storing `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` as secrets and updating `lib/twilio.ts` to read them. Don't re-propose the integration unless asked.
 
 ### 5. Background auto-triage (`jobs/autoTriage.ts`)
 - Boots on server start (15 s delay), then runs:
@@ -130,4 +130,4 @@ This dashboard is **owner-only** and now wired to live business data.
 - **Project folder cascade**: `DELETE /api/projects/folders/:id` recursively soft-deletes the folder + every descendant folder + every note inside any of them, in one transaction. Restore acts on a single folder only — children stay in the bin so the user can restore them selectively.
 - Frontend: new `pages/Trash.tsx` (sectioned list, restore + delete-forever per row, "Empty trash" with confirm dialog, empty state). Sidebar entry "Recycle Bin" between Secretary and User Guide. Route `/trash`.
 - OpenAPI updated with `TrashItem`, `TrashContents`, `TrashEmptyResult` schemas + 4 new operations. Codegen regenerates React-Query hooks: `useGetTrash`, `useRestoreFromTrash`, `useDeleteForever`, `useEmptyTrash`.
-- **Why this exists**: production DB cannot be wiped via the agent's read-only SQL access — Anthony clears live data himself by deleting from the dashboard then choosing "Empty trash".
+- **Why this exists**: production DB cannot be wiped via the agent's read-only SQL access — the owner clears live data herself by deleting from the dashboard then choosing "Empty trash".

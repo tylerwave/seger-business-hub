@@ -23,7 +23,7 @@ const EMPTY: AnalysisResult = {
 };
 
 // Cap in-memory analysis at 10 MB to avoid DoS / memory exhaustion.
-// Anything larger is skipped — Anthony can re-tag manually with a smaller copy.
+// Anything larger is skipped — Seger can re-tag manually with a smaller copy.
 const MAX_ANALYZE_BYTES = 10 * 1024 * 1024;
 
 async function downloadBytes(objectPath: string): Promise<Buffer | null> {

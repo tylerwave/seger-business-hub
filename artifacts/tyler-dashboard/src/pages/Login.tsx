@@ -11,9 +11,9 @@ export default function Login() {
           <Sparkles className="w-8 h-8" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">Tyler AI Solutions, LLC</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Yellow Rose Swag & Design, LLC</h1>
           <p className="text-muted-foreground">
-            Private operations dashboard for Anthony R. Tyler. Sign in to view your inbox,
+            Private operations dashboard for Seger L. Tyler. Sign in to view your inbox,
             calendar, calls, and AI secretary.
           </p>
         </div>

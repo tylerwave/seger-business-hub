@@ -40,7 +40,7 @@ export default function Sidebar() {
       <div className="p-6 flex items-center justify-center shrink-0">
         <img
           src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`}
-          alt="Tyler AI Logo"
+          alt="Yellow Rose Swag & Design Logo"
           className="w-40 h-auto"
         />
       </div>

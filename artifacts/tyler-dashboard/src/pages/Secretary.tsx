@@ -21,7 +21,7 @@ const SUGGESTED_PROMPTS = [
 
 export default function Secretary() {
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "Good morning, Mr. Tyler. I'm your AI Secretary. How can I help you run the business today?" }
+    { role: "assistant", content: "Good morning, Ms. Tyler. I'm your AI Secretary. How can I help you run the business today?" }
   ]);
   const [input, setInput] = useState("");
   

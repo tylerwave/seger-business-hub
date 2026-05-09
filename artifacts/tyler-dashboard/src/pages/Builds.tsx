@@ -496,7 +496,7 @@ export default function Builds() {
                 id="b-name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Tyler Business Hub"
+                placeholder="Yellow Rose Storefront"
               />
             </div>
             <div className="grid gap-1.5">
@@ -557,7 +557,7 @@ export default function Builds() {
                 id="b-url"
                 value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })}
-                placeholder="tyler-business-hub.replit.app"
+                placeholder="yellow-rose-swag.replit.app"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">

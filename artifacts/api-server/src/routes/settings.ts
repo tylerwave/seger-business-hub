@@ -18,12 +18,12 @@ function normalizeClient(value: string | null | undefined): string {
 }
 
 const DEFAULT_PROFILE = {
-  ownerName: "Anthony R. Tyler",
-  businessName: "Tyler AI Solutions, LLC",
-  email: "tyleraisolutions@gmail.com",
-  phone: "803-795-8942",
+  ownerName: "Seger L. Tyler",
+  businessName: "Yellow Rose Swag & Design, LLC",
+  email: "yellowroseswag@gmail.com",
+  phone: "318-829-7479",
   location: "Elgin, SC",
-  website: "http://tyler-buisness-solutions.replit.app",
+  website: "http://yellow-rose-swag.replit.app",
   defaultEmailClient: "System default (mailto)",
   timezone: "America/New_York",
 };

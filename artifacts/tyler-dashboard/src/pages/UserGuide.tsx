@@ -24,7 +24,7 @@ export default function UserGuide() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">User Guide</h1>
           <p className="text-muted-foreground">
-            How to get the most out of your Tyler AI Solutions, LLC dashboard.
+            How to get the most out of your Yellow Rose Swag & Design, LLC dashboard.
           </p>
         </div>
         <div className="flex gap-2">
@@ -45,14 +45,14 @@ export default function UserGuide() {
           <div className="flex flex-col items-center gap-2">
             <img
               src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`}
-              alt="Tyler AI Logo"
+              alt="Yellow Rose Swag & Design Logo"
               className="w-32 h-auto print:w-24"
             />
             <CardTitle className="text-2xl print:text-xl">
-              Tyler AI Solutions, LLC — Dashboard User Guide
+              Yellow Rose Swag & Design, LLC — Dashboard User Guide
             </CardTitle>
             <p className="text-base text-foreground/80">
-              Prepared for {profile?.ownerName ?? "Anthony R. Tyler"} · {today}
+              Prepared for {profile?.ownerName ?? "Seger L. Tyler"} · {today}
             </p>
           </div>
         </CardHeader>
@@ -62,9 +62,8 @@ export default function UserGuide() {
             <p>
               Welcome to your private business dashboard. This is a single place to keep
               track of email replies, your calendar, contacts, calls, projects,
-              your personal builds, and your AI secretary. The dashboard is locked to your Google accounts
-              (<code>tyleraisolutions@gmail.com</code> and <code>anthonytyler63@gmail.com</code>)
-              — no one else can sign in.
+              your personal builds, and your AI secretary. The dashboard is locked to your Google account
+              (<code>yellowroseswag@gmail.com</code>) — no one else can sign in.
             </p>
             <ul>
               <li>
@@ -120,8 +119,7 @@ export default function UserGuide() {
                 <strong>Today's schedule</strong> — your next calendar events,
                 pulled from every connected calendar. A small colored dot in front
                 of each title shows which calendar it came from
-                (<span className="inline-block w-2 h-2 rounded-full bg-amber-500 align-middle" /> Tyler AI,
-                {" "}<span className="inline-block w-2 h-2 rounded-full bg-blue-500 align-middle" /> Personal).
+                (<span className="inline-block w-2 h-2 rounded-full bg-amber-500 align-middle" /> Yellow Rose).
               </li>
               <li>
                 <strong>Priority inbox</strong> — emails the AI has flagged as needing
@@ -204,8 +202,7 @@ export default function UserGuide() {
             <p>
               The dashboard pulls events from <strong>every Google calendar</strong>
               {" "}you have access to — your business calendar
-              (<code>tyleraisolutions@gmail.com</code>), your personal calendar
-              (<code>anthonytyler63@gmail.com</code>), and any shared calendars (like
+              (<code>yellowroseswag@gmail.com</code>) and any shared calendars (like
               Family). Holiday and birthday calendars are filtered out automatically
               so they don't clutter the view.
             </p>
@@ -216,13 +213,8 @@ export default function UserGuide() {
             <ul>
               <li>
                 <span className="inline-block w-2 h-2 rounded-full bg-amber-500 align-middle mr-2" />
-                <strong>Tyler AI</strong> — events from
-                {" "}<code>tyleraisolutions@gmail.com</code>.
-              </li>
-              <li>
-                <span className="inline-block w-2 h-2 rounded-full bg-blue-500 align-middle mr-2" />
-                <strong>Personal</strong> — events from
-                {" "}<code>anthonytyler63@gmail.com</code>.
+                <strong>Yellow Rose</strong> — events from
+                {" "}<code>yellowroseswag@gmail.com</code>.
               </li>
               <li>
                 Other shared calendars get their own neutral badge with the calendar's
@@ -230,10 +222,9 @@ export default function UserGuide() {
               </li>
             </ul>
             <p>
-              If you're invited to the same meeting on two calendars (for example,
-              both your business and personal accounts are attendees), the dashboard
-              collapses it down to a <strong>single card</strong> automatically — no
-              duplicates cluttering your day.
+              If the same meeting shows up on more than one calendar you have access to,
+              the dashboard collapses it down to a <strong>single card</strong>{" "}
+              automatically — no duplicates cluttering your day.
             </p>
             <h4>General use</h4>
             <ul>
@@ -245,7 +236,7 @@ export default function UserGuide() {
               <li>
                 Use the <strong>New Event</strong> button to add an appointment. New
                 events you create from the dashboard land on your primary
-                {" "}<code>anthonytyler63@gmail.com</code> calendar within a few
+                {" "}<code>yellowroseswag@gmail.com</code> calendar within a few
                 seconds.
               </li>
               <li>
@@ -558,10 +549,9 @@ export default function UserGuide() {
           <Section title="13. Troubleshooting">
             <h4>I can't sign in</h4>
             <p>
-              Make sure you're using <code>tyleraisolutions@gmail.com</code> or
-              {" "}<code>anthonytyler63@gmail.com</code>. The dashboard only allows
-              those two accounts. If Google asks you to choose, pick the one you
-              want to sign in with.
+              Make sure you're using <code>yellowroseswag@gmail.com</code>. The
+              dashboard only allows that account. If Google asks you to choose,
+              pick the Yellow Rose Swag & Design account.
             </p>
             <h4>The Inbox or Calendar looks empty</h4>
             <p>
@@ -624,12 +614,12 @@ export default function UserGuide() {
 
           <div className="text-center text-sm text-foreground/80">
             <p>
-              Tyler AI Solutions, LLC · Elgin, SC ·
-              {" "}<span className="whitespace-nowrap">tyleraisolutions@gmail.com</span> ·
-              {" "}<span className="whitespace-nowrap">803-795-8942</span>
+              Yellow Rose Swag & Design, LLC · Elgin, SC ·
+              {" "}<span className="whitespace-nowrap">yellowroseswag@gmail.com</span> ·
+              {" "}<span className="whitespace-nowrap">318-829-7479</span>
             </p>
             <p className="mt-1">
-              © {new Date().getFullYear()} Tyler AI Solutions, LLC. All rights reserved.
+              © {new Date().getFullYear()} Yellow Rose Swag & Design, LLC. All rights reserved.
             </p>
             <p className="mt-1">
               Guide generated {today}.

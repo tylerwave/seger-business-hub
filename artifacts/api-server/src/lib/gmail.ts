@@ -100,7 +100,7 @@ export async function syncGmailInbox(opts: { autoTriage?: boolean; maxResults?: 
   const messageRefs = listJson.messages ?? [];
 
   const [profile] = await db.select().from(profileTable).limit(1);
-  const ownerEmail = profile?.email || "tyleraisolutions@gmail.com";
+  const ownerEmail = profile?.email || "yellowroseswag@gmail.com";
 
   let imported = 0;
   let skipped = 0;
@@ -217,7 +217,7 @@ function chunk76(s: string): string {
  * Override at deploy time via ALLOWED_SENDER_EMAIL if needed.
  */
 const ALLOWED_SENDER_EMAIL = (
-  process.env.ALLOWED_SENDER_EMAIL || "tyleraisolutions@gmail.com"
+  process.env.ALLOWED_SENDER_EMAIL || "yellowroseswag@gmail.com"
 ).toLowerCase();
 
 let cachedSenderCheck: Promise<string | null> | null = null;

@@ -1,8 +1,8 @@
 import { type Request, type Response, type NextFunction } from "express";
 
-// Comma-separated list of emails allowed to sign in. Defaults cover both of
-// Anthony's Google accounts (provides a backup login path).
-const DEFAULT_OWNER_EMAILS = "tyleraisolutions@gmail.com,anthonytyler63@gmail.com";
+// Comma-separated list of emails allowed to sign in. Defaults to Seger's
+// Yellow Rose Swag & Design Google account.
+const DEFAULT_OWNER_EMAILS = "yellowroseswag@gmail.com";
 
 export const OWNER_EMAILS: ReadonlySet<string> = new Set(
   (process.env["OWNER_EMAIL"] || DEFAULT_OWNER_EMAILS)

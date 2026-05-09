@@ -125,7 +125,7 @@ export function CinematicCovers() {
               </Badge>
             </h1>
             <p className="text-slate-400 text-lg font-light">
-              Executive command center for Tyler AI Solutions, LLC.
+              Executive command center for Yellow Rose Swag & Design, LLC.
             </p>
           </div>
           <div className="flex items-center gap-4 w-full md:w-auto">
