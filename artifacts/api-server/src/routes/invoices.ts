@@ -71,7 +71,7 @@ function computeTotals(
 }
 
 function derivePaymentStatus(deposit: number, total: number, current?: string | undefined): string {
-  if (current === "Refunded") return "Refunded";
+  if (current) return current;
   if (deposit <= 0) return "Unpaid";
   if (deposit + 0.001 >= total) return "Paid";
   return "Deposit";
