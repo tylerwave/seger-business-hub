@@ -555,6 +555,11 @@ export default function InvoiceBuilder() {
               Back
             </Button>
           </Link>
+          <img
+            src="/tyler-ai-logo.png"
+            alt="Yellow Rose Swag & Design"
+            className="h-12 w-12 rounded-md object-contain bg-white/5 p-1 ring-1 ring-border"
+          />
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
               {isEdit ? `Invoice ${savedNumber ?? ""}` : "New Invoice"}
