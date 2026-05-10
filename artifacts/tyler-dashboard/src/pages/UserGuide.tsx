@@ -419,8 +419,19 @@ export default function UserGuide() {
             <h4>Sending the invoice</h4>
             <ul>
               <li>
-                <strong>PDF</strong> generates a branded Yellow Rose invoice
-                you can save or print.
+                <strong>PDF</strong> generates a branded Yellow Rose invoice —
+                the rose logo prints at the upper-left as the letterhead and
+                appears as a faint watermark behind the body.
+              </li>
+              <li>
+                <strong>Receipt</strong> (next to the PDF button) is disabled
+                until <strong>Payment status = Paid</strong>. Once flipped to
+                Paid the button lights up emerald — clicking it downloads a
+                separate <em>paid receipt</em> PDF: green "RECEIPT" header,
+                "Amount paid" + "Paid in full $0.00", and a big translucent
+                diagonal <strong>PAID</strong> stamp across the page. Saved as{" "}
+                <code>&lt;invoice#&gt;-receipt.pdf</code> so it doesn't
+                overwrite the invoice.
               </li>
               <li>
                 <strong>Email</strong> opens a dialog with an AI-friendly
@@ -428,6 +439,11 @@ export default function UserGuide() {
                 directly through your Gmail.
               </li>
             </ul>
+            <p className="text-sm text-muted-foreground">
+              The on-screen invoice builder also shows the rose logo as a
+              soft background watermark — purely visual, won't affect saving
+              or printing.
+            </p>
             <h4>Templates</h4>
             <p>
               Repeat orders? Click <strong>Save as template</strong> to store
