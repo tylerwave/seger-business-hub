@@ -264,6 +264,11 @@ function buildPdf(args: {
   return doc;
 }
 
+function todayPrefix(): string {
+  const d = new Date();
+  return `${d.getFullYear().toString().slice(2)}${(d.getMonth() + 1).toString().padStart(2, "0")}${d.getDate().toString().padStart(2, "0")}`;
+}
+
 export default function InvoiceBuilder() {
   const [matchEdit, params] = useRoute<{ id: string }>("/invoices/:id");
   const [, navigate] = useLocation();
@@ -571,6 +576,15 @@ export default function InvoiceBuilder() {
             </p>
           </div>
         </div>
+        <div className="flex flex-col items-end gap-2">
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-right">
+            <div className="text-[10px] uppercase tracking-widest text-amber-300/80">
+              Invoice #
+            </div>
+            <div className="font-mono text-lg font-bold text-amber-200 tabular-nums">
+              {savedNumber ?? `${todayPrefix()}-NN`}
+            </div>
+          </div>
         <div className="flex flex-wrap items-center gap-2">
           {(templates as InvoiceTemplate[]).length > 0 && (
             <Select onValueChange={(v) => {
@@ -663,6 +677,7 @@ export default function InvoiceBuilder() {
             <Save className="w-4 h-4 mr-1" />
             Save
           </Button>
+        </div>
         </div>
       </div>
 

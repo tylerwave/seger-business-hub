@@ -70,21 +70,23 @@ function derivePaymentStatus(deposit: number, total: number, current?: string | 
 
 async function nextInvoiceNumber(): Promise<string> {
   const now = new Date();
-  const yymm = `${now.getFullYear().toString().slice(2)}${(now.getMonth() + 1).toString().padStart(2, "0")}`;
-  const prefix = `YR-${yymm}-`;
+  const yy = now.getFullYear().toString().slice(2);
+  const mm = (now.getMonth() + 1).toString().padStart(2, "0");
+  const dd = now.getDate().toString().padStart(2, "0");
+  const prefix = `${yy}${mm}${dd}`;
   const recent = await db
     .select({ invoiceNumber: invoicesTable.invoiceNumber })
     .from(invoicesTable)
     .orderBy(desc(invoicesTable.id))
-    .limit(50);
+    .limit(100);
   let max = 0;
   for (const r of recent) {
-    if (r.invoiceNumber.startsWith(prefix)) {
+    if (r.invoiceNumber.startsWith(prefix) && r.invoiceNumber.length >= prefix.length + 2) {
       const tail = parseInt(r.invoiceNumber.slice(prefix.length), 10);
       if (!isNaN(tail) && tail > max) max = tail;
     }
   }
-  return `${prefix}${(max + 1).toString().padStart(4, "0")}`;
+  return `${prefix}${(max + 1).toString().padStart(2, "0")}`;
 }
 
 async function loadInvoiceWithItems(id: number) {
