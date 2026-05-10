@@ -143,10 +143,10 @@ function buildPdf(args: {
     }
   }
 
-  const textStartX = args.logoDataUrl ? 116 : 56;
+  const textStartX = args.logoDataUrl ? 152 : 56;
   if (args.logoDataUrl) {
     try {
-      doc.addImage(args.logoDataUrl, "PNG", 48, 40, 56, 56, undefined, "FAST");
+      doc.addImage(args.logoDataUrl, "PNG", 40, 28, 84, 84, undefined, "FAST");
     } catch {
       /* ignore */
     }
