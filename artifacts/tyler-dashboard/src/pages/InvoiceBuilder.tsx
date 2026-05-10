@@ -25,7 +25,9 @@ import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -796,7 +798,7 @@ export default function InvoiceBuilder() {
                 <tr className="border-b">
                   <th className="text-left py-2 pr-2 w-[180px]">Product</th>
                   <th className="text-left py-2 pr-2">Description</th>
-                  <th className="text-left py-2 pr-2 w-[80px]">Size</th>
+                  <th className="text-left py-2 pr-2 w-[120px]">Size</th>
                   <th className="text-left py-2 pr-2 w-[100px]">Color</th>
                   <th className="text-right py-2 pr-2 w-[70px]">Qty</th>
                   <th className="text-right py-2 pr-2 w-[100px]">Price</th>
@@ -853,17 +855,59 @@ export default function InvoiceBuilder() {
                       />
                     </td>
                     <td className="py-2 pr-2">
-                      <Input
-                        className="h-9"
-                        value={it.size}
-                        onChange={(e) =>
+                      <Select
+                        value={it.size || "__none"}
+                        onValueChange={(v) =>
                           setItems((arr) =>
                             arr.map((x, i) =>
-                              i === idx ? { ...x, size: e.target.value } : x,
+                              i === idx
+                                ? { ...x, size: v === "__none" ? "" : v }
+                                : x,
                             ),
                           )
                         }
-                      />
+                      >
+                        <SelectTrigger className="h-9">
+                          <SelectValue placeholder="Size" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none">—</SelectItem>
+                          <SelectGroup>
+                            <SelectLabel>Adult Sizes</SelectLabel>
+                            {[
+                              "XS",
+                              "S",
+                              "M",
+                              "L",
+                              "XL",
+                              "XXL",
+                              "XXXL",
+                              "4XL",
+                              "5XL",
+                            ].map((s) => (
+                              <SelectItem key={`a-${s}`} value={s}>
+                                {s}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                          <SelectGroup>
+                            <SelectLabel>Child Sizes</SelectLabel>
+                            {[
+                              "INFANT",
+                              "TODDLER",
+                              "Y-XS",
+                              "Y-S",
+                              "Y-M",
+                              "Y-L",
+                              "Y-XL",
+                            ].map((s) => (
+                              <SelectItem key={`c-${s}`} value={s}>
+                                {s.startsWith("Y-") ? s.slice(2) + " (Youth)" : s}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
                     </td>
                     <td className="py-2 pr-2">
                       <Input
