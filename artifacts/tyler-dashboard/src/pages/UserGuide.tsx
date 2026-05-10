@@ -406,8 +406,11 @@ export default function UserGuide() {
                 chest").
               </li>
               <li>
-                Subtotal, 8% tax, total, deposit, and balance due all calculate
-                automatically as you type.
+                Subtotal, optional <strong>discount %</strong>, 8% tax, total,
+                deposit, and balance due all calculate automatically as you
+                type. Enter the discount as a percentage (0–100) and the live
+                dollar amount being deducted shows next to it. The discount
+                appears on the PDF only when greater than zero.
               </li>
               <li>
                 Click <strong>Save</strong> to lock the invoice number.
@@ -435,10 +438,16 @@ export default function UserGuide() {
             <h4>Status &amp; payment</h4>
             <p>
               Each invoice carries a production status (see Production Board
-              below) and a payment status that auto-derives from the deposit
-              vs. total: <strong>Unpaid</strong> (no deposit),{" "}
+              below) and a payment status. By default the payment status
+              auto-derives from the deposit vs. total:{" "}
+              <strong>Unpaid</strong> (no deposit),{" "}
               <strong>Deposit</strong> (partial), or <strong>Paid</strong>{" "}
-              (deposit ≥ total). Mark refunds manually.
+              (deposit ≥ total). You can also <strong>override it manually</strong>
+              {" "}from the payment-status dropdown — e.g. mark a job{" "}
+              <strong>Paid</strong> the moment a check clears even if you
+              haven't entered the full deposit yet, or flag a{" "}
+              <strong>Refunded</strong> invoice. Manual choices stick and
+              won't be overwritten by the auto-derive.
             </p>
             <h4>Deleting</h4>
             <p>
