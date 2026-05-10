@@ -434,6 +434,14 @@ export default function UserGuide() {
                 overwrite the invoice.
               </li>
               <li>
+                <strong>Print</strong> (next to Receipt, also Paid-only) opens
+                the receipt in a new tab and pops the browser's print dialog
+                automatically — handy for printing a copy for the customer
+                without needing to download first. If your browser blocks the
+                pop-up, allow pop-ups for this site or use the Receipt button
+                to download then print.
+              </li>
+              <li>
                 <strong>Email</strong> opens a dialog with an AI-friendly
                 pre-filled subject and body, and attaches the PDF — sends
                 directly through your Gmail.

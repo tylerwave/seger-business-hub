@@ -50,6 +50,7 @@ import {
   Mail,
   FileText,
   BookmarkPlus,
+  Printer,
 } from "lucide-react";
 import jsPDF from "jspdf";
 
@@ -579,6 +580,25 @@ export default function InvoiceBuilder() {
     doc.save(`${savedNumber ?? "invoice"}-receipt.pdf`);
   };
 
+  const handlePrintReceipt = () => {
+    const doc = generatePdf("receipt");
+    try {
+      (doc as any).autoPrint();
+    } catch {
+      /* autoPrint unavailable — fall back to opening the PDF */
+    }
+    const url = doc.output("bloburl");
+    const win = window.open(url, "_blank");
+    if (!win) {
+      toast({
+        title: "Pop-up blocked",
+        description:
+          "Allow pop-ups for this site to print, or use the Receipt button to download instead.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const openEmailDialog = () => {
     if (!isEdit || !editId) {
       toast({ title: "Save first", description: "Save the invoice before emailing." });
@@ -798,6 +818,25 @@ export default function InvoiceBuilder() {
           >
             <Download className="w-4 h-4 mr-1" />
             Receipt
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handlePrintReceipt}
+            disabled={paymentStatus !== "Paid"}
+            title={
+              paymentStatus === "Paid"
+                ? "Open the receipt and trigger the print dialog"
+                : "Set Payment status to Paid to enable"
+            }
+            className={
+              paymentStatus === "Paid"
+                ? "border-emerald-500/40 text-emerald-300 hover:text-emerald-200"
+                : ""
+            }
+          >
+            <Printer className="w-4 h-4 mr-1" />
+            Print
           </Button>
           <Button
             variant="outline"
