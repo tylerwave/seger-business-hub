@@ -870,7 +870,7 @@ export default function InvoiceBuilder() {
                         <SelectTrigger className="h-9">
                           <SelectValue placeholder="Size" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="max-h-64 overflow-y-auto">
                           <SelectItem value="__none">—</SelectItem>
                           <SelectGroup>
                             <SelectLabel>Adult Sizes</SelectLabel>
