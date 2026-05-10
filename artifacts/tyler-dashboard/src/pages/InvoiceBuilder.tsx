@@ -840,8 +840,7 @@ export default function InvoiceBuilder() {
                                 ? {
                                     ...x,
                                     productType: v,
-                                    unitPrice:
-                                      cat && x.unitPrice === 0 ? cat.price : x.unitPrice,
+                                    unitPrice: cat ? cat.price : x.unitPrice,
                                   }
                                 : x,
                             ),
