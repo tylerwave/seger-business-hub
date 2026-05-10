@@ -225,8 +225,9 @@ function buildPdf(args: {
   doc.text(fmtMoney(args.subtotal), valueX, y, { align: "right" });
   y += 16;
   if (args.discount > 0) {
-    doc.text("Discount", labelX, y, { align: "right" });
-    doc.text(`-${fmtMoney(args.discount)}`, valueX, y, { align: "right" });
+    const discountAmt = args.subtotal * (args.discount / 100);
+    doc.text(`Discount (${args.discount.toFixed(2)}%)`, labelX, y, { align: "right" });
+    doc.text(`-${fmtMoney(discountAmt)}`, valueX, y, { align: "right" });
     y += 16;
   }
   doc.text(`Tax (${(args.taxRate * 100).toFixed(2)}%)`, labelX, y, {
@@ -347,11 +348,13 @@ export default function InvoiceBuilder() {
   const totals = useMemo(() => {
     const subtotal = items.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
     const taxRate = taxRatePct / 100;
-    const discounted = Math.max(0, subtotal - Math.max(0, discount));
+    const discountPct = Math.min(100, Math.max(0, discount));
+    const discountAmt = subtotal * (discountPct / 100);
+    const discounted = Math.max(0, subtotal - discountAmt);
     const tax = discounted * taxRate;
     const total = discounted + tax;
     const balanceDue = Math.max(0, total - depositPaid);
-    return { subtotal, taxRate, tax, total, balanceDue };
+    return { subtotal, discountAmt, taxRate, tax, total, balanceDue };
   }, [items, taxRatePct, depositPaid, discount]);
 
   const create = useCreateInvoice({
@@ -1036,15 +1039,23 @@ export default function InvoiceBuilder() {
               <span className="tabular-nums font-medium">{fmtMoney(totals.subtotal)}</span>
             </div>
             <div className="flex justify-between items-center gap-2">
-              <span className="text-muted-foreground">Discount ($)</span>
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                value={discount}
-                onChange={(e) => setDiscount(Math.max(0, Number(e.target.value) || 0))}
-                className="w-28 h-8 text-right tabular-nums"
-              />
+              <span className="text-muted-foreground">Discount (%)</span>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.5"
+                  value={discount}
+                  onChange={(e) =>
+                    setDiscount(Math.min(100, Math.max(0, Number(e.target.value) || 0)))
+                  }
+                  className="w-20 h-8 text-right tabular-nums"
+                />
+                <span className="tabular-nums text-muted-foreground w-20 text-right">
+                  −{fmtMoney(totals.discountAmt)}
+                </span>
+              </div>
             </div>
             <div className="flex justify-between items-center gap-2">
               <span className="text-muted-foreground">Tax rate (%)</span>

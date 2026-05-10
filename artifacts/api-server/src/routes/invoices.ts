@@ -44,7 +44,7 @@ const invoiceInputSchema = z.object({
   issueDate: z.string().datetime().optional(),
   dueDate: z.string().datetime().nullable().optional(),
   taxRate: z.number().min(0).max(1).optional(),
-  discount: z.number().min(0).optional(),
+  discount: z.number().min(0).max(100).optional(),
   depositPaid: z.number().min(0).optional(),
   paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
   productionStatus: z.enum(PRODUCTION_STATUSES).optional(),
@@ -61,7 +61,9 @@ function computeTotals(
   discount: number,
 ) {
   const subtotal = items.reduce((sum, it) => sum + it.quantity * it.unitPrice, 0);
-  const discounted = Math.max(0, subtotal - Math.max(0, discount));
+  const discountPct = Math.min(100, Math.max(0, discount));
+  const discountAmt = subtotal * (discountPct / 100);
+  const discounted = Math.max(0, subtotal - discountAmt);
   const tax = discounted * taxRate;
   const total = discounted + tax;
   const balanceDue = Math.max(0, total - deposit);
