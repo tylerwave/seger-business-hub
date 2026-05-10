@@ -376,6 +376,119 @@ export default function UserGuide() {
             </p>
           </Section>
 
+          <Section title="8.5 Invoice Ticketing">
+            <p>
+              Invoice Ticketing is where every paid (or about-to-be-paid) job
+              lives. Open <strong>Invoice Ticketing</strong> from the sidebar to
+              see all invoices with running totals — total invoiced, open jobs,
+              outstanding balance, and revenue this month.
+            </p>
+            <h4>Creating a new invoice</h4>
+            <ul>
+              <li>
+                Click <strong>+ New Invoice</strong>. A new ticket opens with
+                today's invoice number previewed in the upper-right corner
+                (format: <code>YYMMDDNN</code>, e.g. <code>26051001</code> for
+                the first invoice of May 10, 2026). The number locks once you
+                save.
+              </li>
+              <li>
+                Pick a customer from your <strong>Contacts</strong> using the
+                customer dropdown — name, email, phone, and address auto-fill.
+                You can also type a one-off customer manually.
+              </li>
+              <li>
+                Add line items with the <strong>+ Add Item</strong> button.
+                Choose a product (T-Shirt $18, Hoodie $35, Polo $28, Tote $15,
+                Hat $22) and the price pre-fills. Pick a size from the grouped
+                dropdown (Adult XS–5XL, Child Infant–Youth XL). Type any
+                placement notes in the description box (e.g. "Logo on left
+                chest").
+              </li>
+              <li>
+                Subtotal, 8% tax, total, deposit, and balance due all calculate
+                automatically as you type.
+              </li>
+              <li>
+                Click <strong>Save</strong> to lock the invoice number.
+              </li>
+            </ul>
+            <h4>Sending the invoice</h4>
+            <ul>
+              <li>
+                <strong>PDF</strong> generates a branded Yellow Rose invoice
+                you can save or print.
+              </li>
+              <li>
+                <strong>Email</strong> opens a dialog with an AI-friendly
+                pre-filled subject and body, and attaches the PDF — sends
+                directly through your Gmail.
+              </li>
+            </ul>
+            <h4>Templates</h4>
+            <p>
+              Repeat orders? Click <strong>Save as template</strong> to store
+              the current line items and notes. Next time, pick the template
+              from the <em>Load template</em> dropdown to pre-fill a new
+              invoice in one click.
+            </p>
+            <h4>Status &amp; payment</h4>
+            <p>
+              Each invoice carries a production status (see Production Board
+              below) and a payment status that auto-derives from the deposit
+              vs. total: <strong>Unpaid</strong> (no deposit),{" "}
+              <strong>Deposit</strong> (partial), or <strong>Paid</strong>{" "}
+              (deposit ≥ total). Mark refunds manually.
+            </p>
+            <h4>Deleting</h4>
+            <p>
+              The trash-can icon on each row soft-deletes the invoice — it
+              moves to the Recycle Bin and can be restored.
+            </p>
+          </Section>
+
+          <Section title="8.6 Production Board">
+            <p>
+              The Production Board is a kanban-style view of every active
+              invoice, organized by where it is in your shop workflow. Open{" "}
+              <strong>Production Board</strong> from the sidebar.
+            </p>
+            <h4>The six stages</h4>
+            <ol>
+              <li>
+                <strong>Pending</strong> — new ticket, work hasn't started.
+              </li>
+              <li>
+                <strong>Designing</strong> — artwork / mockup in progress.
+              </li>
+              <li>
+                <strong>Printing</strong> — on the press / printer.
+              </li>
+              <li>
+                <strong>Pressing</strong> — heat-press / finishing.
+              </li>
+              <li>
+                <strong>Ready</strong> — packed and waiting for pickup or
+                shipping.
+              </li>
+              <li>
+                <strong>Delivered</strong> — handed off to the customer. Done.
+              </li>
+            </ol>
+            <h4>Moving jobs through</h4>
+            <p>
+              Each card has prev / next arrow buttons that bump the invoice to
+              the previous or next stage. Click the card itself to jump
+              straight to the invoice and edit details.
+            </p>
+            <h4>What it gives you</h4>
+            <p>
+              At a glance you can see how much is in design, how much is on
+              the press, and how many orders are ready to go out the door —
+              ideal for the morning huddle.
+            </p>
+          </Section>
+
           <Section title="9. Documents">
             <p>
               Documents is your single home for every file that touches the
@@ -482,8 +595,8 @@ export default function UserGuide() {
 
           <Section title="12. Recycle Bin">
             <p>
-              Anything you delete from Inbox, Contacts, Calls, Calendar, or Projects
-              isn't gone for good — it goes into the <strong>Recycle Bin</strong>, which
+              Anything you delete from Inbox, Contacts, Calls, Calendar, Projects,
+              Builds, Documents, or Invoices isn't gone for good — it goes into the <strong>Recycle Bin</strong>, which
               you'll find near the bottom of the left sidebar. From there you have two
               choices for each item:
             </p>

@@ -119,6 +119,15 @@ This dashboard is **owner-only** and now wired to live business data.
 - The frontend owner check is now **server-driven**: `/api/auth/user` returns `isOwner` based on the deployment's `OWNER_EMAIL` secret. To onboard a guest tester on a fork, just add their email to that secret — no code change needed.
 - Re-seed the demo's database any time with `cd artifacts/api-server && pnpm run seed` (uses the existing `scripts/seed.ts` which truncates and inserts realistic-looking fake data).
 
+### 7. Invoice Ticketing + Production Board — May 2026
+- **Tables**: `invoices`, `invoice_items`, `invoice_templates` (all with `deleted_at` for soft-delete).
+- **Invoice numbers**: `YYMMDDNN` — last two of year + month + day + 2-digit counter that resets daily (e.g. `26051001`). Generated server-side in `nextInvoiceNumber()`; UNIQUE constraint guards against races.
+- **Routes**: full CRUD + `PATCH /invoices/:id/status` (kanban moves), `POST /invoices/:id/duplicate`, `POST /invoices/:id/email` (sends PDF via Gmail multipart attachment — demo-mode safe).
+- **Frontend**: `/invoices` (list + KPIs), `/invoices/new` and `/invoices/:id` (builder with contact picker, grouped Adult/Child size dropdown, jspdf PDF, email dialog, save/load templates, Yellow Rose logo + invoice-# pill in header), `/production` (6-stage kanban: Pending → Designing → Printing → Pressing → Ready → Delivered).
+- **Defaults**: 8% tax; product catalog T-Shirt $18 / Hoodie $35 / Polo $28 / Tote $15 / Hat $22.
+- **Recycle Bin**: invoices integrated alongside other entities — soft-delete, restore, delete forever.
+- **Gmail attachments**: `lib/gmail.ts` extended with optional `attachments[]` (multipart/mixed, RFC-compliant base64 line wrapping + RFC-2047 header encoding).
+
 ### 6. Recycle Bin / soft-delete (`/api/trash`, `/trash` page) — Apr 2026
 - All 8 user-facing tables (`emails`, `contacts`, `call_logs`, `project_folders`, `calendar_events`, `notes`, `builds`, `documents`) gained a nullable `deleted_at` timestamptz column.
 - Every existing `DELETE /api/<entity>/:id` is now a **soft delete** (`SET deleted_at = NOW()`). All list / by-id / dashboard / secretary read paths filter out `deleted_at IS NOT NULL`.
