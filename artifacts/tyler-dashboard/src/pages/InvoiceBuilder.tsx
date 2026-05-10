@@ -112,6 +112,7 @@ function buildPdf(args: {
   customerAddress: string;
   items: DraftItem[];
   subtotal: number;
+  discount: number;
   taxRate: number;
   tax: number;
   total: number;
@@ -223,6 +224,11 @@ function buildPdf(args: {
   doc.text("Subtotal", labelX, y, { align: "right" });
   doc.text(fmtMoney(args.subtotal), valueX, y, { align: "right" });
   y += 16;
+  if (args.discount > 0) {
+    doc.text("Discount", labelX, y, { align: "right" });
+    doc.text(`-${fmtMoney(args.discount)}`, valueX, y, { align: "right" });
+    y += 16;
+  }
   doc.text(`Tax (${(args.taxRate * 100).toFixed(2)}%)`, labelX, y, {
     align: "right",
   });
@@ -292,6 +298,7 @@ export default function InvoiceBuilder() {
   const [issueDate, setIssueDate] = useState(todayIso().slice(0, 10));
   const [dueDate, setDueDate] = useState("");
   const [taxRatePct, setTaxRatePct] = useState(8);
+  const [discount, setDiscount] = useState(0);
   const [depositPaid, setDepositPaid] = useState(0);
   const [paymentStatus, setPaymentStatus] = useState("Unpaid");
   const [productionStatus, setProductionStatus] = useState("Pending");
@@ -317,6 +324,7 @@ export default function InvoiceBuilder() {
     setIssueDate(existing.issueDate.slice(0, 10));
     setDueDate(existing.dueDate ? existing.dueDate.slice(0, 10) : "");
     setTaxRatePct(Math.round(existing.taxRate * 10000) / 100);
+    setDiscount(existing.discount ?? 0);
     setDepositPaid(existing.depositPaid);
     setPaymentStatus(existing.paymentStatus);
     setProductionStatus(existing.productionStatus);
@@ -339,11 +347,12 @@ export default function InvoiceBuilder() {
   const totals = useMemo(() => {
     const subtotal = items.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
     const taxRate = taxRatePct / 100;
-    const tax = subtotal * taxRate;
-    const total = subtotal + tax;
+    const discounted = Math.max(0, subtotal - Math.max(0, discount));
+    const tax = discounted * taxRate;
+    const total = discounted + tax;
     const balanceDue = Math.max(0, total - depositPaid);
     return { subtotal, taxRate, tax, total, balanceDue };
-  }, [items, taxRatePct, depositPaid]);
+  }, [items, taxRatePct, depositPaid, discount]);
 
   const create = useCreateInvoice({
     mutation: {
@@ -433,6 +442,7 @@ export default function InvoiceBuilder() {
       issueDate: new Date(issueDate).toISOString(),
       dueDate: dueDate ? new Date(dueDate).toISOString() : null,
       taxRate: taxRatePct / 100,
+      discount,
       depositPaid,
       paymentStatus,
       productionStatus,
@@ -457,6 +467,7 @@ export default function InvoiceBuilder() {
       customerAddress,
       items,
       subtotal: totals.subtotal,
+      discount,
       taxRate: totals.taxRate,
       tax: totals.tax,
       total: totals.total,
@@ -1023,6 +1034,17 @@ export default function InvoiceBuilder() {
             <div className="flex justify-between">
               <span className="text-muted-foreground">Subtotal</span>
               <span className="tabular-nums font-medium">{fmtMoney(totals.subtotal)}</span>
+            </div>
+            <div className="flex justify-between items-center gap-2">
+              <span className="text-muted-foreground">Discount ($)</span>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                value={discount}
+                onChange={(e) => setDiscount(Math.max(0, Number(e.target.value) || 0))}
+                className="w-28 h-8 text-right tabular-nums"
+              />
             </div>
             <div className="flex justify-between items-center gap-2">
               <span className="text-muted-foreground">Tax rate (%)</span>

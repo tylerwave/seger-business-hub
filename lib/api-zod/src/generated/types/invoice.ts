@@ -22,6 +22,7 @@ export interface Invoice {
   /** @nullable */
   dueDate?: Date | null;
   subtotal: number;
+  discount: number;
   taxRate: number;
   tax: number;
   total: number;

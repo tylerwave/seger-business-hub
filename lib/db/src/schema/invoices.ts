@@ -13,6 +13,7 @@ export const invoicesTable = pgTable("invoices", {
   issueDate: timestamp("issue_date", { withTimezone: true }).defaultNow().notNull(),
   dueDate: timestamp("due_date", { withTimezone: true }),
   subtotal: real("subtotal").notNull().default(0),
+  discount: real("discount").notNull().default(0),
   taxRate: real("tax_rate").notNull().default(0.08),
   tax: real("tax").notNull().default(0),
   total: real("total").notNull().default(0),

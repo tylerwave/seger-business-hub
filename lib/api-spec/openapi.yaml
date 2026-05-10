@@ -2005,6 +2005,7 @@ components:
         issueDate: { type: string, format: date-time }
         dueDate: { type: ["string", "null"], format: date-time }
         subtotal: { type: number }
+        discount: { type: number }
         taxRate: { type: number }
         tax: { type: number }
         total: { type: number }
@@ -2016,7 +2017,7 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
       required:
-        [id, invoiceNumber, customerName, issueDate, subtotal, taxRate, tax, total, depositPaid, balanceDue, paymentStatus, productionStatus, createdAt, updatedAt]
+        [id, invoiceNumber, customerName, issueDate, subtotal, discount, taxRate, tax, total, depositPaid, balanceDue, paymentStatus, productionStatus, createdAt, updatedAt]
 
     InvoiceWithItems:
       allOf:
@@ -2039,6 +2040,7 @@ components:
         issueDate: { type: string, format: date-time }
         dueDate: { type: ["string", "null"], format: date-time }
         taxRate: { type: number }
+        discount: { type: number }
         depositPaid: { type: number }
         paymentStatus: { type: string }
         productionStatus: { type: string }

@@ -21,6 +21,7 @@ export interface InvoiceInput {
   /** @nullable */
   dueDate?: Date | null;
   taxRate?: number;
+  discount?: number;
   depositPaid?: number;
   paymentStatus?: string;
   productionStatus?: string;

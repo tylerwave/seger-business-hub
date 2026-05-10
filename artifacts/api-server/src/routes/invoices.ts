@@ -44,6 +44,7 @@ const invoiceInputSchema = z.object({
   issueDate: z.string().datetime().optional(),
   dueDate: z.string().datetime().nullable().optional(),
   taxRate: z.number().min(0).max(1).optional(),
+  discount: z.number().min(0).optional(),
   depositPaid: z.number().min(0).optional(),
   paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
   productionStatus: z.enum(PRODUCTION_STATUSES).optional(),
@@ -53,10 +54,16 @@ const invoiceInputSchema = z.object({
 
 type InvoiceInput = z.infer<typeof invoiceInputSchema>;
 
-function computeTotals(items: Array<{ quantity: number; unitPrice: number }>, taxRate: number, deposit: number) {
+function computeTotals(
+  items: Array<{ quantity: number; unitPrice: number }>,
+  taxRate: number,
+  deposit: number,
+  discount: number,
+) {
   const subtotal = items.reduce((sum, it) => sum + it.quantity * it.unitPrice, 0);
-  const tax = subtotal * taxRate;
-  const total = subtotal + tax;
+  const discounted = Math.max(0, subtotal - Math.max(0, discount));
+  const tax = discounted * taxRate;
+  const total = discounted + tax;
   const balanceDue = Math.max(0, total - deposit);
   return { subtotal, tax, total, balanceDue };
 }
@@ -153,7 +160,8 @@ router.post("/invoices", async (req, res, next) => {
     const parsed = await fillCustomerFromContact(invoiceInputSchema.parse(req.body));
     const taxRate = parsed.taxRate ?? 0.08;
     const deposit = parsed.depositPaid ?? 0;
-    const totals = computeTotals(parsed.items, taxRate, deposit);
+    const discount = parsed.discount ?? 0;
+    const totals = computeTotals(parsed.items, taxRate, deposit, discount);
     const paymentStatus = derivePaymentStatus(deposit, totals.total, parsed.paymentStatus);
     const invoiceNumber = await nextInvoiceNumber();
     const issueDate = parsed.issueDate ? new Date(parsed.issueDate) : new Date();
@@ -171,6 +179,7 @@ router.post("/invoices", async (req, res, next) => {
         issueDate,
         dueDate,
         taxRate,
+        discount,
         subtotal: totals.subtotal,
         tax: totals.tax,
         total: totals.total,
@@ -216,7 +225,8 @@ router.patch("/invoices/:id", async (req, res, next) => {
     const parsed = await fillCustomerFromContact(invoiceInputSchema.parse(req.body));
     const taxRate = parsed.taxRate ?? existing.taxRate;
     const deposit = parsed.depositPaid ?? existing.depositPaid;
-    const totals = computeTotals(parsed.items, taxRate, deposit);
+    const discount = parsed.discount ?? existing.discount;
+    const totals = computeTotals(parsed.items, taxRate, deposit, discount);
     const paymentStatus = derivePaymentStatus(deposit, totals.total, parsed.paymentStatus);
     const issueDate = parsed.issueDate ? new Date(parsed.issueDate) : existing.issueDate;
     const dueDate = parsed.dueDate === undefined ? existing.dueDate : parsed.dueDate ? new Date(parsed.dueDate) : null;
@@ -232,6 +242,7 @@ router.patch("/invoices/:id", async (req, res, next) => {
         issueDate,
         dueDate,
         taxRate,
+        discount,
         subtotal: totals.subtotal,
         tax: totals.tax,
         total: totals.total,
@@ -336,6 +347,7 @@ router.post("/invoices/:id/duplicate", async (req, res, next) => {
         issueDate: new Date(),
         dueDate: null,
         taxRate: src.taxRate,
+        discount: src.discount,
         subtotal: src.subtotal,
         tax: src.tax,
         total: src.total,

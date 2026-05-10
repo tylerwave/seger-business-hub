@@ -641,6 +641,7 @@ export interface Invoice {
   /** @nullable */
   dueDate?: string | null;
   subtotal: number;
+  discount: number;
   taxRate: number;
   tax: number;
   total: number;
@@ -672,6 +673,7 @@ export interface InvoiceInput {
   /** @nullable */
   dueDate?: string | null;
   taxRate?: number;
+  discount?: number;
   depositPaid?: number;
   paymentStatus?: string;
   productionStatus?: string;
