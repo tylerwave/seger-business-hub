@@ -119,25 +119,58 @@ function buildPdf(args: {
   depositPaid: number;
   balanceDue: number;
   notes: string;
+  logoDataUrl?: string | null;
+  mode?: "invoice" | "receipt";
 }): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "letter" });
   const W = 612;
-  let y = 56;
+  const H = 792;
+  const isReceipt = args.mode === "receipt";
 
+  if (args.logoDataUrl) {
+    try {
+      const anyDoc = doc as any;
+      if (typeof anyDoc.GState === "function" && typeof anyDoc.setGState === "function") {
+        anyDoc.setGState(new anyDoc.GState({ opacity: 0.07 }));
+      }
+      doc.addImage(args.logoDataUrl, "PNG", 156, 220, 300, 300, undefined, "FAST");
+      if (typeof anyDoc.GState === "function" && typeof anyDoc.setGState === "function") {
+        anyDoc.setGState(new anyDoc.GState({ opacity: 1 }));
+      }
+    } catch {
+      /* ignore watermark failure */
+    }
+  }
+
+  const textStartX = args.logoDataUrl ? 116 : 56;
+  if (args.logoDataUrl) {
+    try {
+      doc.addImage(args.logoDataUrl, "PNG", 48, 40, 56, 56, undefined, "FAST");
+    } catch {
+      /* ignore */
+    }
+  }
+
+  let y = 56;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
   doc.setTextColor(35, 35, 60);
-  doc.text("Yellow Rose Swag & Design", 56, y);
+  doc.text("Yellow Rose Swag & Design", textStartX, y);
   y += 18;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(90, 90, 110);
-  doc.text("Elgin, SC · 318-829-7479 · yellowroseswag@gmail.com", 56, y);
+  doc.text("Elgin, SC · 318-829-7479 · yellowroseswag@gmail.com", textStartX, y);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(28);
-  doc.setTextColor(180, 130, 30);
-  doc.text("INVOICE", W - 56, 64, { align: "right" });
+  if (isReceipt) {
+    doc.setTextColor(34, 139, 87);
+    doc.text("RECEIPT", W - 56, 64, { align: "right" });
+  } else {
+    doc.setTextColor(180, 130, 30);
+    doc.text("INVOICE", W - 56, 64, { align: "right" });
+  }
   doc.setFontSize(11);
   doc.setTextColor(60, 60, 80);
   doc.setFont("helvetica", "normal");
@@ -240,13 +273,43 @@ function buildPdf(args: {
   doc.text(fmtMoney(args.total), valueX, y, { align: "right" });
   y += 16;
   doc.setFont("helvetica", "normal");
-  doc.text("Deposit paid", labelX, y, { align: "right" });
-  doc.text(fmtMoney(args.depositPaid), valueX, y, { align: "right" });
+  doc.text(isReceipt ? "Amount paid" : "Deposit paid", labelX, y, { align: "right" });
+  doc.text(fmtMoney(isReceipt ? args.total : args.depositPaid), valueX, y, {
+    align: "right",
+  });
   y += 16;
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(180, 130, 30);
-  doc.text("Balance due", labelX, y, { align: "right" });
-  doc.text(fmtMoney(args.balanceDue), valueX, y, { align: "right" });
+  if (isReceipt) {
+    doc.setTextColor(34, 139, 87);
+    doc.text("Paid in full", labelX, y, { align: "right" });
+    doc.text(fmtMoney(0), valueX, y, { align: "right" });
+  } else {
+    doc.setTextColor(180, 130, 30);
+    doc.text("Balance due", labelX, y, { align: "right" });
+    doc.text(fmtMoney(args.balanceDue), valueX, y, { align: "right" });
+  }
+
+  if (isReceipt) {
+    const anyDoc = doc as any;
+    try {
+      if (typeof anyDoc.GState === "function" && typeof anyDoc.setGState === "function") {
+        anyDoc.setGState(new anyDoc.GState({ opacity: 0.18 }));
+      }
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(120);
+      doc.setTextColor(34, 139, 87);
+      const cx = W / 2;
+      const cy = H / 2;
+      (doc as any).text("PAID", cx, cy, { align: "center", angle: 18 });
+      if (typeof anyDoc.GState === "function" && typeof anyDoc.setGState === "function") {
+        anyDoc.setGState(new anyDoc.GState({ opacity: 1 }));
+      }
+    } catch {
+      /* ignore stamp failure */
+    }
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+  }
 
   if (args.notes) {
     y += 36;
@@ -302,6 +365,31 @@ export default function InvoiceBuilder() {
   const [discount, setDiscount] = useState(0);
   const [depositPaid, setDepositPaid] = useState(0);
   const [paymentStatus, setPaymentStatus] = useState("Unpaid");
+  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/tyler-ai-logo.png")
+      .then((r) => r.blob())
+      .then(
+        (blob) =>
+          new Promise<string>((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(fr.result as string);
+            fr.onerror = () => reject(fr.error);
+            fr.readAsDataURL(blob);
+          }),
+      )
+      .then((dataUrl) => {
+        if (!cancelled) setLogoDataUrl(dataUrl);
+      })
+      .catch(() => {
+        /* logo load failed — PDFs still render without it */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [productionStatus, setProductionStatus] = useState("Pending");
   const [notes, setNotes] = useState("");
   const [items, setItems] = useState<DraftItem[]>([newDraftItem()]);
@@ -459,7 +547,7 @@ export default function InvoiceBuilder() {
     }
   };
 
-  const generatePdf = (): jsPDF =>
+  const generatePdf = (mode: "invoice" | "receipt" = "invoice"): jsPDF =>
     buildPdf({
       invoiceNumber: savedNumber ?? "DRAFT",
       issueDate: new Date(issueDate).toISOString(),
@@ -477,11 +565,18 @@ export default function InvoiceBuilder() {
       depositPaid,
       balanceDue: totals.balanceDue,
       notes,
+      logoDataUrl,
+      mode,
     });
 
   const handleDownloadPdf = () => {
-    const doc = generatePdf();
+    const doc = generatePdf("invoice");
     doc.save(`${savedNumber ?? "invoice"}.pdf`);
+  };
+
+  const handleDownloadReceipt = () => {
+    const doc = generatePdf("receipt");
+    doc.save(`${savedNumber ?? "invoice"}-receipt.pdf`);
   };
 
   const openEmailDialog = () => {
@@ -565,7 +660,14 @@ export default function InvoiceBuilder() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      <img
+        src="/tyler-ai-logo.png"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none select-none fixed inset-0 m-auto h-[60vh] w-[60vh] max-w-none object-contain opacity-[0.04] z-0"
+      />
+      <div className="relative z-10 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link href="/invoices">
@@ -677,6 +779,25 @@ export default function InvoiceBuilder() {
           <Button variant="outline" size="sm" onClick={handleDownloadPdf}>
             <Download className="w-4 h-4 mr-1" />
             PDF
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadReceipt}
+            disabled={paymentStatus !== "Paid"}
+            title={
+              paymentStatus === "Paid"
+                ? "Download paid receipt"
+                : "Set Payment status to Paid to enable"
+            }
+            className={
+              paymentStatus === "Paid"
+                ? "border-emerald-500/40 text-emerald-300 hover:text-emerald-200"
+                : ""
+            }
+          >
+            <Download className="w-4 h-4 mr-1" />
+            Receipt
           </Button>
           <Button
             variant="outline"
@@ -1141,6 +1262,7 @@ export default function InvoiceBuilder() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }
