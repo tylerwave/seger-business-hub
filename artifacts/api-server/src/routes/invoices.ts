@@ -161,10 +161,14 @@ router.post("/invoices", async (req, res, next) => {
   try {
     const parsed = await fillCustomerFromContact(invoiceInputSchema.parse(req.body));
     const taxRate = parsed.taxRate ?? 0.08;
-    const deposit = parsed.depositPaid ?? 0;
+    let deposit = parsed.depositPaid ?? 0;
     const discount = parsed.discount ?? 0;
     const totals = computeTotals(parsed.items, taxRate, deposit, discount);
     const paymentStatus = derivePaymentStatus(deposit, totals.total, parsed.paymentStatus);
+    if (paymentStatus === "Paid" || paymentStatus === "Refunded") {
+      deposit = totals.total;
+      totals.balanceDue = 0;
+    }
     const invoiceNumber = await nextInvoiceNumber();
     const issueDate = parsed.issueDate ? new Date(parsed.issueDate) : new Date();
     const dueDate = parsed.dueDate ? new Date(parsed.dueDate) : null;
@@ -226,10 +230,14 @@ router.patch("/invoices/:id", async (req, res, next) => {
     }
     const parsed = await fillCustomerFromContact(invoiceInputSchema.parse(req.body));
     const taxRate = parsed.taxRate ?? existing.taxRate;
-    const deposit = parsed.depositPaid ?? existing.depositPaid;
+    let deposit = parsed.depositPaid ?? existing.depositPaid;
     const discount = parsed.discount ?? existing.discount;
     const totals = computeTotals(parsed.items, taxRate, deposit, discount);
     const paymentStatus = derivePaymentStatus(deposit, totals.total, parsed.paymentStatus);
+    if (paymentStatus === "Paid" || paymentStatus === "Refunded") {
+      deposit = totals.total;
+      totals.balanceDue = 0;
+    }
     const issueDate = parsed.issueDate ? new Date(parsed.issueDate) : existing.issueDate;
     const dueDate = parsed.dueDate === undefined ? existing.dueDate : parsed.dueDate ? new Date(parsed.dueDate) : null;
 
@@ -308,9 +316,13 @@ router.patch("/invoices/:id/status", async (req, res, next) => {
       return;
     }
     const patch = statusPatchSchema.parse(req.body);
-    const deposit = patch.depositPaid ?? existing.depositPaid;
-    const balanceDue = Math.max(0, existing.total - deposit);
+    let deposit = patch.depositPaid ?? existing.depositPaid;
+    let balanceDue = Math.max(0, existing.total - deposit);
     const paymentStatus = patch.paymentStatus ?? derivePaymentStatus(deposit, existing.total);
+    if (paymentStatus === "Paid" || paymentStatus === "Refunded") {
+      deposit = existing.total;
+      balanceDue = 0;
+    }
     await db
       .update(invoicesTable)
       .set({
