@@ -9,13 +9,14 @@ import {
   notesTable,
   buildsTable,
   documentsTable,
+  invoicesTable,
 } from "@workspace/db";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 
 const router: IRouter = Router();
 
-const TYPES = ["email", "contact", "call", "project", "event", "note", "build", "document"] as const;
+const TYPES = ["email", "contact", "call", "project", "event", "note", "build", "document", "invoice"] as const;
 type EntityType = (typeof TYPES)[number];
 
 const typeSchema = z.enum(TYPES);
@@ -38,12 +39,14 @@ function tableFor(type: EntityType) {
       return buildsTable;
     case "document":
       return documentsTable;
+    case "invoice":
+      return invoicesTable;
   }
 }
 
 router.get("/trash", async (_req, res, next) => {
   try {
-    const [emails, contacts, calls, projects, events, notes, builds, documents] = await Promise.all([
+    const [emails, contacts, calls, projects, events, notes, builds, documents, invoices] = await Promise.all([
       db
         .select({
           id: emailsTable.id,
@@ -124,6 +127,16 @@ router.get("/trash", async (_req, res, next) => {
         .from(documentsTable)
         .where(isNotNull(documentsTable.deletedAt))
         .orderBy(desc(documentsTable.deletedAt)),
+      db
+        .select({
+          id: invoicesTable.id,
+          title: invoicesTable.invoiceNumber,
+          subtitle: invoicesTable.customerName,
+          deletedAt: invoicesTable.deletedAt,
+        })
+        .from(invoicesTable)
+        .where(isNotNull(invoicesTable.deletedAt))
+        .orderBy(desc(invoicesTable.deletedAt)),
     ]);
 
     const total =
@@ -134,7 +147,8 @@ router.get("/trash", async (_req, res, next) => {
       events.length +
       notes.length +
       builds.length +
-      documents.length;
+      documents.length +
+      invoices.length;
 
     res.json({
       total,
@@ -146,6 +160,7 @@ router.get("/trash", async (_req, res, next) => {
       notes,
       builds,
       documents,
+      invoices,
     });
   } catch (e) {
     next(e);

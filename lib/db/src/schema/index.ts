@@ -11,3 +11,4 @@ export * from "./auth";
 export * from "./integrationSync";
 export * from "./builds";
 export * from "./documents";
+export * from "./invoices";

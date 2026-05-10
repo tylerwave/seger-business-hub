@@ -266,11 +266,19 @@ async function assertSenderIsAllowed(): Promise<void> {
   }
 }
 
+export interface GmailAttachment {
+  filename: string;
+  contentType: string;
+  /** Standard base64 (NOT base64url). May include line breaks; will be normalized. */
+  base64: string;
+}
+
 export async function sendGmailMessage(opts: {
   to: string;
   subject: string;
   body: string;
   fromName?: string;
+  attachments?: GmailAttachment[];
 }): Promise<GmailSendResult> {
   await assertSenderIsAllowed();
   const to = escapeHeader(opts.to);
@@ -284,14 +292,46 @@ export async function sendGmailMessage(opts: {
   // Body always goes out base64-encoded so any UTF-8 content is safe.
   const bodyBase64 = chunk76(Buffer.from(opts.body, "utf-8").toString("base64"));
 
-  const headers: string[] = [];
-  headers.push(`To: ${encodeHeaderValue(to)}`);
-  headers.push(`Subject: ${encodeHeaderValue(subject)}`);
-  headers.push("MIME-Version: 1.0");
-  headers.push('Content-Type: text/plain; charset="UTF-8"');
-  headers.push("Content-Transfer-Encoding: base64");
+  let message: string;
+  const hasAttachments = (opts.attachments?.length ?? 0) > 0;
 
-  const message = `${headers.join("\r\n")}\r\n\r\n${bodyBase64}`;
+  if (!hasAttachments) {
+    const headers: string[] = [];
+    headers.push(`To: ${encodeHeaderValue(to)}`);
+    headers.push(`Subject: ${encodeHeaderValue(subject)}`);
+    headers.push("MIME-Version: 1.0");
+    headers.push('Content-Type: text/plain; charset="UTF-8"');
+    headers.push("Content-Transfer-Encoding: base64");
+    message = `${headers.join("\r\n")}\r\n\r\n${bodyBase64}`;
+  } else {
+    const boundary = `=_yr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    const lines: string[] = [];
+    lines.push(`To: ${encodeHeaderValue(to)}`);
+    lines.push(`Subject: ${encodeHeaderValue(subject)}`);
+    lines.push("MIME-Version: 1.0");
+    lines.push(`Content-Type: multipart/mixed; boundary="${boundary}"`);
+    lines.push("");
+    // Body part
+    lines.push(`--${boundary}`);
+    lines.push('Content-Type: text/plain; charset="UTF-8"');
+    lines.push("Content-Transfer-Encoding: base64");
+    lines.push("");
+    lines.push(bodyBase64);
+    // Attachments
+    for (const att of opts.attachments!) {
+      const cleanB64 = chunk76(att.base64.replace(/\s+/g, ""));
+      const safeName = escapeHeader(att.filename) || "attachment";
+      lines.push(`--${boundary}`);
+      lines.push(`Content-Type: ${escapeHeader(att.contentType)}; name="${encodeHeaderValue(safeName)}"`);
+      lines.push(`Content-Disposition: attachment; filename="${encodeHeaderValue(safeName)}"`);
+      lines.push("Content-Transfer-Encoding: base64");
+      lines.push("");
+      lines.push(cleanB64);
+    }
+    lines.push(`--${boundary}--`);
+    message = lines.join("\r\n");
+  }
+
   const raw = base64UrlEncode(message);
 
   const resp = await connectors.proxy(

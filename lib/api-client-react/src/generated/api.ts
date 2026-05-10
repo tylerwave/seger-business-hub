@@ -46,6 +46,13 @@ import type {
   HandleBrowserLoginCallbackParams,
   HealthStatus,
   IntegrationsStatus,
+  Invoice,
+  InvoiceEmailInput,
+  InvoiceInput,
+  InvoiceStatusPatch,
+  InvoiceTemplate,
+  InvoiceTemplateInput,
+  InvoiceWithItems,
   ListCalendarEventsParams,
   ListCallLogsParams,
   ListContactsParams,
@@ -4340,7 +4347,8 @@ export const getRestoreFromTrashUrl = (
     | "event"
     | "note"
     | "build"
-    | "document",
+    | "document"
+    | "invoice",
   id: number,
 ) => {
   return `/api/trash/restore/${type}/${id}`;
@@ -4355,7 +4363,8 @@ export const restoreFromTrash = async (
     | "event"
     | "note"
     | "build"
-    | "document",
+    | "document"
+    | "invoice",
   id: number,
   options?: RequestInit,
 ): Promise<DeletedResponse> => {
@@ -4381,7 +4390,8 @@ export const getRestoreFromTrashMutationOptions = <
         | "event"
         | "note"
         | "build"
-        | "document";
+        | "document"
+        | "invoice";
       id: number;
     },
     TContext
@@ -4399,7 +4409,8 @@ export const getRestoreFromTrashMutationOptions = <
       | "event"
       | "note"
       | "build"
-      | "document";
+      | "document"
+      | "invoice";
     id: number;
   },
   TContext
@@ -4424,7 +4435,8 @@ export const getRestoreFromTrashMutationOptions = <
         | "event"
         | "note"
         | "build"
-        | "document";
+        | "document"
+        | "invoice";
       id: number;
     }
   > = (props) => {
@@ -4458,7 +4470,8 @@ export const useRestoreFromTrash = <
         | "event"
         | "note"
         | "build"
-        | "document";
+        | "document"
+        | "invoice";
       id: number;
     },
     TContext
@@ -4476,7 +4489,8 @@ export const useRestoreFromTrash = <
       | "event"
       | "note"
       | "build"
-      | "document";
+      | "document"
+      | "invoice";
     id: number;
   },
   TContext
@@ -4493,7 +4507,8 @@ export const getDeleteForeverUrl = (
     | "event"
     | "note"
     | "build"
-    | "document",
+    | "document"
+    | "invoice",
   id: number,
 ) => {
   return `/api/trash/forever/${type}/${id}`;
@@ -4508,7 +4523,8 @@ export const deleteForever = async (
     | "event"
     | "note"
     | "build"
-    | "document",
+    | "document"
+    | "invoice",
   id: number,
   options?: RequestInit,
 ): Promise<DeletedResponse> => {
@@ -4534,7 +4550,8 @@ export const getDeleteForeverMutationOptions = <
         | "event"
         | "note"
         | "build"
-        | "document";
+        | "document"
+        | "invoice";
       id: number;
     },
     TContext
@@ -4552,7 +4569,8 @@ export const getDeleteForeverMutationOptions = <
       | "event"
       | "note"
       | "build"
-      | "document";
+      | "document"
+      | "invoice";
     id: number;
   },
   TContext
@@ -4577,7 +4595,8 @@ export const getDeleteForeverMutationOptions = <
         | "event"
         | "note"
         | "build"
-        | "document";
+        | "document"
+        | "invoice";
       id: number;
     }
   > = (props) => {
@@ -4611,7 +4630,8 @@ export const useDeleteForever = <
         | "event"
         | "note"
         | "build"
-        | "document";
+        | "document"
+        | "invoice";
       id: number;
     },
     TContext
@@ -4629,7 +4649,8 @@ export const useDeleteForever = <
       | "event"
       | "note"
       | "build"
-      | "document";
+      | "document"
+      | "invoice";
     id: number;
   },
   TContext
@@ -5747,6 +5768,940 @@ export function useGetPublicObject<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+export const getListInvoicesUrl = () => {
+  return `/api/invoices`;
+};
+
+export const listInvoices = async (
+  options?: RequestInit,
+): Promise<Invoice[]> => {
+  return customFetch<Invoice[]>(getListInvoicesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListInvoicesQueryKey = () => {
+  return [`/api/invoices`] as const;
+};
+
+export const getListInvoicesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listInvoices>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listInvoices>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListInvoicesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvoices>>> = ({
+    signal,
+  }) => listInvoices({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listInvoices>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListInvoicesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listInvoices>>
+>;
+export type ListInvoicesQueryError = ErrorType<unknown>;
+
+export function useListInvoices<
+  TData = Awaited<ReturnType<typeof listInvoices>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listInvoices>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListInvoicesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCreateInvoiceUrl = () => {
+  return `/api/invoices`;
+};
+
+export const createInvoice = async (
+  invoiceInput: InvoiceInput,
+  options?: RequestInit,
+): Promise<InvoiceWithItems> => {
+  return customFetch<InvoiceWithItems>(getCreateInvoiceUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(invoiceInput),
+  });
+};
+
+export const getCreateInvoiceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createInvoice>>,
+    TError,
+    { data: BodyType<InvoiceInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createInvoice>>,
+  TError,
+  { data: BodyType<InvoiceInput> },
+  TContext
+> => {
+  const mutationKey = ["createInvoice"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createInvoice>>,
+    { data: BodyType<InvoiceInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createInvoice(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateInvoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createInvoice>>
+>;
+export type CreateInvoiceMutationBody = BodyType<InvoiceInput>;
+export type CreateInvoiceMutationError = ErrorType<unknown>;
+
+export const useCreateInvoice = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createInvoice>>,
+    TError,
+    { data: BodyType<InvoiceInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createInvoice>>,
+  TError,
+  { data: BodyType<InvoiceInput> },
+  TContext
+> => {
+  return useMutation(getCreateInvoiceMutationOptions(options));
+};
+
+export const getGetInvoiceUrl = (id: number) => {
+  return `/api/invoices/${id}`;
+};
+
+export const getInvoice = async (
+  id: number,
+  options?: RequestInit,
+): Promise<InvoiceWithItems> => {
+  return customFetch<InvoiceWithItems>(getGetInvoiceUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetInvoiceQueryKey = (id: number) => {
+  return [`/api/invoices/${id}`] as const;
+};
+
+export const getGetInvoiceQueryOptions = <
+  TData = Awaited<ReturnType<typeof getInvoice>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getInvoice>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetInvoiceQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getInvoice>>> = ({
+    signal,
+  }) => getInvoice(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getInvoice>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetInvoiceQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getInvoice>>
+>;
+export type GetInvoiceQueryError = ErrorType<unknown>;
+
+export function useGetInvoice<
+  TData = Awaited<ReturnType<typeof getInvoice>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getInvoice>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetInvoiceQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getUpdateInvoiceUrl = (id: number) => {
+  return `/api/invoices/${id}`;
+};
+
+export const updateInvoice = async (
+  id: number,
+  invoiceInput: InvoiceInput,
+  options?: RequestInit,
+): Promise<InvoiceWithItems> => {
+  return customFetch<InvoiceWithItems>(getUpdateInvoiceUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(invoiceInput),
+  });
+};
+
+export const getUpdateInvoiceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateInvoice>>,
+    TError,
+    { id: number; data: BodyType<InvoiceInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateInvoice>>,
+  TError,
+  { id: number; data: BodyType<InvoiceInput> },
+  TContext
+> => {
+  const mutationKey = ["updateInvoice"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateInvoice>>,
+    { id: number; data: BodyType<InvoiceInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateInvoice(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateInvoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateInvoice>>
+>;
+export type UpdateInvoiceMutationBody = BodyType<InvoiceInput>;
+export type UpdateInvoiceMutationError = ErrorType<unknown>;
+
+export const useUpdateInvoice = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateInvoice>>,
+    TError,
+    { id: number; data: BodyType<InvoiceInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateInvoice>>,
+  TError,
+  { id: number; data: BodyType<InvoiceInput> },
+  TContext
+> => {
+  return useMutation(getUpdateInvoiceMutationOptions(options));
+};
+
+export const getDeleteInvoiceUrl = (id: number) => {
+  return `/api/invoices/${id}`;
+};
+
+export const deleteInvoice = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DeletedResponse> => {
+  return customFetch<DeletedResponse>(getDeleteInvoiceUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteInvoiceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteInvoice>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteInvoice>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteInvoice"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteInvoice>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteInvoice(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteInvoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteInvoice>>
+>;
+
+export type DeleteInvoiceMutationError = ErrorType<unknown>;
+
+export const useDeleteInvoice = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteInvoice>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteInvoice>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteInvoiceMutationOptions(options));
+};
+
+export const getUpdateInvoiceStatusUrl = (id: number) => {
+  return `/api/invoices/${id}/status`;
+};
+
+export const updateInvoiceStatus = async (
+  id: number,
+  invoiceStatusPatch: InvoiceStatusPatch,
+  options?: RequestInit,
+): Promise<InvoiceWithItems> => {
+  return customFetch<InvoiceWithItems>(getUpdateInvoiceStatusUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(invoiceStatusPatch),
+  });
+};
+
+export const getUpdateInvoiceStatusMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateInvoiceStatus>>,
+    TError,
+    { id: number; data: BodyType<InvoiceStatusPatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateInvoiceStatus>>,
+  TError,
+  { id: number; data: BodyType<InvoiceStatusPatch> },
+  TContext
+> => {
+  const mutationKey = ["updateInvoiceStatus"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateInvoiceStatus>>,
+    { id: number; data: BodyType<InvoiceStatusPatch> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateInvoiceStatus(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateInvoiceStatusMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateInvoiceStatus>>
+>;
+export type UpdateInvoiceStatusMutationBody = BodyType<InvoiceStatusPatch>;
+export type UpdateInvoiceStatusMutationError = ErrorType<unknown>;
+
+export const useUpdateInvoiceStatus = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateInvoiceStatus>>,
+    TError,
+    { id: number; data: BodyType<InvoiceStatusPatch> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateInvoiceStatus>>,
+  TError,
+  { id: number; data: BodyType<InvoiceStatusPatch> },
+  TContext
+> => {
+  return useMutation(getUpdateInvoiceStatusMutationOptions(options));
+};
+
+export const getDuplicateInvoiceUrl = (id: number) => {
+  return `/api/invoices/${id}/duplicate`;
+};
+
+export const duplicateInvoice = async (
+  id: number,
+  options?: RequestInit,
+): Promise<InvoiceWithItems> => {
+  return customFetch<InvoiceWithItems>(getDuplicateInvoiceUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getDuplicateInvoiceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof duplicateInvoice>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof duplicateInvoice>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["duplicateInvoice"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof duplicateInvoice>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return duplicateInvoice(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DuplicateInvoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof duplicateInvoice>>
+>;
+
+export type DuplicateInvoiceMutationError = ErrorType<unknown>;
+
+export const useDuplicateInvoice = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof duplicateInvoice>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof duplicateInvoice>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDuplicateInvoiceMutationOptions(options));
+};
+
+export const getEmailInvoiceUrl = (id: number) => {
+  return `/api/invoices/${id}/email`;
+};
+
+export const emailInvoice = async (
+  id: number,
+  invoiceEmailInput: InvoiceEmailInput,
+  options?: RequestInit,
+): Promise<GmailSendResult> => {
+  return customFetch<GmailSendResult>(getEmailInvoiceUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(invoiceEmailInput),
+  });
+};
+
+export const getEmailInvoiceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof emailInvoice>>,
+    TError,
+    { id: number; data: BodyType<InvoiceEmailInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof emailInvoice>>,
+  TError,
+  { id: number; data: BodyType<InvoiceEmailInput> },
+  TContext
+> => {
+  const mutationKey = ["emailInvoice"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof emailInvoice>>,
+    { id: number; data: BodyType<InvoiceEmailInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return emailInvoice(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EmailInvoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof emailInvoice>>
+>;
+export type EmailInvoiceMutationBody = BodyType<InvoiceEmailInput>;
+export type EmailInvoiceMutationError = ErrorType<unknown>;
+
+export const useEmailInvoice = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof emailInvoice>>,
+    TError,
+    { id: number; data: BodyType<InvoiceEmailInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof emailInvoice>>,
+  TError,
+  { id: number; data: BodyType<InvoiceEmailInput> },
+  TContext
+> => {
+  return useMutation(getEmailInvoiceMutationOptions(options));
+};
+
+export const getListInvoiceTemplatesUrl = () => {
+  return `/api/invoice-templates`;
+};
+
+export const listInvoiceTemplates = async (
+  options?: RequestInit,
+): Promise<InvoiceTemplate[]> => {
+  return customFetch<InvoiceTemplate[]>(getListInvoiceTemplatesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListInvoiceTemplatesQueryKey = () => {
+  return [`/api/invoice-templates`] as const;
+};
+
+export const getListInvoiceTemplatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listInvoiceTemplates>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listInvoiceTemplates>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListInvoiceTemplatesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listInvoiceTemplates>>
+  > = ({ signal }) => listInvoiceTemplates({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listInvoiceTemplates>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListInvoiceTemplatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listInvoiceTemplates>>
+>;
+export type ListInvoiceTemplatesQueryError = ErrorType<unknown>;
+
+export function useListInvoiceTemplates<
+  TData = Awaited<ReturnType<typeof listInvoiceTemplates>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listInvoiceTemplates>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListInvoiceTemplatesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getCreateInvoiceTemplateUrl = () => {
+  return `/api/invoice-templates`;
+};
+
+export const createInvoiceTemplate = async (
+  invoiceTemplateInput: InvoiceTemplateInput,
+  options?: RequestInit,
+): Promise<InvoiceTemplate> => {
+  return customFetch<InvoiceTemplate>(getCreateInvoiceTemplateUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(invoiceTemplateInput),
+  });
+};
+
+export const getCreateInvoiceTemplateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createInvoiceTemplate>>,
+    TError,
+    { data: BodyType<InvoiceTemplateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createInvoiceTemplate>>,
+  TError,
+  { data: BodyType<InvoiceTemplateInput> },
+  TContext
+> => {
+  const mutationKey = ["createInvoiceTemplate"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createInvoiceTemplate>>,
+    { data: BodyType<InvoiceTemplateInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createInvoiceTemplate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateInvoiceTemplateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createInvoiceTemplate>>
+>;
+export type CreateInvoiceTemplateMutationBody = BodyType<InvoiceTemplateInput>;
+export type CreateInvoiceTemplateMutationError = ErrorType<unknown>;
+
+export const useCreateInvoiceTemplate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createInvoiceTemplate>>,
+    TError,
+    { data: BodyType<InvoiceTemplateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createInvoiceTemplate>>,
+  TError,
+  { data: BodyType<InvoiceTemplateInput> },
+  TContext
+> => {
+  return useMutation(getCreateInvoiceTemplateMutationOptions(options));
+};
+
+export const getUpdateInvoiceTemplateUrl = (id: number) => {
+  return `/api/invoice-templates/${id}`;
+};
+
+export const updateInvoiceTemplate = async (
+  id: number,
+  invoiceTemplateInput: InvoiceTemplateInput,
+  options?: RequestInit,
+): Promise<InvoiceTemplate> => {
+  return customFetch<InvoiceTemplate>(getUpdateInvoiceTemplateUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(invoiceTemplateInput),
+  });
+};
+
+export const getUpdateInvoiceTemplateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateInvoiceTemplate>>,
+    TError,
+    { id: number; data: BodyType<InvoiceTemplateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateInvoiceTemplate>>,
+  TError,
+  { id: number; data: BodyType<InvoiceTemplateInput> },
+  TContext
+> => {
+  const mutationKey = ["updateInvoiceTemplate"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateInvoiceTemplate>>,
+    { id: number; data: BodyType<InvoiceTemplateInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateInvoiceTemplate(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateInvoiceTemplateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateInvoiceTemplate>>
+>;
+export type UpdateInvoiceTemplateMutationBody = BodyType<InvoiceTemplateInput>;
+export type UpdateInvoiceTemplateMutationError = ErrorType<unknown>;
+
+export const useUpdateInvoiceTemplate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateInvoiceTemplate>>,
+    TError,
+    { id: number; data: BodyType<InvoiceTemplateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateInvoiceTemplate>>,
+  TError,
+  { id: number; data: BodyType<InvoiceTemplateInput> },
+  TContext
+> => {
+  return useMutation(getUpdateInvoiceTemplateMutationOptions(options));
+};
+
+export const getDeleteInvoiceTemplateUrl = (id: number) => {
+  return `/api/invoice-templates/${id}`;
+};
+
+export const deleteInvoiceTemplate = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DeletedResponse> => {
+  return customFetch<DeletedResponse>(getDeleteInvoiceTemplateUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteInvoiceTemplateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteInvoiceTemplate>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteInvoiceTemplate>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteInvoiceTemplate"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteInvoiceTemplate>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteInvoiceTemplate(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteInvoiceTemplateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteInvoiceTemplate>>
+>;
+
+export type DeleteInvoiceTemplateMutationError = ErrorType<unknown>;
+
+export const useDeleteInvoiceTemplate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteInvoiceTemplate>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteInvoiceTemplate>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteInvoiceTemplateMutationOptions(options));
+};
 
 /**
  * @summary Serve an object entity from PRIVATE_OBJECT_DIR

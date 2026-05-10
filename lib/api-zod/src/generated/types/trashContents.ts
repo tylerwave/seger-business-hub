@@ -17,4 +17,5 @@ export interface TrashContents {
   notes: TrashItem[];
   builds: TrashItem[];
   documents: TrashItem[];
+  invoices: TrashItem[];
 }

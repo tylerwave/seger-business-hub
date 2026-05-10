@@ -1,0 +1,1050 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useRoute } from "wouter";
+import {
+  useGetInvoice,
+  useCreateInvoice,
+  useUpdateInvoice,
+  useEmailInvoice,
+  useListContacts,
+  useListInvoiceTemplates,
+  useCreateInvoiceTemplate,
+  useDeleteInvoiceTemplate,
+  getListInvoicesQueryKey,
+  getGetInvoiceQueryKey,
+  getListInvoiceTemplatesQueryKey,
+  type Contact,
+  type InvoiceItemInput,
+  type InvoiceTemplate,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import {
+  ArrowLeft,
+  Save,
+  Plus,
+  Trash2,
+  Download,
+  Mail,
+  FileText,
+  BookmarkPlus,
+} from "lucide-react";
+import jsPDF from "jspdf";
+
+const PRODUCT_CATALOG = [
+  { name: "T-Shirt", price: 18 },
+  { name: "Hoodie", price: 35 },
+  { name: "Polo", price: 28 },
+  { name: "Tote Bag", price: 15 },
+  { name: "Hat", price: 22 },
+  { name: "Custom", price: 0 },
+];
+
+const PRODUCTION_STATUSES = [
+  "Pending",
+  "Designing",
+  "Printing",
+  "Pressing",
+  "Ready",
+  "Delivered",
+];
+
+const PAYMENT_STATUSES = ["Unpaid", "Deposit", "Paid", "Refunded"];
+
+interface DraftItem {
+  productType: string;
+  description: string;
+  size: string;
+  color: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+function newDraftItem(productType = "T-Shirt"): DraftItem {
+  const cat = PRODUCT_CATALOG.find((p) => p.name === productType);
+  return {
+    productType,
+    description: "",
+    size: "",
+    color: "",
+    quantity: 1,
+    unitPrice: cat?.price ?? 0,
+  };
+}
+
+function fmtMoney(n: number): string {
+  return n.toLocaleString(undefined, { style: "currency", currency: "USD" });
+}
+
+function todayIso(): string {
+  return new Date().toISOString();
+}
+
+function buildPdf(args: {
+  invoiceNumber: string;
+  issueDate: string;
+  dueDate: string | null;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  customerAddress: string;
+  items: DraftItem[];
+  subtotal: number;
+  taxRate: number;
+  tax: number;
+  total: number;
+  depositPaid: number;
+  balanceDue: number;
+  notes: string;
+}): jsPDF {
+  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  const W = 612;
+  let y = 56;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(22);
+  doc.setTextColor(35, 35, 60);
+  doc.text("Yellow Rose Swag & Design", 56, y);
+  y += 18;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(90, 90, 110);
+  doc.text("Elgin, SC · 318-829-7479 · yellowroseswag@gmail.com", 56, y);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(28);
+  doc.setTextColor(180, 130, 30);
+  doc.text("INVOICE", W - 56, 64, { align: "right" });
+  doc.setFontSize(11);
+  doc.setTextColor(60, 60, 80);
+  doc.setFont("helvetica", "normal");
+  doc.text(`# ${args.invoiceNumber}`, W - 56, 84, { align: "right" });
+  doc.text(
+    `Issued: ${new Date(args.issueDate).toLocaleDateString()}`,
+    W - 56,
+    100,
+    { align: "right" }
+  );
+  if (args.dueDate)
+    doc.text(
+      `Due: ${new Date(args.dueDate).toLocaleDateString()}`,
+      W - 56,
+      114,
+      { align: "right" }
+    );
+
+  y = 150;
+  doc.setDrawColor(220, 220, 230);
+  doc.line(56, y, W - 56, y);
+  y += 22;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(40, 40, 60);
+  doc.text("BILL TO", 56, y);
+  y += 14;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+  doc.text(args.customerName || "—", 56, y);
+  if (args.customerEmail) {
+    y += 13;
+    doc.text(args.customerEmail, 56, y);
+  }
+  if (args.customerPhone) {
+    y += 13;
+    doc.text(args.customerPhone, 56, y);
+  }
+  if (args.customerAddress) {
+    const lines = doc.splitTextToSize(args.customerAddress, 260);
+    for (const ln of lines) {
+      y += 13;
+      doc.text(ln, 56, y);
+    }
+  }
+
+  y += 28;
+  doc.setFillColor(35, 35, 60);
+  doc.rect(56, y - 14, W - 112, 22, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.text("ITEM", 64, y);
+  doc.text("QTY", 360, y, { align: "right" });
+  doc.text("PRICE", 440, y, { align: "right" });
+  doc.text("TOTAL", W - 64, y, { align: "right" });
+  y += 18;
+
+  doc.setTextColor(40, 40, 60);
+  doc.setFont("helvetica", "normal");
+  for (const item of args.items) {
+    if (y > 700) {
+      doc.addPage();
+      y = 60;
+    }
+    const desc = [item.productType, item.size, item.color, item.description]
+      .filter(Boolean)
+      .join(" · ");
+    const lineTotal = item.quantity * item.unitPrice;
+    doc.text(desc || item.productType, 64, y);
+    doc.text(String(item.quantity), 360, y, { align: "right" });
+    doc.text(fmtMoney(item.unitPrice), 440, y, { align: "right" });
+    doc.text(fmtMoney(lineTotal), W - 64, y, { align: "right" });
+    y += 18;
+  }
+
+  y += 12;
+  doc.setDrawColor(220, 220, 230);
+  doc.line(330, y, W - 56, y);
+  y += 16;
+  const labelX = 380;
+  const valueX = W - 64;
+  doc.text("Subtotal", labelX, y, { align: "right" });
+  doc.text(fmtMoney(args.subtotal), valueX, y, { align: "right" });
+  y += 16;
+  doc.text(`Tax (${(args.taxRate * 100).toFixed(2)}%)`, labelX, y, {
+    align: "right",
+  });
+  doc.text(fmtMoney(args.tax), valueX, y, { align: "right" });
+  y += 16;
+  doc.setFont("helvetica", "bold");
+  doc.text("Total", labelX, y, { align: "right" });
+  doc.text(fmtMoney(args.total), valueX, y, { align: "right" });
+  y += 16;
+  doc.setFont("helvetica", "normal");
+  doc.text("Deposit paid", labelX, y, { align: "right" });
+  doc.text(fmtMoney(args.depositPaid), valueX, y, { align: "right" });
+  y += 16;
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(180, 130, 30);
+  doc.text("Balance due", labelX, y, { align: "right" });
+  doc.text(fmtMoney(args.balanceDue), valueX, y, { align: "right" });
+
+  if (args.notes) {
+    y += 36;
+    doc.setTextColor(40, 40, 60);
+    doc.setFont("helvetica", "bold");
+    doc.text("Notes", 56, y);
+    y += 14;
+    doc.setFont("helvetica", "normal");
+    const lines = doc.splitTextToSize(args.notes, W - 112);
+    for (const ln of lines) {
+      doc.text(ln, 56, y);
+      y += 13;
+    }
+  }
+
+  doc.setFontSize(9);
+  doc.setTextColor(140, 140, 150);
+  doc.text("Thank you for your business — Yellow Rose Swag & Design", W / 2, 760, {
+    align: "center",
+  });
+
+  return doc;
+}
+
+export default function InvoiceBuilder() {
+  const [matchEdit, params] = useRoute<{ id: string }>("/invoices/:id");
+  const [, navigate] = useLocation();
+  const editId = matchEdit && params?.id !== "new" ? Number(params.id) : null;
+  const isEdit = editId != null && !Number.isNaN(editId);
+
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: existing } = useGetInvoice(editId ?? 0, {
+    query: { enabled: isEdit, queryKey: ["invoice", editId] as const },
+  });
+  const { data: contacts = [] } = useListContacts();
+  const { data: templates = [] } = useListInvoiceTemplates();
+
+  const [contactId, setContactId] = useState<number | null>(null);
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerAddress, setCustomerAddress] = useState("");
+  const [issueDate, setIssueDate] = useState(todayIso().slice(0, 10));
+  const [dueDate, setDueDate] = useState("");
+  const [taxRatePct, setTaxRatePct] = useState(8);
+  const [depositPaid, setDepositPaid] = useState(0);
+  const [paymentStatus, setPaymentStatus] = useState("Unpaid");
+  const [productionStatus, setProductionStatus] = useState("Pending");
+  const [notes, setNotes] = useState("");
+  const [items, setItems] = useState<DraftItem[]>([newDraftItem()]);
+
+  const [savedNumber, setSavedNumber] = useState<string | null>(null);
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailBody, setEmailBody] = useState("");
+  const [emailTo, setEmailTo] = useState("");
+
+  const [saveTplOpen, setSaveTplOpen] = useState(false);
+  const [tplName, setTplName] = useState("");
+
+  useEffect(() => {
+    if (!isEdit || !existing) return;
+    setContactId(existing.contactId ?? null);
+    setCustomerName(existing.customerName);
+    setCustomerEmail(existing.customerEmail ?? "");
+    setCustomerPhone(existing.customerPhone ?? "");
+    setCustomerAddress(existing.customerAddress ?? "");
+    setIssueDate(existing.issueDate.slice(0, 10));
+    setDueDate(existing.dueDate ? existing.dueDate.slice(0, 10) : "");
+    setTaxRatePct(Math.round(existing.taxRate * 10000) / 100);
+    setDepositPaid(existing.depositPaid);
+    setPaymentStatus(existing.paymentStatus);
+    setProductionStatus(existing.productionStatus);
+    setNotes(existing.notes ?? "");
+    setItems(
+      existing.items.length > 0
+        ? existing.items.map((it) => ({
+            productType: it.productType,
+            description: it.description ?? "",
+            size: it.size ?? "",
+            color: it.color ?? "",
+            quantity: it.quantity,
+            unitPrice: it.unitPrice,
+          }))
+        : [newDraftItem()],
+    );
+    setSavedNumber(existing.invoiceNumber);
+  }, [isEdit, existing]);
+
+  const totals = useMemo(() => {
+    const subtotal = items.reduce((s, it) => s + it.quantity * it.unitPrice, 0);
+    const taxRate = taxRatePct / 100;
+    const tax = subtotal * taxRate;
+    const total = subtotal + tax;
+    const balanceDue = Math.max(0, total - depositPaid);
+    return { subtotal, taxRate, tax, total, balanceDue };
+  }, [items, taxRatePct, depositPaid]);
+
+  const create = useCreateInvoice({
+    mutation: {
+      onSuccess: (inv) => {
+        queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+        toast({ title: `Invoice ${inv.invoiceNumber} created` });
+        navigate(`/invoices/${inv.id}`);
+      },
+      onError: (e) =>
+        toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    },
+  });
+
+  const update = useUpdateInvoice({
+    mutation: {
+      onSuccess: (inv) => {
+        queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+        if (isEdit && editId)
+          queryClient.invalidateQueries({ queryKey: getGetInvoiceQueryKey(editId) });
+        toast({ title: `Invoice ${inv.invoiceNumber} saved` });
+      },
+      onError: (e) =>
+        toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    },
+  });
+
+  const emailInv = useEmailInvoice({
+    mutation: {
+      onSuccess: () => {
+        setEmailDialogOpen(false);
+        toast({ title: "Invoice emailed", description: "PDF attached and sent via Gmail." });
+      },
+      onError: (e) =>
+        toast({ title: "Email failed", description: e.message, variant: "destructive" }),
+    },
+  });
+
+  const createTpl = useCreateInvoiceTemplate({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListInvoiceTemplatesQueryKey() });
+        setSaveTplOpen(false);
+        setTplName("");
+        toast({ title: "Template saved" });
+      },
+      onError: (e) =>
+        toast({ title: "Template save failed", description: e.message, variant: "destructive" }),
+    },
+  });
+
+  const deleteTpl = useDeleteInvoiceTemplate({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListInvoiceTemplatesQueryKey() });
+        toast({ title: "Template deleted" });
+      },
+    },
+  });
+
+  const buildInputItems = (): InvoiceItemInput[] =>
+    items
+      .filter((it) => it.productType.trim() && it.quantity > 0)
+      .map((it, idx) => ({
+        productType: it.productType,
+        description: it.description || null,
+        size: it.size || null,
+        color: it.color || null,
+        quantity: it.quantity,
+        unitPrice: it.unitPrice,
+        sortOrder: idx,
+      }));
+
+  const handleSave = () => {
+    if (!customerName.trim()) {
+      toast({
+        title: "Customer name required",
+        variant: "destructive",
+      });
+      return;
+    }
+    const data = {
+      contactId: contactId ?? null,
+      customerName,
+      customerEmail: customerEmail || null,
+      customerPhone: customerPhone || null,
+      customerAddress: customerAddress || null,
+      issueDate: new Date(issueDate).toISOString(),
+      dueDate: dueDate ? new Date(dueDate).toISOString() : null,
+      taxRate: taxRatePct / 100,
+      depositPaid,
+      paymentStatus,
+      productionStatus,
+      notes: notes || null,
+      items: buildInputItems(),
+    };
+    if (isEdit && editId) {
+      update.mutate({ id: editId, data });
+    } else {
+      create.mutate({ data });
+    }
+  };
+
+  const generatePdf = (): jsPDF =>
+    buildPdf({
+      invoiceNumber: savedNumber ?? "DRAFT",
+      issueDate: new Date(issueDate).toISOString(),
+      dueDate: dueDate ? new Date(dueDate).toISOString() : null,
+      customerName,
+      customerEmail,
+      customerPhone,
+      customerAddress,
+      items,
+      subtotal: totals.subtotal,
+      taxRate: totals.taxRate,
+      tax: totals.tax,
+      total: totals.total,
+      depositPaid,
+      balanceDue: totals.balanceDue,
+      notes,
+    });
+
+  const handleDownloadPdf = () => {
+    const doc = generatePdf();
+    doc.save(`${savedNumber ?? "invoice"}.pdf`);
+  };
+
+  const openEmailDialog = () => {
+    if (!isEdit || !editId) {
+      toast({ title: "Save first", description: "Save the invoice before emailing." });
+      return;
+    }
+    setEmailTo(customerEmail);
+    setEmailSubject(
+      `Invoice ${savedNumber ?? ""} from Yellow Rose Swag & Design`.trim()
+    );
+    setEmailBody(
+      `Hi ${customerName.split(" ")[0] || "there"},\n\nAttached is your invoice ${savedNumber ?? ""} for ${fmtMoney(totals.total)}. Please review and let me know if you have any questions.\n\nThank you!\nSeger Tyler\nYellow Rose Swag & Design`,
+    );
+    setEmailDialogOpen(true);
+  };
+
+  const handleSendEmail = () => {
+    if (!editId) return;
+    const doc = generatePdf();
+    const dataUri = doc.output("datauristring");
+    const base64 = dataUri.split(",")[1] ?? "";
+    emailInv.mutate({
+      id: editId,
+      data: {
+        to: emailTo,
+        subject: emailSubject,
+        body: emailBody,
+        pdfBase64: base64,
+        pdfFilename: `${savedNumber ?? "invoice"}.pdf`,
+      },
+    });
+  };
+
+  const applyTemplate = (tpl: InvoiceTemplate) => {
+    setItems(
+      tpl.items.length > 0
+        ? tpl.items.map((it) => ({
+            productType: it.productType,
+            description: it.description ?? "",
+            size: it.size ?? "",
+            color: it.color ?? "",
+            quantity: it.quantity,
+            unitPrice: it.unitPrice,
+          }))
+        : [newDraftItem()],
+    );
+    if (tpl.defaultNotes) setNotes(tpl.defaultNotes);
+    toast({ title: `Loaded template "${tpl.name}"` });
+  };
+
+  const handleSaveTemplate = () => {
+    if (!tplName.trim()) {
+      toast({ title: "Template name required", variant: "destructive" });
+      return;
+    }
+    createTpl.mutate({
+      data: {
+        name: tplName.trim(),
+        description: null,
+        defaultNotes: notes || null,
+        items: buildInputItems(),
+      },
+    });
+  };
+
+  const onPickContact = (val: string) => {
+    if (val === "none") {
+      setContactId(null);
+      return;
+    }
+    const id = Number(val);
+    setContactId(id);
+    const c = (contacts as Contact[]).find((x) => x.id === id);
+    if (c) {
+      setCustomerName(c.name);
+      setCustomerEmail(c.email ?? "");
+      setCustomerPhone(c.phone ?? c.cell ?? "");
+      setCustomerAddress(c.address ?? "");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Link href="/invoices">
+            <Button variant="ghost" size="sm">
+              <ArrowLeft className="w-4 h-4 mr-1" />
+              Back
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              {isEdit ? `Invoice ${savedNumber ?? ""}` : "New Invoice"}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {isEdit
+                ? "Edit line items, status, and customer info."
+                : "Build a new invoice. We'll generate the number on save."}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(templates as InvoiceTemplate[]).length > 0 && (
+            <Select onValueChange={(v) => {
+              const tpl = (templates as InvoiceTemplate[]).find((t) => t.id === Number(v));
+              if (tpl) applyTemplate(tpl);
+            }}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Load template…" />
+              </SelectTrigger>
+              <SelectContent>
+                {(templates as InvoiceTemplate[]).map((t) => (
+                  <SelectItem key={t.id} value={String(t.id)}>
+                    {t.name} ({t.items.length} items)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Dialog open={saveTplOpen} onOpenChange={setSaveTplOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                <BookmarkPlus className="w-4 h-4 mr-1" />
+                Save as template
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Save invoice as template</DialogTitle>
+                <DialogDescription>
+                  Saves the current line items + notes for one-click reuse.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-3">
+                <div>
+                  <Label>Template name</Label>
+                  <Input
+                    value={tplName}
+                    onChange={(e) => setTplName(e.target.value)}
+                    placeholder="e.g. Standard Tee Order"
+                    autoFocus
+                  />
+                </div>
+                {(templates as InvoiceTemplate[]).length > 0 && (
+                  <div className="border-t pt-3 space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">
+                      Existing templates
+                    </Label>
+                    {(templates as InvoiceTemplate[]).map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between text-sm py-1"
+                      >
+                        <span>{t.name}</span>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => deleteTpl.mutate({ id: t.id })}
+                        >
+                          <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setSaveTplOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleSaveTemplate} disabled={createTpl.isPending}>
+                  Save template
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Button variant="outline" size="sm" onClick={handleDownloadPdf}>
+            <Download className="w-4 h-4 mr-1" />
+            PDF
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={openEmailDialog}
+            disabled={!isEdit}
+          >
+            <Mail className="w-4 h-4 mr-1" />
+            Email
+          </Button>
+          <Button onClick={handleSave} disabled={create.isPending || update.isPending}>
+            <Save className="w-4 h-4 mr-1" />
+            Save
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <FileText className="w-4 h-4" />
+              Customer
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <Label>Pick from contacts</Label>
+              <Select
+                value={contactId == null ? "none" : String(contactId)}
+                onValueChange={onPickContact}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="No contact attached" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">— No contact —</SelectItem>
+                  {(contacts as Contact[]).map((c) => (
+                    <SelectItem key={c.id} value={String(c.id)}>
+                      {c.name}
+                      {c.company ? ` · ${c.company}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label>Customer name *</Label>
+                <Input
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Email</Label>
+                <Input
+                  type="email"
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Phone</Label>
+                <Input
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label>Address</Label>
+                <Input
+                  value={customerAddress}
+                  onChange={(e) => setCustomerAddress(e.target.value)}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Status & Dates</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <Label>Issue date</Label>
+              <Input
+                type="date"
+                value={issueDate}
+                onChange={(e) => setIssueDate(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label>Due date</Label>
+              <Input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label>Production stage</Label>
+              <Select value={productionStatus} onValueChange={setProductionStatus}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRODUCTION_STATUSES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Payment status</Label>
+              <Select value={paymentStatus} onValueChange={setPaymentStatus}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_STATUSES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Line items</CardTitle>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setItems((arr) => [...arr, newDraftItem()])}
+          >
+            <Plus className="w-4 h-4 mr-1" />
+            Add item
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-xs uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b">
+                  <th className="text-left py-2 pr-2 w-[180px]">Product</th>
+                  <th className="text-left py-2 pr-2">Description</th>
+                  <th className="text-left py-2 pr-2 w-[80px]">Size</th>
+                  <th className="text-left py-2 pr-2 w-[100px]">Color</th>
+                  <th className="text-right py-2 pr-2 w-[70px]">Qty</th>
+                  <th className="text-right py-2 pr-2 w-[100px]">Price</th>
+                  <th className="text-right py-2 pr-2 w-[100px]">Total</th>
+                  <th className="w-10"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((it, idx) => (
+                  <tr key={idx} className="border-b last:border-b-0">
+                    <td className="py-2 pr-2">
+                      <Select
+                        value={it.productType}
+                        onValueChange={(v) => {
+                          const cat = PRODUCT_CATALOG.find((p) => p.name === v);
+                          setItems((arr) =>
+                            arr.map((x, i) =>
+                              i === idx
+                                ? {
+                                    ...x,
+                                    productType: v,
+                                    unitPrice:
+                                      cat && x.unitPrice === 0 ? cat.price : x.unitPrice,
+                                  }
+                                : x,
+                            ),
+                          );
+                        }}
+                      >
+                        <SelectTrigger className="h-9">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PRODUCT_CATALOG.map((p) => (
+                            <SelectItem key={p.name} value={p.name}>
+                              {p.name} {p.price > 0 ? `· ${fmtMoney(p.price)}` : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-9"
+                        value={it.description}
+                        onChange={(e) =>
+                          setItems((arr) =>
+                            arr.map((x, i) =>
+                              i === idx ? { ...x, description: e.target.value } : x,
+                            ),
+                          )
+                        }
+                        placeholder="e.g. Logo on left chest"
+                      />
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-9"
+                        value={it.size}
+                        onChange={(e) =>
+                          setItems((arr) =>
+                            arr.map((x, i) =>
+                              i === idx ? { ...x, size: e.target.value } : x,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-9"
+                        value={it.color}
+                        onChange={(e) =>
+                          setItems((arr) =>
+                            arr.map((x, i) =>
+                              i === idx ? { ...x, color: e.target.value } : x,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-9 text-right tabular-nums"
+                        type="number"
+                        min={1}
+                        value={it.quantity}
+                        onChange={(e) =>
+                          setItems((arr) =>
+                            arr.map((x, i) =>
+                              i === idx
+                                ? { ...x, quantity: Math.max(1, Number(e.target.value) || 0) }
+                                : x,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2 pr-2">
+                      <Input
+                        className="h-9 text-right tabular-nums"
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={it.unitPrice}
+                        onChange={(e) =>
+                          setItems((arr) =>
+                            arr.map((x, i) =>
+                              i === idx
+                                ? { ...x, unitPrice: Math.max(0, Number(e.target.value) || 0) }
+                                : x,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-2 pr-2 text-right tabular-nums font-medium">
+                      {fmtMoney(it.quantity * it.unitPrice)}
+                    </td>
+                    <td className="py-2">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() =>
+                          setItems((arr) =>
+                            arr.length > 1 ? arr.filter((_, i) => i !== idx) : arr,
+                          )
+                        }
+                      >
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Notes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Internal notes, special instructions, art file references…"
+              rows={6}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Totals</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span className="tabular-nums font-medium">{fmtMoney(totals.subtotal)}</span>
+            </div>
+            <div className="flex justify-between items-center gap-2">
+              <span className="text-muted-foreground">Tax rate (%)</span>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                value={taxRatePct}
+                onChange={(e) => setTaxRatePct(Math.max(0, Number(e.target.value) || 0))}
+                className="w-20 h-8 text-right tabular-nums"
+              />
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Tax</span>
+              <span className="tabular-nums">{fmtMoney(totals.tax)}</span>
+            </div>
+            <div className="flex justify-between border-t pt-2">
+              <span className="font-semibold">Total</span>
+              <span className="tabular-nums font-bold">{fmtMoney(totals.total)}</span>
+            </div>
+            <div className="flex justify-between items-center gap-2">
+              <span className="text-muted-foreground">Deposit paid</span>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                value={depositPaid}
+                onChange={(e) => setDepositPaid(Math.max(0, Number(e.target.value) || 0))}
+                className="w-28 h-8 text-right tabular-nums"
+              />
+            </div>
+            <div className="flex justify-between border-t pt-2">
+              <span className="font-semibold text-amber-500">Balance due</span>
+              <span className="tabular-nums font-bold text-amber-500">
+                {fmtMoney(totals.balanceDue)}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Email invoice with PDF</DialogTitle>
+            <DialogDescription>
+              Sends through your connected Gmail account with the PDF attached.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>To</Label>
+              <Input
+                type="email"
+                value={emailTo}
+                onChange={(e) => setEmailTo(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label>Subject</Label>
+              <Input
+                value={emailSubject}
+                onChange={(e) => setEmailSubject(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label>Message</Label>
+              <Textarea
+                value={emailBody}
+                onChange={(e) => setEmailBody(e.target.value)}
+                rows={8}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEmailDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSendEmail} disabled={emailInv.isPending || !emailTo}>
+              <Mail className="w-4 h-4 mr-1" />
+              Send
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -1,0 +1,503 @@
+import { Router, type IRouter } from "express";
+import {
+  db,
+  invoicesTable,
+  invoiceItemsTable,
+  invoiceTemplatesTable,
+  contactsTable,
+} from "@workspace/db";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { z } from "zod";
+import { sendGmailMessage } from "../lib/gmail";
+import { isDemoMode } from "../lib/demoMode";
+import { logger } from "../lib/logger";
+
+const router: IRouter = Router();
+
+const PRODUCTION_STATUSES = [
+  "Pending",
+  "Designing",
+  "Printing",
+  "Pressing",
+  "Ready",
+  "Delivered",
+] as const;
+
+const PAYMENT_STATUSES = ["Unpaid", "Deposit", "Paid", "Refunded"] as const;
+
+const itemInputSchema = z.object({
+  productType: z.string().min(1),
+  description: z.string().nullable().optional(),
+  size: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
+  quantity: z.number().int().min(1),
+  unitPrice: z.number().min(0),
+  sortOrder: z.number().int().optional(),
+});
+
+const invoiceInputSchema = z.object({
+  contactId: z.number().int().nullable().optional(),
+  customerName: z.string().min(1),
+  customerEmail: z.string().nullable().optional(),
+  customerPhone: z.string().nullable().optional(),
+  customerAddress: z.string().nullable().optional(),
+  issueDate: z.string().datetime().optional(),
+  dueDate: z.string().datetime().nullable().optional(),
+  taxRate: z.number().min(0).max(1).optional(),
+  depositPaid: z.number().min(0).optional(),
+  paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
+  productionStatus: z.enum(PRODUCTION_STATUSES).optional(),
+  notes: z.string().nullable().optional(),
+  items: z.array(itemInputSchema).default([]),
+});
+
+type InvoiceInput = z.infer<typeof invoiceInputSchema>;
+
+function computeTotals(items: Array<{ quantity: number; unitPrice: number }>, taxRate: number, deposit: number) {
+  const subtotal = items.reduce((sum, it) => sum + it.quantity * it.unitPrice, 0);
+  const tax = subtotal * taxRate;
+  const total = subtotal + tax;
+  const balanceDue = Math.max(0, total - deposit);
+  return { subtotal, tax, total, balanceDue };
+}
+
+function derivePaymentStatus(deposit: number, total: number, current?: string | undefined): string {
+  if (current === "Refunded") return "Refunded";
+  if (deposit <= 0) return "Unpaid";
+  if (deposit + 0.001 >= total) return "Paid";
+  return "Deposit";
+}
+
+async function nextInvoiceNumber(): Promise<string> {
+  const now = new Date();
+  const yymm = `${now.getFullYear().toString().slice(2)}${(now.getMonth() + 1).toString().padStart(2, "0")}`;
+  const prefix = `YR-${yymm}-`;
+  const recent = await db
+    .select({ invoiceNumber: invoicesTable.invoiceNumber })
+    .from(invoicesTable)
+    .orderBy(desc(invoicesTable.id))
+    .limit(50);
+  let max = 0;
+  for (const r of recent) {
+    if (r.invoiceNumber.startsWith(prefix)) {
+      const tail = parseInt(r.invoiceNumber.slice(prefix.length), 10);
+      if (!isNaN(tail) && tail > max) max = tail;
+    }
+  }
+  return `${prefix}${(max + 1).toString().padStart(4, "0")}`;
+}
+
+async function loadInvoiceWithItems(id: number) {
+  const [invoice] = await db
+    .select()
+    .from(invoicesTable)
+    .where(and(eq(invoicesTable.id, id), isNull(invoicesTable.deletedAt)));
+  if (!invoice) return null;
+  const items = await db
+    .select()
+    .from(invoiceItemsTable)
+    .where(eq(invoiceItemsTable.invoiceId, id))
+    .orderBy(asc(invoiceItemsTable.sortOrder), asc(invoiceItemsTable.id));
+  return { ...invoice, items };
+}
+
+// ---------- Invoices ----------
+
+router.get("/invoices", async (_req, res, next) => {
+  try {
+    const rows = await db
+      .select()
+      .from(invoicesTable)
+      .where(isNull(invoicesTable.deletedAt))
+      .orderBy(desc(invoicesTable.issueDate), desc(invoicesTable.id));
+    res.json(rows);
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.get("/invoices/:id", async (req, res, next) => {
+  try {
+    const id = z.coerce.number().parse(req.params["id"]);
+    const inv = await loadInvoiceWithItems(id);
+    if (!inv) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    res.json(inv);
+  } catch (e) {
+    next(e);
+  }
+});
+
+async function fillCustomerFromContact(input: InvoiceInput) {
+  if (input.contactId == null) return input;
+  const [c] = await db
+    .select()
+    .from(contactsTable)
+    .where(and(eq(contactsTable.id, input.contactId), isNull(contactsTable.deletedAt)));
+  if (!c) return input;
+  return {
+    ...input,
+    customerName: input.customerName || c.name,
+    customerEmail: input.customerEmail ?? c.email,
+    customerPhone: input.customerPhone ?? c.phone ?? c.cell,
+    customerAddress: input.customerAddress ?? c.address,
+  };
+}
+
+router.post("/invoices", async (req, res, next) => {
+  try {
+    const parsed = await fillCustomerFromContact(invoiceInputSchema.parse(req.body));
+    const taxRate = parsed.taxRate ?? 0.08;
+    const deposit = parsed.depositPaid ?? 0;
+    const totals = computeTotals(parsed.items, taxRate, deposit);
+    const paymentStatus = derivePaymentStatus(deposit, totals.total, parsed.paymentStatus);
+    const invoiceNumber = await nextInvoiceNumber();
+    const issueDate = parsed.issueDate ? new Date(parsed.issueDate) : new Date();
+    const dueDate = parsed.dueDate ? new Date(parsed.dueDate) : null;
+
+    const [inv] = await db
+      .insert(invoicesTable)
+      .values({
+        invoiceNumber,
+        contactId: parsed.contactId ?? null,
+        customerName: parsed.customerName,
+        customerEmail: parsed.customerEmail ?? null,
+        customerPhone: parsed.customerPhone ?? null,
+        customerAddress: parsed.customerAddress ?? null,
+        issueDate,
+        dueDate,
+        taxRate,
+        subtotal: totals.subtotal,
+        tax: totals.tax,
+        total: totals.total,
+        depositPaid: deposit,
+        balanceDue: totals.balanceDue,
+        paymentStatus,
+        productionStatus: parsed.productionStatus ?? "Pending",
+        notes: parsed.notes ?? null,
+      })
+      .returning();
+    if (!inv) throw new Error("Insert failed");
+
+    if (parsed.items.length > 0) {
+      await db.insert(invoiceItemsTable).values(
+        parsed.items.map((it, idx) => ({
+          invoiceId: inv.id,
+          productType: it.productType,
+          description: it.description ?? null,
+          size: it.size ?? null,
+          color: it.color ?? null,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          lineTotal: it.quantity * it.unitPrice,
+          sortOrder: it.sortOrder ?? idx,
+        })),
+      );
+    }
+    const full = await loadInvoiceWithItems(inv.id);
+    res.json(full);
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.patch("/invoices/:id", async (req, res, next) => {
+  try {
+    const id = z.coerce.number().parse(req.params["id"]);
+    const existing = await loadInvoiceWithItems(id);
+    if (!existing) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    const parsed = await fillCustomerFromContact(invoiceInputSchema.parse(req.body));
+    const taxRate = parsed.taxRate ?? existing.taxRate;
+    const deposit = parsed.depositPaid ?? existing.depositPaid;
+    const totals = computeTotals(parsed.items, taxRate, deposit);
+    const paymentStatus = derivePaymentStatus(deposit, totals.total, parsed.paymentStatus);
+    const issueDate = parsed.issueDate ? new Date(parsed.issueDate) : existing.issueDate;
+    const dueDate = parsed.dueDate === undefined ? existing.dueDate : parsed.dueDate ? new Date(parsed.dueDate) : null;
+
+    await db
+      .update(invoicesTable)
+      .set({
+        contactId: parsed.contactId ?? null,
+        customerName: parsed.customerName,
+        customerEmail: parsed.customerEmail ?? null,
+        customerPhone: parsed.customerPhone ?? null,
+        customerAddress: parsed.customerAddress ?? null,
+        issueDate,
+        dueDate,
+        taxRate,
+        subtotal: totals.subtotal,
+        tax: totals.tax,
+        total: totals.total,
+        depositPaid: deposit,
+        balanceDue: totals.balanceDue,
+        paymentStatus,
+        productionStatus: parsed.productionStatus ?? existing.productionStatus,
+        notes: parsed.notes ?? null,
+        updatedAt: new Date(),
+      })
+      .where(eq(invoicesTable.id, id));
+
+    await db.delete(invoiceItemsTable).where(eq(invoiceItemsTable.invoiceId, id));
+    if (parsed.items.length > 0) {
+      await db.insert(invoiceItemsTable).values(
+        parsed.items.map((it, idx) => ({
+          invoiceId: id,
+          productType: it.productType,
+          description: it.description ?? null,
+          size: it.size ?? null,
+          color: it.color ?? null,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          lineTotal: it.quantity * it.unitPrice,
+          sortOrder: it.sortOrder ?? idx,
+        })),
+      );
+    }
+    const full = await loadInvoiceWithItems(id);
+    res.json(full);
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.delete("/invoices/:id", async (req, res, next) => {
+  try {
+    const id = z.coerce.number().parse(req.params["id"]);
+    await db
+      .update(invoicesTable)
+      .set({ deletedAt: new Date() })
+      .where(eq(invoicesTable.id, id));
+    res.json({ success: true });
+  } catch (e) {
+    next(e);
+  }
+});
+
+const statusPatchSchema = z.object({
+  productionStatus: z.enum(PRODUCTION_STATUSES).optional(),
+  paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
+  depositPaid: z.number().min(0).optional(),
+});
+
+router.patch("/invoices/:id/status", async (req, res, next) => {
+  try {
+    const id = z.coerce.number().parse(req.params["id"]);
+    const existing = await loadInvoiceWithItems(id);
+    if (!existing) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    const patch = statusPatchSchema.parse(req.body);
+    const deposit = patch.depositPaid ?? existing.depositPaid;
+    const balanceDue = Math.max(0, existing.total - deposit);
+    const paymentStatus = patch.paymentStatus ?? derivePaymentStatus(deposit, existing.total);
+    await db
+      .update(invoicesTable)
+      .set({
+        productionStatus: patch.productionStatus ?? existing.productionStatus,
+        paymentStatus,
+        depositPaid: deposit,
+        balanceDue,
+        updatedAt: new Date(),
+      })
+      .where(eq(invoicesTable.id, id));
+    const full = await loadInvoiceWithItems(id);
+    res.json(full);
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post("/invoices/:id/duplicate", async (req, res, next) => {
+  try {
+    const id = z.coerce.number().parse(req.params["id"]);
+    const src = await loadInvoiceWithItems(id);
+    if (!src) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    const invoiceNumber = await nextInvoiceNumber();
+    const [inv] = await db
+      .insert(invoicesTable)
+      .values({
+        invoiceNumber,
+        contactId: src.contactId,
+        customerName: src.customerName,
+        customerEmail: src.customerEmail,
+        customerPhone: src.customerPhone,
+        customerAddress: src.customerAddress,
+        issueDate: new Date(),
+        dueDate: null,
+        taxRate: src.taxRate,
+        subtotal: src.subtotal,
+        tax: src.tax,
+        total: src.total,
+        depositPaid: 0,
+        balanceDue: src.total,
+        paymentStatus: "Unpaid",
+        productionStatus: "Pending",
+        notes: src.notes,
+      })
+      .returning();
+    if (!inv) throw new Error("Insert failed");
+    if (src.items.length > 0) {
+      await db.insert(invoiceItemsTable).values(
+        src.items.map((it, idx) => ({
+          invoiceId: inv.id,
+          productType: it.productType,
+          description: it.description,
+          size: it.size,
+          color: it.color,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          lineTotal: it.lineTotal,
+          sortOrder: it.sortOrder ?? idx,
+        })),
+      );
+    }
+    const full = await loadInvoiceWithItems(inv.id);
+    res.json(full);
+  } catch (e) {
+    next(e);
+  }
+});
+
+const emailInvoiceSchema = z.object({
+  to: z.string().email(),
+  subject: z.string().min(1),
+  body: z.string().min(1),
+  pdfBase64: z.string().min(1),
+  pdfFilename: z.string().min(1),
+});
+
+router.post("/invoices/:id/email", async (req, res, next) => {
+  try {
+    const id = z.coerce.number().parse(req.params["id"]);
+    const inv = await loadInvoiceWithItems(id);
+    if (!inv) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    const parsed = emailInvoiceSchema.parse(req.body);
+    if (isDemoMode()) {
+      logger.info({ to: parsed.to, invoiceId: id }, "demo mode: invoice email suppressed");
+      res.json({ id: `demo-${Date.now()}`, note: "Demo mode: email was not actually sent." });
+      return;
+    }
+    const result = await sendGmailMessage({
+      to: parsed.to,
+      subject: parsed.subject,
+      body: parsed.body,
+      attachments: [
+        {
+          filename: parsed.pdfFilename,
+          contentType: "application/pdf",
+          base64: parsed.pdfBase64,
+        },
+      ],
+    });
+    res.json({ id: result.id, threadId: result.threadId ?? null });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// ---------- Templates ----------
+
+const templateInputSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().nullable().optional(),
+  defaultNotes: z.string().nullable().optional(),
+  items: z.array(itemInputSchema).default([]),
+});
+
+router.get("/invoice-templates", async (_req, res, next) => {
+  try {
+    const rows = await db
+      .select()
+      .from(invoiceTemplatesTable)
+      .where(isNull(invoiceTemplatesTable.deletedAt))
+      .orderBy(asc(invoiceTemplatesTable.name));
+    res.json(rows);
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post("/invoice-templates", async (req, res, next) => {
+  try {
+    const parsed = templateInputSchema.parse(req.body);
+    const [row] = await db
+      .insert(invoiceTemplatesTable)
+      .values({
+        name: parsed.name,
+        description: parsed.description ?? null,
+        defaultNotes: parsed.defaultNotes ?? null,
+        items: parsed.items.map((it) => ({
+          productType: it.productType,
+          description: it.description ?? null,
+          size: it.size ?? null,
+          color: it.color ?? null,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+        })),
+      })
+      .returning();
+    res.json(row);
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.patch("/invoice-templates/:id", async (req, res, next) => {
+  try {
+    const id = z.coerce.number().parse(req.params["id"]);
+    const parsed = templateInputSchema.partial().parse(req.body);
+    const update: Record<string, unknown> = { updatedAt: new Date() };
+    if (parsed.name !== undefined) update["name"] = parsed.name;
+    if (parsed.description !== undefined) update["description"] = parsed.description;
+    if (parsed.defaultNotes !== undefined) update["defaultNotes"] = parsed.defaultNotes;
+    if (parsed.items !== undefined) {
+      update["items"] = parsed.items.map((it) => ({
+        productType: it.productType,
+        description: it.description ?? null,
+        size: it.size ?? null,
+        color: it.color ?? null,
+        quantity: it.quantity,
+        unitPrice: it.unitPrice,
+      }));
+    }
+    const [row] = await db
+      .update(invoiceTemplatesTable)
+      .set(update)
+      .where(eq(invoiceTemplatesTable.id, id))
+      .returning();
+    if (!row) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    res.json(row);
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.delete("/invoice-templates/:id", async (req, res, next) => {
+  try {
+    const id = z.coerce.number().parse(req.params["id"]);
+    await db
+      .update(invoiceTemplatesTable)
+      .set({ deletedAt: new Date() })
+      .where(eq(invoiceTemplatesTable.id, id));
+    res.json({ success: true });
+  } catch (e) {
+    next(e);
+  }
+});
+
+export default router;

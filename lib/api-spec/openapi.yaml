@@ -40,6 +40,10 @@ tags:
     description: Live Twilio call log import
   - name: Storage
     description: Object storage upload and serving endpoints.
+  - name: invoices
+    description: Yellow Rose Invoice Ticketing — invoices, line items, production status
+  - name: invoiceTemplates
+    description: Reusable invoice templates
 paths:
   /auth/user:
     get:
@@ -870,7 +874,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [email, contact, call, project, event, note, build, document]
+            enum: [email, contact, call, project, event, note, build, document, invoice]
         - in: path
           name: id
           required: true
@@ -892,7 +896,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [email, contact, call, project, event, note, build, document]
+            enum: [email, contact, call, project, event, note, build, document, invoice]
         - in: path
           name: id
           required: true
@@ -1138,6 +1142,197 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorEnvelope' }
 
+  /invoices:
+    get:
+      operationId: listInvoices
+      tags: [invoices]
+      responses:
+        "200":
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Invoice" }
+    post:
+      operationId: createInvoice
+      tags: [invoices]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoiceInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceWithItems" }
+  /invoices/{id}:
+    get:
+      operationId: getInvoice
+      tags: [invoices]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Invoice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceWithItems" }
+    patch:
+      operationId: updateInvoice
+      tags: [invoices]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoiceInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceWithItems" }
+    delete:
+      operationId: deleteInvoice
+      tags: [invoices]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Soft-deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+  /invoices/{id}/status:
+    patch:
+      operationId: updateInvoiceStatus
+      tags: [invoices]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoiceStatusPatch" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceWithItems" }
+  /invoices/{id}/duplicate:
+    post:
+      operationId: duplicateInvoice
+      tags: [invoices]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Duplicated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceWithItems" }
+  /invoices/{id}/email:
+    post:
+      operationId: emailInvoice
+      tags: [invoices]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoiceEmailInput" }
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GmailSendResult" }
+
+  /invoice-templates:
+    get:
+      operationId: listInvoiceTemplates
+      tags: [invoiceTemplates]
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/InvoiceTemplate" }
+    post:
+      operationId: createInvoiceTemplate
+      tags: [invoiceTemplates]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoiceTemplateInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceTemplate" }
+  /invoice-templates/{id}:
+    patch:
+      operationId: updateInvoiceTemplate
+      tags: [invoiceTemplates]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoiceTemplateInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceTemplate" }
+    delete:
+      operationId: deleteInvoiceTemplate
+      tags: [invoiceTemplates]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Soft-deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
   /storage/objects/{objectPath}:
     get:
       tags: [Storage]
@@ -1321,7 +1516,10 @@ components:
         documents:
           type: array
           items: { $ref: "#/components/schemas/TrashItem" }
-      required: [total, emails, contacts, calls, projects, events, notes, builds, documents]
+        invoices:
+          type: array
+          items: { $ref: "#/components/schemas/TrashItem" }
+      required: [total, emails, contacts, calls, projects, events, notes, builds, documents, invoices]
 
     TrashEmptyResult:
       type: object
@@ -1766,3 +1964,137 @@ components:
         notesCount: { type: integer }
         projectFolderCount: { type: integer }
       required: [unreadEmails, urgentEmails, todaysEvents, callsToday, missedCalls, followUpsToday, contactCount, notesCount, projectFolderCount]
+
+    InvoiceItem:
+      type: object
+      properties:
+        id: { type: integer }
+        invoiceId: { type: integer }
+        productType: { type: string }
+        description: { type: ["string", "null"] }
+        size: { type: ["string", "null"] }
+        color: { type: ["string", "null"] }
+        quantity: { type: integer }
+        unitPrice: { type: number }
+        lineTotal: { type: number }
+        sortOrder: { type: integer }
+      required: [id, invoiceId, productType, quantity, unitPrice, lineTotal, sortOrder]
+
+    InvoiceItemInput:
+      type: object
+      properties:
+        productType: { type: string }
+        description: { type: ["string", "null"] }
+        size: { type: ["string", "null"] }
+        color: { type: ["string", "null"] }
+        quantity: { type: integer }
+        unitPrice: { type: number }
+        sortOrder: { type: integer }
+      required: [productType, quantity, unitPrice]
+
+    Invoice:
+      type: object
+      properties:
+        id: { type: integer }
+        invoiceNumber: { type: string }
+        contactId: { type: ["integer", "null"] }
+        customerName: { type: string }
+        customerEmail: { type: ["string", "null"] }
+        customerPhone: { type: ["string", "null"] }
+        customerAddress: { type: ["string", "null"] }
+        issueDate: { type: string, format: date-time }
+        dueDate: { type: ["string", "null"], format: date-time }
+        subtotal: { type: number }
+        taxRate: { type: number }
+        tax: { type: number }
+        total: { type: number }
+        depositPaid: { type: number }
+        balanceDue: { type: number }
+        paymentStatus: { type: string }
+        productionStatus: { type: string }
+        notes: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required:
+        [id, invoiceNumber, customerName, issueDate, subtotal, taxRate, tax, total, depositPaid, balanceDue, paymentStatus, productionStatus, createdAt, updatedAt]
+
+    InvoiceWithItems:
+      allOf:
+        - $ref: "#/components/schemas/Invoice"
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/InvoiceItem" }
+          required: [items]
+
+    InvoiceInput:
+      type: object
+      properties:
+        contactId: { type: ["integer", "null"] }
+        customerName: { type: string }
+        customerEmail: { type: ["string", "null"] }
+        customerPhone: { type: ["string", "null"] }
+        customerAddress: { type: ["string", "null"] }
+        issueDate: { type: string, format: date-time }
+        dueDate: { type: ["string", "null"], format: date-time }
+        taxRate: { type: number }
+        depositPaid: { type: number }
+        paymentStatus: { type: string }
+        productionStatus: { type: string }
+        notes: { type: ["string", "null"] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/InvoiceItemInput" }
+      required: [customerName, items]
+
+    InvoiceStatusPatch:
+      type: object
+      properties:
+        productionStatus: { type: string }
+        paymentStatus: { type: string }
+        depositPaid: { type: number }
+
+    InvoiceEmailInput:
+      type: object
+      properties:
+        to: { type: string, format: email }
+        subject: { type: string }
+        body: { type: string }
+        pdfBase64: { type: string }
+        pdfFilename: { type: string }
+      required: [to, subject, body, pdfBase64, pdfFilename]
+
+    InvoiceTemplate:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        defaultNotes: { type: ["string", "null"] }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              productType: { type: string }
+              description: { type: ["string", "null"] }
+              size: { type: ["string", "null"] }
+              color: { type: ["string", "null"] }
+              quantity: { type: integer }
+              unitPrice: { type: number }
+            required: [productType, quantity, unitPrice]
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, name, items, createdAt, updatedAt]
+
+    InvoiceTemplateInput:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: ["string", "null"] }
+        defaultNotes: { type: ["string", "null"] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/InvoiceItemInput" }
+      required: [name, items]

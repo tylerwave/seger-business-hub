@@ -125,6 +125,7 @@ export interface TrashContents {
   notes: TrashItem[];
   builds: TrashItem[];
   documents: TrashItem[];
+  invoices: TrashItem[];
 }
 
 export interface TrashEmptyResult {
@@ -593,6 +594,137 @@ export interface DashboardSummary {
   contactCount: number;
   notesCount: number;
   projectFolderCount: number;
+}
+
+export interface InvoiceItem {
+  id: number;
+  invoiceId: number;
+  productType: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  size?: string | null;
+  /** @nullable */
+  color?: string | null;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  sortOrder: number;
+}
+
+export interface InvoiceItemInput {
+  productType: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  size?: string | null;
+  /** @nullable */
+  color?: string | null;
+  quantity: number;
+  unitPrice: number;
+  sortOrder?: number;
+}
+
+export interface Invoice {
+  id: number;
+  invoiceNumber: string;
+  /** @nullable */
+  contactId?: number | null;
+  customerName: string;
+  /** @nullable */
+  customerEmail?: string | null;
+  /** @nullable */
+  customerPhone?: string | null;
+  /** @nullable */
+  customerAddress?: string | null;
+  issueDate: string;
+  /** @nullable */
+  dueDate?: string | null;
+  subtotal: number;
+  taxRate: number;
+  tax: number;
+  total: number;
+  depositPaid: number;
+  balanceDue: number;
+  paymentStatus: string;
+  productionStatus: string;
+  /** @nullable */
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type InvoiceWithItems = Invoice & {
+  items: InvoiceItem[];
+};
+
+export interface InvoiceInput {
+  /** @nullable */
+  contactId?: number | null;
+  customerName: string;
+  /** @nullable */
+  customerEmail?: string | null;
+  /** @nullable */
+  customerPhone?: string | null;
+  /** @nullable */
+  customerAddress?: string | null;
+  issueDate?: string;
+  /** @nullable */
+  dueDate?: string | null;
+  taxRate?: number;
+  depositPaid?: number;
+  paymentStatus?: string;
+  productionStatus?: string;
+  /** @nullable */
+  notes?: string | null;
+  items: InvoiceItemInput[];
+}
+
+export interface InvoiceStatusPatch {
+  productionStatus?: string;
+  paymentStatus?: string;
+  depositPaid?: number;
+}
+
+export interface InvoiceEmailInput {
+  to: string;
+  subject: string;
+  body: string;
+  pdfBase64: string;
+  pdfFilename: string;
+}
+
+export type InvoiceTemplateItemsItem = {
+  productType: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  size?: string | null;
+  /** @nullable */
+  color?: string | null;
+  quantity: number;
+  unitPrice: number;
+};
+
+export interface InvoiceTemplate {
+  id: number;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  defaultNotes?: string | null;
+  items: InvoiceTemplateItemsItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InvoiceTemplateInput {
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  defaultNotes?: string | null;
+  items: InvoiceItemInput[];
 }
 
 /**

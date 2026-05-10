@@ -1102,6 +1102,14 @@ export const GetTrashResponse = zod.object({
       deletedAt: zod.coerce.date().nullable(),
     }),
   ),
+  invoices: zod.array(
+    zod.object({
+      id: zod.number(),
+      title: zod.string().nullable(),
+      subtitle: zod.string().nullish(),
+      deletedAt: zod.coerce.date().nullable(),
+    }),
+  ),
 });
 
 export const RestoreFromTrashParams = zod.object({
@@ -1114,6 +1122,7 @@ export const RestoreFromTrashParams = zod.object({
     "note",
     "build",
     "document",
+    "invoice",
   ]),
   id: zod.coerce.number(),
 });
@@ -1132,6 +1141,7 @@ export const DeleteForeverParams = zod.object({
     "note",
     "build",
     "document",
+    "invoice",
   ]),
   id: zod.coerce.number(),
 });
@@ -1416,6 +1426,445 @@ export const RequestUploadUrlResponse = zod.object({
  */
 export const GetPublicObjectParams = zod.object({
   filePath: zod.coerce.string(),
+});
+
+export const ListInvoicesResponseItem = zod.object({
+  id: zod.number(),
+  invoiceNumber: zod.string(),
+  contactId: zod.number().nullish(),
+  customerName: zod.string(),
+  customerEmail: zod.string().nullish(),
+  customerPhone: zod.string().nullish(),
+  customerAddress: zod.string().nullish(),
+  issueDate: zod.coerce.date(),
+  dueDate: zod.coerce.date().nullish(),
+  subtotal: zod.number(),
+  taxRate: zod.number(),
+  tax: zod.number(),
+  total: zod.number(),
+  depositPaid: zod.number(),
+  balanceDue: zod.number(),
+  paymentStatus: zod.string(),
+  productionStatus: zod.string(),
+  notes: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListInvoicesResponse = zod.array(ListInvoicesResponseItem);
+
+export const CreateInvoiceBody = zod.object({
+  contactId: zod.number().nullish(),
+  customerName: zod.string(),
+  customerEmail: zod.string().nullish(),
+  customerPhone: zod.string().nullish(),
+  customerAddress: zod.string().nullish(),
+  issueDate: zod.coerce.date().optional(),
+  dueDate: zod.coerce.date().nullish(),
+  taxRate: zod.number().optional(),
+  depositPaid: zod.number().optional(),
+  paymentStatus: zod.string().optional(),
+  productionStatus: zod.string().optional(),
+  notes: zod.string().nullish(),
+  items: zod.array(
+    zod.object({
+      productType: zod.string(),
+      description: zod.string().nullish(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantity: zod.number(),
+      unitPrice: zod.number(),
+      sortOrder: zod.number().optional(),
+    }),
+  ),
+});
+
+export const CreateInvoiceResponse = zod
+  .object({
+    id: zod.number(),
+    invoiceNumber: zod.string(),
+    contactId: zod.number().nullish(),
+    customerName: zod.string(),
+    customerEmail: zod.string().nullish(),
+    customerPhone: zod.string().nullish(),
+    customerAddress: zod.string().nullish(),
+    issueDate: zod.coerce.date(),
+    dueDate: zod.coerce.date().nullish(),
+    subtotal: zod.number(),
+    taxRate: zod.number(),
+    tax: zod.number(),
+    total: zod.number(),
+    depositPaid: zod.number(),
+    balanceDue: zod.number(),
+    paymentStatus: zod.string(),
+    productionStatus: zod.string(),
+    notes: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      items: zod.array(
+        zod.object({
+          id: zod.number(),
+          invoiceId: zod.number(),
+          productType: zod.string(),
+          description: zod.string().nullish(),
+          size: zod.string().nullish(),
+          color: zod.string().nullish(),
+          quantity: zod.number(),
+          unitPrice: zod.number(),
+          lineTotal: zod.number(),
+          sortOrder: zod.number(),
+        }),
+      ),
+    }),
+  );
+
+export const GetInvoiceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetInvoiceResponse = zod
+  .object({
+    id: zod.number(),
+    invoiceNumber: zod.string(),
+    contactId: zod.number().nullish(),
+    customerName: zod.string(),
+    customerEmail: zod.string().nullish(),
+    customerPhone: zod.string().nullish(),
+    customerAddress: zod.string().nullish(),
+    issueDate: zod.coerce.date(),
+    dueDate: zod.coerce.date().nullish(),
+    subtotal: zod.number(),
+    taxRate: zod.number(),
+    tax: zod.number(),
+    total: zod.number(),
+    depositPaid: zod.number(),
+    balanceDue: zod.number(),
+    paymentStatus: zod.string(),
+    productionStatus: zod.string(),
+    notes: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      items: zod.array(
+        zod.object({
+          id: zod.number(),
+          invoiceId: zod.number(),
+          productType: zod.string(),
+          description: zod.string().nullish(),
+          size: zod.string().nullish(),
+          color: zod.string().nullish(),
+          quantity: zod.number(),
+          unitPrice: zod.number(),
+          lineTotal: zod.number(),
+          sortOrder: zod.number(),
+        }),
+      ),
+    }),
+  );
+
+export const UpdateInvoiceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateInvoiceBody = zod.object({
+  contactId: zod.number().nullish(),
+  customerName: zod.string(),
+  customerEmail: zod.string().nullish(),
+  customerPhone: zod.string().nullish(),
+  customerAddress: zod.string().nullish(),
+  issueDate: zod.coerce.date().optional(),
+  dueDate: zod.coerce.date().nullish(),
+  taxRate: zod.number().optional(),
+  depositPaid: zod.number().optional(),
+  paymentStatus: zod.string().optional(),
+  productionStatus: zod.string().optional(),
+  notes: zod.string().nullish(),
+  items: zod.array(
+    zod.object({
+      productType: zod.string(),
+      description: zod.string().nullish(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantity: zod.number(),
+      unitPrice: zod.number(),
+      sortOrder: zod.number().optional(),
+    }),
+  ),
+});
+
+export const UpdateInvoiceResponse = zod
+  .object({
+    id: zod.number(),
+    invoiceNumber: zod.string(),
+    contactId: zod.number().nullish(),
+    customerName: zod.string(),
+    customerEmail: zod.string().nullish(),
+    customerPhone: zod.string().nullish(),
+    customerAddress: zod.string().nullish(),
+    issueDate: zod.coerce.date(),
+    dueDate: zod.coerce.date().nullish(),
+    subtotal: zod.number(),
+    taxRate: zod.number(),
+    tax: zod.number(),
+    total: zod.number(),
+    depositPaid: zod.number(),
+    balanceDue: zod.number(),
+    paymentStatus: zod.string(),
+    productionStatus: zod.string(),
+    notes: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      items: zod.array(
+        zod.object({
+          id: zod.number(),
+          invoiceId: zod.number(),
+          productType: zod.string(),
+          description: zod.string().nullish(),
+          size: zod.string().nullish(),
+          color: zod.string().nullish(),
+          quantity: zod.number(),
+          unitPrice: zod.number(),
+          lineTotal: zod.number(),
+          sortOrder: zod.number(),
+        }),
+      ),
+    }),
+  );
+
+export const DeleteInvoiceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteInvoiceResponse = zod.object({
+  success: zod.boolean(),
+});
+
+export const UpdateInvoiceStatusParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateInvoiceStatusBody = zod.object({
+  productionStatus: zod.string().optional(),
+  paymentStatus: zod.string().optional(),
+  depositPaid: zod.number().optional(),
+});
+
+export const UpdateInvoiceStatusResponse = zod
+  .object({
+    id: zod.number(),
+    invoiceNumber: zod.string(),
+    contactId: zod.number().nullish(),
+    customerName: zod.string(),
+    customerEmail: zod.string().nullish(),
+    customerPhone: zod.string().nullish(),
+    customerAddress: zod.string().nullish(),
+    issueDate: zod.coerce.date(),
+    dueDate: zod.coerce.date().nullish(),
+    subtotal: zod.number(),
+    taxRate: zod.number(),
+    tax: zod.number(),
+    total: zod.number(),
+    depositPaid: zod.number(),
+    balanceDue: zod.number(),
+    paymentStatus: zod.string(),
+    productionStatus: zod.string(),
+    notes: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      items: zod.array(
+        zod.object({
+          id: zod.number(),
+          invoiceId: zod.number(),
+          productType: zod.string(),
+          description: zod.string().nullish(),
+          size: zod.string().nullish(),
+          color: zod.string().nullish(),
+          quantity: zod.number(),
+          unitPrice: zod.number(),
+          lineTotal: zod.number(),
+          sortOrder: zod.number(),
+        }),
+      ),
+    }),
+  );
+
+export const DuplicateInvoiceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DuplicateInvoiceResponse = zod
+  .object({
+    id: zod.number(),
+    invoiceNumber: zod.string(),
+    contactId: zod.number().nullish(),
+    customerName: zod.string(),
+    customerEmail: zod.string().nullish(),
+    customerPhone: zod.string().nullish(),
+    customerAddress: zod.string().nullish(),
+    issueDate: zod.coerce.date(),
+    dueDate: zod.coerce.date().nullish(),
+    subtotal: zod.number(),
+    taxRate: zod.number(),
+    tax: zod.number(),
+    total: zod.number(),
+    depositPaid: zod.number(),
+    balanceDue: zod.number(),
+    paymentStatus: zod.string(),
+    productionStatus: zod.string(),
+    notes: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      items: zod.array(
+        zod.object({
+          id: zod.number(),
+          invoiceId: zod.number(),
+          productType: zod.string(),
+          description: zod.string().nullish(),
+          size: zod.string().nullish(),
+          color: zod.string().nullish(),
+          quantity: zod.number(),
+          unitPrice: zod.number(),
+          lineTotal: zod.number(),
+          sortOrder: zod.number(),
+        }),
+      ),
+    }),
+  );
+
+export const EmailInvoiceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const EmailInvoiceBody = zod.object({
+  to: zod.string().email(),
+  subject: zod.string(),
+  body: zod.string(),
+  pdfBase64: zod.string(),
+  pdfFilename: zod.string(),
+});
+
+export const EmailInvoiceResponse = zod.object({
+  id: zod.string(),
+  threadId: zod.string().nullish(),
+});
+
+export const ListInvoiceTemplatesResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  defaultNotes: zod.string().nullish(),
+  items: zod.array(
+    zod.object({
+      productType: zod.string(),
+      description: zod.string().nullish(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantity: zod.number(),
+      unitPrice: zod.number(),
+    }),
+  ),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListInvoiceTemplatesResponse = zod.array(
+  ListInvoiceTemplatesResponseItem,
+);
+
+export const CreateInvoiceTemplateBody = zod.object({
+  name: zod.string(),
+  description: zod.string().nullish(),
+  defaultNotes: zod.string().nullish(),
+  items: zod.array(
+    zod.object({
+      productType: zod.string(),
+      description: zod.string().nullish(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantity: zod.number(),
+      unitPrice: zod.number(),
+      sortOrder: zod.number().optional(),
+    }),
+  ),
+});
+
+export const CreateInvoiceTemplateResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  defaultNotes: zod.string().nullish(),
+  items: zod.array(
+    zod.object({
+      productType: zod.string(),
+      description: zod.string().nullish(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantity: zod.number(),
+      unitPrice: zod.number(),
+    }),
+  ),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const UpdateInvoiceTemplateParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateInvoiceTemplateBody = zod.object({
+  name: zod.string(),
+  description: zod.string().nullish(),
+  defaultNotes: zod.string().nullish(),
+  items: zod.array(
+    zod.object({
+      productType: zod.string(),
+      description: zod.string().nullish(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantity: zod.number(),
+      unitPrice: zod.number(),
+      sortOrder: zod.number().optional(),
+    }),
+  ),
+});
+
+export const UpdateInvoiceTemplateResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  defaultNotes: zod.string().nullish(),
+  items: zod.array(
+    zod.object({
+      productType: zod.string(),
+      description: zod.string().nullish(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantity: zod.number(),
+      unitPrice: zod.number(),
+    }),
+  ),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const DeleteInvoiceTemplateParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteInvoiceTemplateResponse = zod.object({
+  success: zod.boolean(),
 });
 
 /**
