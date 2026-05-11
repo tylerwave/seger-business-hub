@@ -35,7 +35,10 @@ async function listRelevantCalendars(): Promise<GCalListEntry[]> {
     "/calendar/v3/users/me/calendarList?showHidden=false&minAccessRole=reader",
     { method: "GET" },
   );
-  if (!r.ok) throw new Error(`calendarList failed: ${r.status}`);
+  if (!r.ok) {
+    const body = await r.text().catch(() => "");
+    throw new Error(`calendarList failed: ${r.status} ${body.slice(0, 300)}`);
+  }
   const json = (await r.json()) as { items?: GCalListEntry[] };
   const items = json.items ?? [];
   return items.filter((c) => {
