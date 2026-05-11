@@ -715,6 +715,18 @@ export default function UserGuide() {
               Refresh the page. If it's still empty, open Settings and check that Gmail
               and Calendar both show as connected. If not, click the reconnect prompt.
             </p>
+            <h4>"Calendar sync failed"</h4>
+            <p>
+              This usually means Google has expired the dashboard's calendar
+              connection (it can happen after a password change or several months
+              of no activity). To fix it, open the Replit workspace, go to
+              <strong> Tools → Integrations</strong>, find <strong>Google Calendar</strong>
+              {" "}in the list, and click <strong>Reconnect</strong>. Sign in with
+              {" "}<code>yellowroseswag@gmail.com</code> and approve calendar access.
+              Then return to the Calendar page and click <strong>Sync Google Calendar</strong> —
+              events should populate immediately, and the 10-minute auto-sync
+              picks back up automatically.
+            </p>
             <h4>An AI draft is taking too long</h4>
             <p>
               Drafts usually appear within 5–10 seconds. If it's been longer, close the
