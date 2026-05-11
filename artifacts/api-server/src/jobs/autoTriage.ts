@@ -2,12 +2,16 @@ import { db, emailsTable, integrationSyncTable } from "@workspace/db";
 import { and, eq, isNull, desc } from "drizzle-orm";
 import { triageEmailRow } from "../lib/triage";
 import { syncGmailInbox } from "../lib/gmail";
+import { syncGoogleCalendarEvents } from "../lib/gcal";
 import { logger } from "../lib/logger";
 
 const POLL_INTERVAL_MS = 5 * 60 * 1000;
+const GCAL_POLL_INTERVAL_MS = 10 * 60 * 1000;
 
 let pollTimer: NodeJS.Timeout | null = null;
+let gcalTimer: NodeJS.Timeout | null = null;
 let gmailReadDisabled = false;
+let gcalDisabled = false;
 
 /**
  * Re-enable the background Gmail poll. Call this after a manual sync succeeds,
@@ -66,6 +70,37 @@ async function runPass() {
   await runTriagePass();
 }
 
+async function runGcalSync() {
+  if (gcalDisabled) return;
+  try {
+    const result = await syncGoogleCalendarEvents();
+    if (result.imported > 0 || result.updated > 0) {
+      logger.info(result, "auto-poll: gcal sync");
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/40[13]/.test(msg) || /not.*connect/i.test(msg)) {
+      gcalDisabled = true;
+      logger.warn(
+        { err },
+        "auto-poll: google calendar unreachable — disabling background sync until reconnect",
+      );
+      return;
+    }
+    logger.warn({ err }, "auto-poll: gcal sync failed");
+  }
+}
+
+/**
+ * Re-enable the background Google Calendar sync after a successful manual sync.
+ */
+export function reEnableGcalPoll() {
+  if (gcalDisabled) {
+    gcalDisabled = false;
+    logger.info("auto-poll: gcal re-enabled after successful manual sync");
+  }
+}
+
 /**
  * Background worker. Polls Gmail for new inbox messages and runs AI triage
  * on anything that hasn't been summarized yet. If Gmail returns 401/403,
@@ -80,4 +115,9 @@ export function startAutoTriage() {
     .values({ provider: "auto-triage", cursor: null, lastSyncedAt: new Date() })
     .onConflictDoNothing()
     .catch(() => {});
+
+  if (!gcalTimer) {
+    setTimeout(runGcalSync, 30_000);
+    gcalTimer = setInterval(runGcalSync, GCAL_POLL_INTERVAL_MS);
+  }
 }

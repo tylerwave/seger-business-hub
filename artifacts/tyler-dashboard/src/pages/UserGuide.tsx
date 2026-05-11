@@ -226,6 +226,17 @@ export default function UserGuide() {
               the dashboard collapses it down to a <strong>single card</strong>{" "}
               automatically — no duplicates cluttering your day.
             </p>
+            <h4>Auto-sync</h4>
+            <p>
+              The dashboard pulls fresh events from Google Calendar
+              <strong> every 10 minutes</strong> in the background, so newly
+              added meetings show up without you doing anything. You can also
+              hit <strong>Sync Google Calendar</strong> at the top of the
+              Calendar page to force an immediate refresh — useful right
+              after adding an event on your phone. New events you create from
+              the dashboard's "+ New Event" form push to Google Calendar
+              automatically, so the two stay in sync both directions.
+            </p>
             <h4>General use</h4>
             <ul>
               <li>Events are read directly from Google Calendar and refresh on every visit.</li>
