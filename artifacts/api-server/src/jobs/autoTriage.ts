@@ -8,9 +8,16 @@ import { logger } from "../lib/logger";
 const POLL_INTERVAL_MS = 5 * 60 * 1000;
 const GCAL_POLL_INTERVAL_MS = 10 * 60 * 1000;
 
+// The Replit Gmail connector only grants gmail.send — it cannot list the
+// inbox, so the background read poll structurally returns 403. We default to
+// disabled to keep the logs quiet. To enable a true inbox read flow, wire up
+// direct Google OAuth (CLIENT_ID/CLIENT_SECRET/REFRESH_TOKEN) and set
+// GMAIL_READ_ENABLED=true.
+const GMAIL_READ_ENABLED = process.env.GMAIL_READ_ENABLED === "true";
+
 let pollTimer: NodeJS.Timeout | null = null;
 let gcalTimer: NodeJS.Timeout | null = null;
-let gmailReadDisabled = false;
+let gmailReadDisabled = !GMAIL_READ_ENABLED;
 let gcalDisabled = false;
 
 /**
@@ -18,6 +25,9 @@ let gcalDisabled = false;
  * since a successful manual call proves the connection now has the read scope.
  */
 export function reEnableGmailPoll() {
+  // Only honor re-enable when the operator has opted into Gmail reads via env.
+  // Otherwise the connector will just 403 again on the next poll.
+  if (!GMAIL_READ_ENABLED) return;
   if (gmailReadDisabled) {
     gmailReadDisabled = false;
     logger.info("auto-poll: gmail read re-enabled after successful manual sync");
