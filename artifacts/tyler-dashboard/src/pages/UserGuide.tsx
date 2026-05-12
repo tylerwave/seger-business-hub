@@ -39,6 +39,72 @@ export default function UserGuide() {
         </div>
       </div>
 
+      {/* Cover page — full bleed on print, page-break after */}
+      <Card className="print-area cover-page relative overflow-hidden border-0 shadow-xl bg-gradient-to-br from-[#0b1733] via-[#142454] to-[#1f2f6b] text-white print:shadow-none">
+        {/* decorative corner flourishes */}
+        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-sky-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 border border-amber-300/30 m-6 rounded-md" />
+
+        <div className="relative px-10 py-16 print:py-12 flex flex-col items-center text-center min-h-[60vh] print:min-h-[80vh] justify-between gap-10">
+          <div className="flex flex-col items-center gap-4">
+            <div className="text-xs uppercase tracking-[0.4em] text-amber-300/90">
+              Owner's Operating Manual
+            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}tyler-ai-logo.png`}
+              alt="Yellow Rose Swag & Design Logo"
+              className="w-44 h-auto drop-shadow-[0_4px_12px_rgba(0,0,0,0.4)] print:w-36"
+            />
+          </div>
+
+          <div className="space-y-3">
+            <h1 className="text-5xl print:text-4xl font-bold tracking-tight leading-tight">
+              Yellow Rose
+              <br />
+              <span className="text-amber-300">Swag &amp; Design, LLC</span>
+            </h1>
+            <p className="text-xl print:text-lg text-white/80 italic">
+              Dashboard &amp; Operations Guide
+            </p>
+            <div className="mx-auto h-[2px] w-24 bg-amber-300/70 mt-2" />
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-base text-white/90">
+              Prepared for{" "}
+              <span className="font-semibold text-amber-200">
+                {profile?.ownerName ?? "Seger L. Tyler"}
+              </span>
+            </p>
+            <p className="text-sm text-white/70">{today} · Elgin, SC</p>
+            <p className="text-sm text-white/70">
+              yellowroseswag@gmail.com · 318-829-7479
+            </p>
+          </div>
+
+          <div className="w-full max-w-md text-left bg-white/5 border border-white/10 rounded-md p-5 backdrop-blur-sm">
+            <div className="text-xs uppercase tracking-[0.3em] text-amber-300/90 mb-3">
+              What's Inside
+            </div>
+            <ul className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-sm text-white/85 list-none pl-0">
+              <li>1. Getting Started</li>
+              <li>2. Dashboard</li>
+              <li>3. Inbox &amp; Email</li>
+              <li>4. Calendar</li>
+              <li>5. Contacts</li>
+              <li>6. Calls</li>
+              <li>7. Projects &amp; Notes</li>
+              <li>8. Invoices</li>
+              <li>8.6 Production Board</li>
+              <li>8.7 Inventory</li>
+              <li>9. Documents</li>
+              <li>10. AI Secretary</li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+
       {/* Printable guide */}
       <Card className="print-area">
         <CardHeader className="text-center border-b">
@@ -410,8 +476,9 @@ export default function UserGuide() {
               </li>
               <li>
                 Add line items with the <strong>+ Add Item</strong> button.
-                Choose a product (T-Shirt $18, Hoodie $35, Polo $28, Tote $15,
-                Hat $22) and the price pre-fills. Pick a size from the grouped
+                Choose a product (T-Shirt Short Sleeve $18, T-Shirt Long
+                Sleeve $22, Hoodie $35, Polo $28, Tote $15, Hat $22) and the
+                price pre-fills. Pick a size from the grouped
                 dropdown (Adult XS–5XL, Child Infant–Youth XL). Type any
                 placement notes in the description box (e.g. "Logo on left
                 chest").
@@ -542,9 +609,10 @@ export default function UserGuide() {
             <h4>Adding stock</h4>
             <ul>
               <li>Click <strong>Add stock</strong> in the top-right.</li>
-              <li>Pick the product (T-Shirt, Hoodie, Polo, etc.) and size from
-              the same dropdowns used on invoices, then type in the color you
-              keep — anything you want, like "Royal Blue" or "Heather Grey."</li>
+              <li>Pick the product (T-Shirt Short Sleeve, T-Shirt Long Sleeve,
+              Hoodie, Polo, Tote, Hat, etc.) and size from the same dropdowns
+              used on invoices, then type in the color you keep — anything you
+              want, like "Royal Blue" or "Heather Grey."</li>
               <li>Set the quantity on hand and the reorder threshold (the
               dashboard alerts you when stock dips at or below it).</li>
               <li>Optional: unit cost, supplier, SKU, notes, and any
@@ -560,6 +628,14 @@ export default function UserGuide() {
               color. A pop-up shows you the exact <strong>Pull List</strong>
               {" "}(what to grab off the shelf) and a{" "}
               <strong>Need-to-Order</strong> list for anything we couldn't cover.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              <strong>Size matching is forgiving.</strong> Exact-size matches
+              are pulled first (T-Shirt L from your T-Shirt L stock). If you
+              left the size blank on the invoice, or if you didn't enter a
+              size on the inventory item (one-size things like Hats and
+              Totes), the matcher still pairs them up so the deduction goes
+              through.
             </p>
             <h4>Low-stock alerts</h4>
             <p>

@@ -273,6 +273,26 @@
     box-shadow: none !important;
   }
 
+  /* Cover page keeps its dark gradient + gold accents on print and forces
+     a page break so the body of the guide starts on a fresh sheet. */
+  .cover-page {
+    background: linear-gradient(135deg, #0b1733 0%, #142454 50%, #1f2f6b 100%) !important;
+    color: #ffffff !important;
+    page-break-after: always;
+    break-after: page;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .cover-page * {
+    color: inherit !important;
+    background: transparent !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .cover-page img {
+    filter: none !important;
+  }
+
   /* Avoid splitting headings or list items across pages. */
   .guide-section {
     break-inside: avoid;
