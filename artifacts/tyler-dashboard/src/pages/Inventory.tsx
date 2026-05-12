@@ -47,6 +47,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Boxes, Plus, Pencil, Trash2, Search, AlertTriangle, X } from "lucide-react";
 
 const PRODUCT_OPTIONS = [
+  "T-Shirt (Short Sleeve)",
+  "T-Shirt (Long Sleeve)",
   "T-Shirt",
   "Hoodie",
   "Polo",
@@ -54,7 +56,6 @@ const PRODUCT_OPTIONS = [
   "Hat",
   "Sweatshirt",
   "Tank Top",
-  "Long Sleeve",
   "Custom",
 ];
 
@@ -81,7 +82,7 @@ interface FormState {
 
 function emptyForm(): FormState {
   return {
-    productType: "T-Shirt",
+    productType: "T-Shirt (Short Sleeve)",
     size: "",
     color: "",
     quantity: 0,

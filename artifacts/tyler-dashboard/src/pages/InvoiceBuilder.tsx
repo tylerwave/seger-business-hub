@@ -58,7 +58,8 @@ import {
 import jsPDF from "jspdf";
 
 const PRODUCT_CATALOG = [
-  { name: "T-Shirt", price: 18 },
+  { name: "T-Shirt (Short Sleeve)", price: 18 },
+  { name: "T-Shirt (Long Sleeve)", price: 22 },
   { name: "Hoodie", price: 35 },
   { name: "Polo", price: 28 },
   { name: "Tote Bag", price: 15 },
@@ -86,7 +87,7 @@ interface DraftItem {
   unitPrice: number;
 }
 
-function newDraftItem(productType = "T-Shirt"): DraftItem {
+function newDraftItem(productType = "T-Shirt (Short Sleeve)"): DraftItem {
   const cat = PRODUCT_CATALOG.find((p) => p.name === productType);
   return {
     productType,
