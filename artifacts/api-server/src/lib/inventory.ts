@@ -86,14 +86,29 @@ export async function consumeInventoryForInvoice(
       let remaining = item.quantity;
       if (remaining <= 0) continue;
 
+      // Match by productType (case-insensitive). Size is a SOFT match: an exact
+      // size match is preferred, but if the invoice line OR the inventory row
+      // has no size set, treat it as a wildcard so one-size products (Hat,
+      // Tote) and "I forgot to pick a size" still deduct correctly. Within the
+      // candidate pool we still prefer exact-size hits before wildcard ones,
+      // and within each tier we pull from the highest-stock color first.
+      const wantSize = norm(item.size);
+      const wantProduct = norm(item.productType);
       const candidates = allRows
-        .filter(
-          (r) =>
-            norm(r.productType) === norm(item.productType) &&
-            norm(r.size) === norm(item.size),
-        )
+        .filter((r) => norm(r.productType) === wantProduct)
+        .filter((r) => {
+          const haveSize = norm(r.size);
+          // exact match, or either side blank → eligible
+          return haveSize === wantSize || haveSize === "" || wantSize === "";
+        })
         .map((r) => touched.get(r.id) ?? r)
-        .sort((a, b) => b.quantity - a.quantity);
+        .sort((a, b) => {
+          // Exact-size matches first, then wildcard matches.
+          const aExact = norm(a.size) === wantSize ? 0 : 1;
+          const bExact = norm(b.size) === wantSize ? 0 : 1;
+          if (aExact !== bExact) return aExact - bExact;
+          return b.quantity - a.quantity;
+        });
 
       for (const cand of candidates) {
         if (remaining <= 0) break;
@@ -189,6 +204,7 @@ export function logConsumeResult(invoiceId: number, result: ConsumeResult): void
       pulled: result.pullList.length,
       shortLines: result.needToOrder.length,
       lowStock: result.lowStockTriggered.length,
+      shorts: result.needToOrder.map((n) => `${n.productType}/${n.size ?? "—"}×${n.quantityShort}`),
     },
     "inventory: consumed for invoice",
   );
