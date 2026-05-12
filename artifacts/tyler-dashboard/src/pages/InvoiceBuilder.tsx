@@ -51,6 +51,9 @@ import {
   FileText,
   BookmarkPlus,
   Printer,
+  PackageCheck,
+  PackageX,
+  Boxes,
 } from "lucide-react";
 import jsPDF from "jspdf";
 
@@ -446,12 +449,22 @@ export default function InvoiceBuilder() {
     return { subtotal, discountAmt, taxRate, tax, total, balanceDue };
   }, [items, taxRatePct, depositPaid, discount]);
 
+  const [pullResult, setPullResult] = useState<{
+    pullList: Array<{ inventoryItemId: number; productType: string; size: string | null; color: string | null; quantityPulled: number }>;
+    needToOrder: Array<{ productType: string; size: string | null; quantityShort: number }>;
+  } | null>(null);
+
   const create = useCreateInvoice({
     mutation: {
       onSuccess: (inv) => {
         queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
         toast({ title: `Invoice ${inv.invoiceNumber} created` });
-        navigate(`/invoices/${inv.id}`);
+        const result = (inv as unknown as { inventory?: typeof pullResult }).inventory;
+        if (result && (result.pullList.length > 0 || result.needToOrder.length > 0)) {
+          setPullResult(result);
+        } else {
+          navigate(`/invoices/${inv.id}`);
+        }
       },
       onError: (e) =>
         toast({ title: "Save failed", description: e.message, variant: "destructive" }),
@@ -1297,6 +1310,93 @@ export default function InvoiceBuilder() {
             <Button onClick={handleSendEmail} disabled={emailInv.isPending || !emailTo}>
               <Mail className="w-4 h-4 mr-1" />
               Send
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pull list / need-to-order dialog */}
+      <Dialog
+        open={pullResult != null}
+        onOpenChange={(open) => {
+          if (!open) {
+            const id = pullResult ? null : null;
+            setPullResult(null);
+            // Navigate to the freshly created invoice once dismissed
+            if (create.data) navigate(`/invoices/${create.data.id}`);
+            void id;
+          }
+        }}
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Boxes className="w-5 h-5 text-primary" /> Inventory pulled for this invoice
+            </DialogTitle>
+            <DialogDescription>
+              Stock has been auto-deducted using the highest-stock color for each product + size.
+            </DialogDescription>
+          </DialogHeader>
+          {pullResult && (
+            <div className="space-y-5 max-h-[60vh] overflow-y-auto">
+              {pullResult.pullList.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold flex items-center gap-1.5 mb-2 text-emerald-600">
+                    <PackageCheck className="w-4 h-4" /> Pull from stock
+                  </h4>
+                  <div className="border rounded-md divide-y">
+                    {pullResult.pullList.map((p, i) => (
+                      <div key={i} className="flex items-center justify-between p-3 text-sm">
+                        <div>
+                          <span className="font-medium">{p.productType}</span>
+                          {p.size && <span className="text-muted-foreground"> · {p.size}</span>}
+                          {p.color && (
+                            <span className="ml-2 inline-flex items-center gap-1.5 text-xs">
+                              <span
+                                className="w-3 h-3 rounded-full border"
+                                style={{ backgroundColor: p.color.toLowerCase() }}
+                              />
+                              {p.color}
+                            </span>
+                          )}
+                        </div>
+                        <span className="font-semibold">×{p.quantityPulled}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {pullResult.needToOrder.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold flex items-center gap-1.5 mb-2 text-amber-600">
+                    <PackageX className="w-4 h-4" /> Need to order
+                  </h4>
+                  <div className="border border-amber-500/40 bg-amber-500/5 rounded-md divide-y divide-amber-500/20">
+                    {pullResult.needToOrder.map((n, i) => (
+                      <div key={i} className="flex items-center justify-between p-3 text-sm">
+                        <div>
+                          <span className="font-medium">{n.productType}</span>
+                          {n.size && <span className="text-muted-foreground"> · {n.size}</span>}
+                        </div>
+                        <span className="font-semibold text-amber-700">short ×{n.quantityShort}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    A low-stock alert email is sent automatically if any item dipped to or below its reorder threshold.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              onClick={() => {
+                if (create.data) navigate(`/invoices/${create.data.id}`);
+                setPullResult(null);
+              }}
+            >
+              Got it
             </Button>
           </DialogFooter>
         </DialogContent>

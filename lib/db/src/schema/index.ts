@@ -12,3 +12,4 @@ export * from "./integrationSync";
 export * from "./builds";
 export * from "./documents";
 export * from "./invoices";
+export * from "./inventory";

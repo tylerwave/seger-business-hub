@@ -231,6 +231,103 @@ export interface StorageQuota {
   totalBytes: number;
 }
 
+export type InventoryItemCustomFields = { [key: string]: unknown };
+
+export interface InventoryItem {
+  id: number;
+  productType: string;
+  /** @nullable */
+  size?: string | null;
+  /** @nullable */
+  color?: string | null;
+  quantity: number;
+  reorderThreshold: number;
+  /** @nullable */
+  unitCost?: number | null;
+  /** @nullable */
+  supplier?: string | null;
+  /** @nullable */
+  sku?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  customFields: InventoryItemCustomFields;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InventoryMovement {
+  id: number;
+  inventoryItemId: number;
+  /** @nullable */
+  invoiceId?: number | null;
+  change: number;
+  reason: string;
+  /** @nullable */
+  notes?: string | null;
+  createdAt: string;
+}
+
+export type InventoryItemDetail = InventoryItem & {
+  movements: InventoryMovement[];
+};
+
+export type InventoryItemInputCustomFields = { [key: string]: unknown };
+
+export interface InventoryItemInput {
+  productType: string;
+  /** @nullable */
+  size?: string | null;
+  /** @nullable */
+  color?: string | null;
+  quantity: number;
+  reorderThreshold?: number;
+  /** @nullable */
+  unitCost?: number | null;
+  /** @nullable */
+  supplier?: string | null;
+  /** @nullable */
+  sku?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  customFields?: InventoryItemInputCustomFields;
+}
+
+export interface PullListEntry {
+  inventoryItemId: number;
+  productType: string;
+  /** @nullable */
+  size?: string | null;
+  /** @nullable */
+  color?: string | null;
+  quantityPulled: number;
+}
+
+export interface NeedToOrderEntry {
+  productType: string;
+  /** @nullable */
+  size?: string | null;
+  quantityShort: number;
+}
+
+export interface InventoryConsumeResult {
+  pullList: PullListEntry[];
+  needToOrder: NeedToOrderEntry[];
+  lowStockTriggered: InventoryItem[];
+}
+
+export interface InvoiceItemConsumeInput {
+  productType: string;
+  /** @nullable */
+  size?: string | null;
+  /** @nullable */
+  color?: string | null;
+  quantity: number;
+}
+
+export interface InventoryConsumeRequest {
+  items: InvoiceItemConsumeInput[];
+}
+
 export interface BuildInput {
   name: string;
   /** @nullable */

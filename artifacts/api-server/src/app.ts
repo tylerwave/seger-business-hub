@@ -6,6 +6,7 @@ import router from "./routes";
 import { logger } from "./lib/logger";
 import { authMiddleware } from "./middlewares/authMiddleware";
 import { startAutoTriage } from "./jobs/autoTriage";
+import { startLowStockAlerts } from "./jobs/lowStockAlerts";
 
 const app: Express = express();
 
@@ -37,5 +38,6 @@ app.use(authMiddleware);
 app.use("/api", router);
 
 startAutoTriage();
+startLowStockAlerts();
 
 export default app;

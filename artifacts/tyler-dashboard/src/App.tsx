@@ -17,6 +17,7 @@ import Documents from "@/pages/Documents";
 import Invoices from "@/pages/Invoices";
 import InvoiceBuilder from "@/pages/InvoiceBuilder";
 import ProductionBoard from "@/pages/ProductionBoard";
+import Inventory from "@/pages/Inventory";
 import Secretary from "@/pages/Secretary";
 import Settings from "@/pages/Settings";
 import UserGuide from "@/pages/UserGuide";
@@ -74,6 +75,7 @@ function App() {
                   <Route path="/invoices/new" component={InvoiceBuilder} />
                   <Route path="/invoices/:id" component={InvoiceBuilder} />
                   <Route path="/production" component={ProductionBoard} />
+                  <Route path="/inventory" component={Inventory} />
                   <Route path="/secretary" component={Secretary} />
                   <Route path="/settings" component={Settings} />
                   <Route path="/guide" component={UserGuide} />

@@ -410,6 +410,214 @@ export const DeleteBuildResponse = zod.object({
   success: zod.boolean(),
 });
 
+export const ListInventoryResponseItem = zod.object({
+  id: zod.number(),
+  productType: zod.string(),
+  size: zod.string().nullish(),
+  color: zod.string().nullish(),
+  quantity: zod.number(),
+  reorderThreshold: zod.number(),
+  unitCost: zod.number().nullish(),
+  supplier: zod.string().nullish(),
+  sku: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  customFields: zod.record(zod.string(), zod.unknown()),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListInventoryResponse = zod.array(ListInventoryResponseItem);
+
+export const CreateInventoryItemBody = zod.object({
+  productType: zod.string(),
+  size: zod.string().nullish(),
+  color: zod.string().nullish(),
+  quantity: zod.number(),
+  reorderThreshold: zod.number().optional(),
+  unitCost: zod.number().nullish(),
+  supplier: zod.string().nullish(),
+  sku: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  customFields: zod.record(zod.string(), zod.unknown()).optional(),
+});
+
+export const CreateInventoryItemResponse = zod.object({
+  id: zod.number(),
+  productType: zod.string(),
+  size: zod.string().nullish(),
+  color: zod.string().nullish(),
+  quantity: zod.number(),
+  reorderThreshold: zod.number(),
+  unitCost: zod.number().nullish(),
+  supplier: zod.string().nullish(),
+  sku: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  customFields: zod.record(zod.string(), zod.unknown()),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const ListLowStockInventoryResponseItem = zod.object({
+  id: zod.number(),
+  productType: zod.string(),
+  size: zod.string().nullish(),
+  color: zod.string().nullish(),
+  quantity: zod.number(),
+  reorderThreshold: zod.number(),
+  unitCost: zod.number().nullish(),
+  supplier: zod.string().nullish(),
+  sku: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  customFields: zod.record(zod.string(), zod.unknown()),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListLowStockInventoryResponse = zod.array(
+  ListLowStockInventoryResponseItem,
+);
+
+export const GetInvoicePullListParams = zod.object({
+  invoiceId: zod.coerce.number(),
+});
+
+export const GetInvoicePullListResponseItem = zod.object({
+  inventoryItemId: zod.number(),
+  productType: zod.string(),
+  size: zod.string().nullish(),
+  color: zod.string().nullish(),
+  quantityPulled: zod.number(),
+});
+export const GetInvoicePullListResponse = zod.array(
+  GetInvoicePullListResponseItem,
+);
+
+export const ConsumeInventoryForInvoiceByIdParams = zod.object({
+  invoiceId: zod.coerce.number(),
+});
+
+export const ConsumeInventoryForInvoiceByIdBody = zod.object({
+  items: zod.array(
+    zod.object({
+      productType: zod.string(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantity: zod.number(),
+    }),
+  ),
+});
+
+export const ConsumeInventoryForInvoiceByIdResponse = zod.object({
+  pullList: zod.array(
+    zod.object({
+      inventoryItemId: zod.number(),
+      productType: zod.string(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantityPulled: zod.number(),
+    }),
+  ),
+  needToOrder: zod.array(
+    zod.object({
+      productType: zod.string(),
+      size: zod.string().nullish(),
+      quantityShort: zod.number(),
+    }),
+  ),
+  lowStockTriggered: zod.array(
+    zod.object({
+      id: zod.number(),
+      productType: zod.string(),
+      size: zod.string().nullish(),
+      color: zod.string().nullish(),
+      quantity: zod.number(),
+      reorderThreshold: zod.number(),
+      unitCost: zod.number().nullish(),
+      supplier: zod.string().nullish(),
+      sku: zod.string().nullish(),
+      notes: zod.string().nullish(),
+      customFields: zod.record(zod.string(), zod.unknown()),
+      createdAt: zod.coerce.date(),
+      updatedAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+export const GetInventoryItemParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetInventoryItemResponse = zod
+  .object({
+    id: zod.number(),
+    productType: zod.string(),
+    size: zod.string().nullish(),
+    color: zod.string().nullish(),
+    quantity: zod.number(),
+    reorderThreshold: zod.number(),
+    unitCost: zod.number().nullish(),
+    supplier: zod.string().nullish(),
+    sku: zod.string().nullish(),
+    notes: zod.string().nullish(),
+    customFields: zod.record(zod.string(), zod.unknown()),
+    createdAt: zod.coerce.date(),
+    updatedAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      movements: zod.array(
+        zod.object({
+          id: zod.number(),
+          inventoryItemId: zod.number(),
+          invoiceId: zod.number().nullish(),
+          change: zod.number(),
+          reason: zod.string(),
+          notes: zod.string().nullish(),
+          createdAt: zod.coerce.date(),
+        }),
+      ),
+    }),
+  );
+
+export const UpdateInventoryItemParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateInventoryItemBody = zod.object({
+  productType: zod.string(),
+  size: zod.string().nullish(),
+  color: zod.string().nullish(),
+  quantity: zod.number(),
+  reorderThreshold: zod.number().optional(),
+  unitCost: zod.number().nullish(),
+  supplier: zod.string().nullish(),
+  sku: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  customFields: zod.record(zod.string(), zod.unknown()).optional(),
+});
+
+export const UpdateInventoryItemResponse = zod.object({
+  id: zod.number(),
+  productType: zod.string(),
+  size: zod.string().nullish(),
+  color: zod.string().nullish(),
+  quantity: zod.number(),
+  reorderThreshold: zod.number(),
+  unitCost: zod.number().nullish(),
+  supplier: zod.string().nullish(),
+  sku: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  customFields: zod.record(zod.string(), zod.unknown()),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const DeleteInventoryItemParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteInventoryItemResponse = zod.object({
+  success: zod.boolean(),
+});
+
 export const ListCallLogsQueryParams = zod.object({
   limit: zod.coerce.number().optional(),
   contactId: zod.coerce.number().optional(),

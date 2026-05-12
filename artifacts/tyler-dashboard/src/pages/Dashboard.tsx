@@ -11,6 +11,7 @@ import {
   useListRecentNotes,
   useAskSecretary,
   useGetProfile,
+  useListLowStockInventory,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,8 @@ import {
   Send,
   MessageSquare,
   ExternalLink,
+  Boxes,
+  AlertTriangle,
 } from "lucide-react";
 import { profileToClient, openExternalMail, clientLabel } from "@/lib/externalMail";
 import { calendarSourceInfo } from "@/lib/calendarSource";
@@ -53,6 +56,7 @@ const itemVariants = {
 export default function Dashboard() {
   const { data: profile } = useGetProfile();
   const { data: summary, isLoading: loadingSummary } = useGetDashboardSummary();
+  const { data: lowStock } = useListLowStockInventory();
   const { data: briefing, isLoading: loadingBriefing } = useGetSecretaryBriefing();
   const { data: todayEvents, isLoading: loadingEvents } = useListTodaysEvents();
   const { data: emails, isLoading: loadingEmails } = useGetEmailsGroupedByPriority();
@@ -220,6 +224,55 @@ export default function Dashboard() {
           </Card>
         ))}
       </motion.div>
+
+      {/* Low-stock inventory alert */}
+      {lowStock && lowStock.length > 0 && (
+        <motion.div variants={itemVariants}>
+          <Card className="border-amber-500/40 bg-amber-500/5">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-full bg-amber-500/15 text-amber-600">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold flex items-center gap-2">
+                      <Boxes className="w-4 h-4" /> Inventory running low
+                    </h3>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      {lowStock.length} {lowStock.length === 1 ? "item is" : "items are"} at or below the reorder threshold.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 mt-3">
+                      {lowStock.slice(0, 8).map((item) => (
+                        <Badge
+                          key={item.id}
+                          variant="outline"
+                          className="border-amber-500/40 text-amber-700 dark:text-amber-300"
+                        >
+                          {item.productType}
+                          {item.size ? ` · ${item.size}` : ""}
+                          {item.color ? ` · ${item.color}` : ""}
+                          <span className="ml-1.5 font-semibold">×{item.quantity}</span>
+                        </Badge>
+                      ))}
+                      {lowStock.length > 8 && (
+                        <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-300">
+                          +{lowStock.length - 8} more
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <Link href="/inventory">
+                  <Button size="sm" variant="outline" className="border-amber-500/40">
+                    Open Inventory <ArrowRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">

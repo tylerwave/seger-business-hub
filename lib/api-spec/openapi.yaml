@@ -44,6 +44,8 @@ tags:
     description: Yellow Rose Invoice Ticketing — invoices, line items, production status
   - name: invoiceTemplates
     description: Reusable invoice templates
+  - name: inventory
+    description: Stock levels per product / size / color, with auto-deduction from invoices
 paths:
   /auth/user:
     get:
@@ -375,6 +377,130 @@ paths:
     delete:
       operationId: deleteBuild
       tags: [builds]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeletedResponse" }
+
+  /inventory:
+    get:
+      operationId: listInventory
+      tags: [inventory]
+      responses:
+        "200":
+          description: Inventory list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/InventoryItem" }
+    post:
+      operationId: createInventoryItem
+      tags: [inventory]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryItemInput" }
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryItem" }
+  /inventory/low-stock:
+    get:
+      operationId: listLowStockInventory
+      tags: [inventory]
+      responses:
+        "200":
+          description: Low-stock items
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/InventoryItem" }
+  /inventory/invoice/{invoiceId}/pull-list:
+    get:
+      operationId: getInvoicePullList
+      tags: [inventory]
+      parameters:
+        - in: path
+          name: invoiceId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Pull list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PullListEntry" }
+  /inventory/invoice/{invoiceId}/consume:
+    post:
+      operationId: consumeInventoryForInvoiceById
+      tags: [inventory]
+      parameters:
+        - in: path
+          name: invoiceId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryConsumeRequest" }
+      responses:
+        "200":
+          description: Consume result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryConsumeResult" }
+  /inventory/{id}:
+    get:
+      operationId: getInventoryItem
+      tags: [inventory]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Inventory detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryItemDetail" }
+    patch:
+      operationId: updateInventoryItem
+      tags: [inventory]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InventoryItemInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InventoryItem" }
+    delete:
+      operationId: deleteInventoryItem
+      tags: [inventory]
       parameters:
         - in: path
           name: id
@@ -1617,6 +1743,114 @@ components:
         documentCount: { type: integer }
         totalBytes: { type: integer }
       required: [documentCount, totalBytes]
+
+    InventoryItem:
+      type: object
+      properties:
+        id: { type: integer }
+        productType: { type: string }
+        size: { type: ["string", "null"] }
+        color: { type: ["string", "null"] }
+        quantity: { type: integer }
+        reorderThreshold: { type: integer }
+        unitCost: { type: ["number", "null"] }
+        supplier: { type: ["string", "null"] }
+        sku: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        customFields:
+          type: object
+          additionalProperties: true
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, productType, quantity, reorderThreshold, customFields, createdAt, updatedAt]
+
+    InventoryMovement:
+      type: object
+      properties:
+        id: { type: integer }
+        inventoryItemId: { type: integer }
+        invoiceId: { type: ["integer", "null"] }
+        change: { type: integer }
+        reason: { type: string }
+        notes: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, inventoryItemId, change, reason, createdAt]
+
+    InventoryItemDetail:
+      allOf:
+        - $ref: "#/components/schemas/InventoryItem"
+        - type: object
+          properties:
+            movements:
+              type: array
+              items: { $ref: "#/components/schemas/InventoryMovement" }
+          required: [movements]
+
+    InventoryItemInput:
+      type: object
+      properties:
+        productType: { type: string }
+        size: { type: ["string", "null"] }
+        color: { type: ["string", "null"] }
+        quantity: { type: integer }
+        reorderThreshold: { type: integer }
+        unitCost: { type: ["number", "null"] }
+        supplier: { type: ["string", "null"] }
+        sku: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        customFields:
+          type: object
+          additionalProperties: true
+      required: [productType, quantity]
+
+    PullListEntry:
+      type: object
+      properties:
+        inventoryItemId: { type: integer }
+        productType: { type: string }
+        size: { type: ["string", "null"] }
+        color: { type: ["string", "null"] }
+        quantityPulled: { type: integer }
+      required: [inventoryItemId, productType, quantityPulled]
+
+    NeedToOrderEntry:
+      type: object
+      properties:
+        productType: { type: string }
+        size: { type: ["string", "null"] }
+        quantityShort: { type: integer }
+      required: [productType, quantityShort]
+
+    InventoryConsumeResult:
+      type: object
+      properties:
+        pullList:
+          type: array
+          items: { $ref: "#/components/schemas/PullListEntry" }
+        needToOrder:
+          type: array
+          items: { $ref: "#/components/schemas/NeedToOrderEntry" }
+        lowStockTriggered:
+          type: array
+          items: { $ref: "#/components/schemas/InventoryItem" }
+      required: [pullList, needToOrder, lowStockTriggered]
+
+    InventoryConsumeRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/InvoiceItemConsumeInput" }
+
+    InvoiceItemConsumeInput:
+      type: object
+      properties:
+        productType: { type: string }
+        size: { type: ["string", "null"] }
+        color: { type: ["string", "null"] }
+        quantity: { type: integer }
+      required: [productType, quantity]
 
     BuildInput:
       type: object

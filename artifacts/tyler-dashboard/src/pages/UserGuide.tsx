@@ -533,6 +533,50 @@ export default function UserGuide() {
             </p>
           </Section>
 
+          <Section title="8.7 Inventory">
+            <p>
+              Inventory tracks every blank you keep on the shelf — by product,
+              size, and color — and automatically deducts stock the moment you
+              save an invoice. Open <strong>Inventory</strong> from the sidebar.
+            </p>
+            <h4>Adding stock</h4>
+            <ul>
+              <li>Click <strong>Add stock</strong> in the top-right.</li>
+              <li>Pick the product (T-Shirt, Hoodie, Polo, etc.) and size from
+              the same dropdowns used on invoices, then type in the color you
+              keep — anything you want, like "Royal Blue" or "Heather Grey."</li>
+              <li>Set the quantity on hand and the reorder threshold (the
+              dashboard alerts you when stock dips at or below it).</li>
+              <li>Optional: unit cost, supplier, SKU, notes, and any
+              <strong> custom fields</strong> you want to track (fabric weight,
+              vendor SKU, lot number — anything).</li>
+            </ul>
+            <h4>How invoices auto-deduct</h4>
+            <p>
+              When you save an invoice, the system looks at each line item's
+              product + size and pulls from the matching inventory bucket with
+              the <strong>highest stock first</strong>. If one color runs out
+              partway through, it automatically spills over to the next-highest
+              color. A pop-up shows you the exact <strong>Pull List</strong>
+              {" "}(what to grab off the shelf) and a{" "}
+              <strong>Need-to-Order</strong> list for anything we couldn't cover.
+            </p>
+            <h4>Low-stock alerts</h4>
+            <p>
+              Anytime an item drops to or below its reorder threshold, the
+              dashboard shows an amber alert across the top, and an{" "}
+              <strong>Inventory Alert</strong> email is sent to
+              yellowroseswag@gmail.com, tyleraisolutions@gmail.com, and
+              dlucas1026@gmail.com so the whole team knows to reorder.
+            </p>
+            <h4>Editing &amp; deleting</h4>
+            <p>
+              Hover any row, click the pencil to edit the count or any field,
+              or the trash icon to send it to the Recycle Bin (it can be
+              restored).
+            </p>
+          </Section>
+
           <Section title="9. Documents">
             <p>
               Documents is your single home for every file that touches the

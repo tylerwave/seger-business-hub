@@ -11,6 +11,8 @@ import { z } from "zod";
 import { sendGmailMessage } from "../lib/gmail";
 import { isDemoMode } from "../lib/demoMode";
 import { logger } from "../lib/logger";
+import { consumeInventoryForInvoice, logConsumeResult, type ConsumeResult } from "../lib/inventory";
+import { triggerLowStockAlertsNow } from "../jobs/lowStockAlerts";
 
 const router: IRouter = Router();
 
@@ -214,7 +216,20 @@ router.post("/invoices", async (req, res, next) => {
       );
     }
     const full = await loadInvoiceWithItems(inv.id);
-    res.json(full);
+    let inventoryResult: ConsumeResult | null = null;
+    try {
+      inventoryResult = await consumeInventoryForInvoice(inv.id, parsed.items);
+      logConsumeResult(inv.id, inventoryResult);
+      if (inventoryResult.lowStockTriggered.length > 0) {
+        // Fire-and-forget: send the low-stock alert immediately.
+        triggerLowStockAlertsNow().catch((err) =>
+          logger.warn({ err }, "low-stock alert (post-invoice) failed"),
+        );
+      }
+    } catch (err) {
+      logger.warn({ err, invoiceId: inv.id }, "inventory consume failed");
+    }
+    res.json({ ...full, inventory: inventoryResult });
   } catch (e) {
     next(e);
   }
@@ -282,7 +297,19 @@ router.patch("/invoices/:id", async (req, res, next) => {
       );
     }
     const full = await loadInvoiceWithItems(id);
-    res.json(full);
+    let inventoryResult: ConsumeResult | null = null;
+    try {
+      inventoryResult = await consumeInventoryForInvoice(id, parsed.items);
+      logConsumeResult(id, inventoryResult);
+      if (inventoryResult.lowStockTriggered.length > 0) {
+        triggerLowStockAlertsNow().catch((err) =>
+          logger.warn({ err }, "low-stock alert (post-invoice-update) failed"),
+        );
+      }
+    } catch (err) {
+      logger.warn({ err, invoiceId: id }, "inventory consume (update) failed");
+    }
+    res.json({ ...full, inventory: inventoryResult });
   } catch (e) {
     next(e);
   }
