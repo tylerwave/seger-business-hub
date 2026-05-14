@@ -1,8 +1,13 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "5ZHJT2zheSDCFlM1WzWOq"
 uri = "file://artifacts/tyler-dashboard/public/tyler-ai-logo-new.png"
 type = "image"
 title = "tyler ai solutions logo"
+
+[[outputs]]
+id = "akEetyWES80bkbTwywXIV"
+uri = "file://.local/exports/invoice-ticketing.zip"
+type = "unspecified"
+title = "Invoice Ticketing + Production Board — portable bundle"
