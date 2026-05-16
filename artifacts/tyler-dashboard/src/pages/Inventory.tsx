@@ -61,6 +61,7 @@ const PRODUCT_OPTIONS = [
 
 const ADULT_SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
 const CHILD_SIZES = ["YXS", "YS", "YM", "YL", "YXL"];
+const STYLE_OPTIONS = ["Crew Neck", "V-Neck", "Women", "Child"];
 
 interface CustomFieldRow {
   key: string;
@@ -70,6 +71,7 @@ interface CustomFieldRow {
 interface FormState {
   productType: string;
   size: string;
+  style: string;
   color: string;
   quantity: number;
   reorderThreshold: number;
@@ -84,6 +86,7 @@ function emptyForm(): FormState {
   return {
     productType: "T-Shirt (Short Sleeve)",
     size: "",
+    style: "",
     color: "",
     quantity: 0,
     reorderThreshold: 5,
@@ -96,13 +99,18 @@ function emptyForm(): FormState {
 }
 
 function fromItem(it: InventoryItem): FormState {
-  const cfRows: CustomFieldRow[] = Object.entries(it.customFields ?? {}).map(([k, v]) => ({
-    key: k,
-    value: v == null ? "" : String(v),
-  }));
+  // Style is stored inside customFields under the "Style" key so it survives
+  // without a DB migration. Pull it out so the form's dedicated dropdown can
+  // edit it, and keep the rest as free-form custom rows.
+  const cfEntries = Object.entries(it.customFields ?? {});
+  const styleEntry = cfEntries.find(([k]) => k.toLowerCase() === "style");
+  const cfRows: CustomFieldRow[] = cfEntries
+    .filter(([k]) => k.toLowerCase() !== "style")
+    .map(([k, v]) => ({ key: k, value: v == null ? "" : String(v) }));
   return {
     productType: it.productType,
     size: it.size ?? "",
+    style: styleEntry ? String(styleEntry[1] ?? "") : "",
     color: it.color ?? "",
     quantity: it.quantity,
     reorderThreshold: it.reorderThreshold,
@@ -177,9 +185,11 @@ export default function Inventory() {
     for (const row of form.customFields) {
       const k = row.key.trim();
       if (!k) continue;
+      if (k.toLowerCase() === "style") continue; // reserved — handled below
       const num = Number(row.value);
       cf[k] = row.value.trim() === "" ? null : Number.isFinite(num) && row.value.trim() !== "" && /^-?\d+(\.\d+)?$/.test(row.value.trim()) ? num : row.value;
     }
+    if (form.style.trim()) cf["Style"] = form.style.trim();
     return {
       productType: form.productType.trim(),
       size: form.size.trim() || null,
@@ -344,6 +354,7 @@ export default function Inventory() {
                   <tr>
                     <th className="text-left p-3">Product</th>
                     <th className="text-left p-3">Size</th>
+                    <th className="text-left p-3">Style</th>
                     <th className="text-left p-3">Color</th>
                     <th className="text-right p-3">On hand</th>
                     <th className="text-right p-3">Reorder ≤</th>
@@ -360,6 +371,15 @@ export default function Inventory() {
                       <tr key={it.id} className={low ? "bg-amber-500/5" : ""}>
                         <td className="p-3 font-medium">{it.productType}</td>
                         <td className="p-3">{it.size ?? "—"}</td>
+                        <td className="p-3 text-muted-foreground">
+                          {(() => {
+                            const s = (it.customFields ?? {}) as Record<string, string | number | null>;
+                            const styleKey = Object.keys(s).find((k) => k.toLowerCase() === "style");
+                            return styleKey && s[styleKey] != null && String(s[styleKey]).trim() !== ""
+                              ? String(s[styleKey])
+                              : "—";
+                          })()}
+                        </td>
                         <td className="p-3">
                           {it.color ? (
                             <span className="inline-flex items-center gap-1.5">
@@ -447,6 +467,21 @@ export default function Inventory() {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-1.5">
+                <Label htmlFor="i-style">Style</Label>
+                <Select
+                  value={form.style || "__none"}
+                  onValueChange={(v) => setForm({ ...form, style: v === "__none" ? "" : v })}
+                >
+                  <SelectTrigger id="i-style"><SelectValue placeholder="Any / unspecified" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">Any / unspecified</SelectItem>
+                    {STYLE_OPTIONS.map((s) => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="i-color">Color</Label>
                 <Input
