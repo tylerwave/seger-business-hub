@@ -8,7 +8,7 @@ export const inventoryItemsTable = pgTable("inventory_items", {
   size: text("size"),
   color: text("color"),
   quantity: integer("quantity").notNull().default(0),
-  reorderThreshold: integer("reorder_threshold").notNull().default(5),
+  reorderThreshold: integer("reorder_threshold").notNull().default(1),
   unitCost: real("unit_cost"),
   supplier: text("supplier"),
   sku: text("sku"),

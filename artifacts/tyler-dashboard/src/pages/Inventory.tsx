@@ -89,7 +89,7 @@ function emptyForm(): FormState {
     style: "",
     color: "",
     quantity: 0,
-    reorderThreshold: 5,
+    reorderThreshold: 1,
     unitCost: "",
     supplier: "",
     sku: "",
