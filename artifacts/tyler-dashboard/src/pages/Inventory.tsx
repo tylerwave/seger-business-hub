@@ -277,9 +277,32 @@ export default function Inventory() {
             Stock levels per product, size, and color. Auto-deducted when invoices are saved.
           </p>
         </div>
-        <Button onClick={openNew}>
-          <Plus className="w-4 h-4 mr-2" /> Add stock
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={async () => {
+              if (!confirm("Set the reorder threshold to 1 for every item in inventory?")) return;
+              try {
+                const res = await fetch("/api/inventory/reset-thresholds", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ threshold: 1 }),
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = (await res.json()) as { updated: number; threshold: number };
+                toast({ title: `Reset ${data.updated} item${data.updated === 1 ? "" : "s"} to threshold ${data.threshold}` });
+                invalidate();
+              } catch (e) {
+                toast({ title: "Couldn't reset thresholds", description: (e as Error).message, variant: "destructive" });
+              }
+            }}
+          >
+            Reset all thresholds to 1
+          </Button>
+          <Button onClick={openNew}>
+            <Plus className="w-4 h-4 mr-2" /> Add stock
+          </Button>
+        </div>
       </div>
 
       {/* KPIs */}

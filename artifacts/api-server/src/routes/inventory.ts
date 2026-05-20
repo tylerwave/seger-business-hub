@@ -38,6 +38,26 @@ router.get("/inventory", async (_req, res, next) => {
   }
 });
 
+// One-shot owner action: set every live inventory row's reorder threshold to a
+// single global value (default 1). Used from the Inventory page "Reset all
+// thresholds" button.
+router.post("/inventory/reset-thresholds", async (req, res, next) => {
+  try {
+    const body = z
+      .object({ threshold: z.number().int().min(0).optional() })
+      .parse(req.body ?? {});
+    const threshold = body.threshold ?? 1;
+    const rows = await db
+      .update(inventoryItemsTable)
+      .set({ reorderThreshold: threshold, updatedAt: new Date() })
+      .where(isNull(inventoryItemsTable.deletedAt))
+      .returning({ id: inventoryItemsTable.id });
+    res.json({ updated: rows.length, threshold });
+  } catch (e) {
+    next(e);
+  }
+});
+
 router.get("/inventory/low-stock", async (_req, res, next) => {
   try {
     const rows = await listLowStock();
@@ -67,7 +87,7 @@ router.post("/inventory", async (req, res, next) => {
         size: data.size ?? null,
         color: data.color ?? null,
         quantity: data.quantity,
-        reorderThreshold: data.reorderThreshold ?? 5,
+        reorderThreshold: data.reorderThreshold ?? 1,
         unitCost: data.unitCost ?? null,
         supplier: data.supplier ?? null,
         sku: data.sku ?? null,
