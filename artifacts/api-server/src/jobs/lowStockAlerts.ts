@@ -16,8 +16,19 @@ const ALERT_BODY =
 const POLL_INTERVAL_MS = 30 * 60 * 1000; // every 30 minutes
 let timer: NodeJS.Timeout | null = null;
 
+function alertsDisabled(): boolean {
+  // Temporary kill-switch. Set INVENTORY_ALERTS_ENABLED="false" (or "0") on the
+  // deployment to pause low-stock emails without removing the code path.
+  const v = (process.env["INVENTORY_ALERTS_ENABLED"] ?? "").trim().toLowerCase();
+  return v === "false" || v === "0" || v === "no" || v === "off";
+}
+
 async function runOnce(): Promise<void> {
   try {
+    if (alertsDisabled()) {
+      logger.info({}, "low-stock alerts disabled via INVENTORY_ALERTS_ENABLED");
+      return;
+    }
     const lowStock = await listLowStock();
     if (lowStock.length === 0) return;
 

@@ -43,3 +43,4 @@ channel = "stable-25_05"
 
 [userenv.shared]
 OWNER_EMAIL = "yellowroseswag@gmail.com,anthonytyler63@gmail.com,tyleraisolutions@gmail.com,dlucas1026@gmail.com,pbealy@gmail.com,Tyler5785@comcast.net"
+INVENTORY_ALERTS_ENABLED = "false"
