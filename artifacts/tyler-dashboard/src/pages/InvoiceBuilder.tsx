@@ -330,28 +330,21 @@ function buildPdf(args: {
     }
   }
 
-  // Payment options — yellow ovals with black text, centered above the footer.
+  // Payment options — plain centered text above the footer.
   {
     const badgeY = 716;
-    const rx = 120;
-    const ry = 19;
-    const gap = 20;
-    const leftCx = W / 2 - rx - gap / 2;
-    const rightCx = W / 2 + rx + gap / 2;
-    const badges: Array<{ cx: number; label: string }> = [
-      { cx: leftCx, label: "Cash App: $YellowRoseSwag25" },
-      { cx: rightCx, label: "Venmo: @Seger-Tyler-1" },
-    ];
-    doc.setDrawColor(20, 20, 20);
-    doc.setLineWidth(1);
-    doc.setFillColor(247, 199, 24);
+    const gap = 40;
+    const labelLeft = "Cash App: $YellowRoseSwag25";
+    const labelRight = "Venmo: @Seger-Tyler-1";
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     doc.setTextColor(0, 0, 0);
-    for (const b of badges) {
-      doc.ellipse(b.cx, badgeY, rx, ry, "FD");
-      doc.text(b.label, b.cx, badgeY + 4, { align: "center" });
-    }
+    const wLeft = doc.getTextWidth(labelLeft);
+    const wRight = doc.getTextWidth(labelRight);
+    const totalW = wLeft + gap + wRight;
+    const startX = W / 2 - totalW / 2;
+    doc.text(labelLeft, startX, badgeY, { align: "left" });
+    doc.text(labelRight, startX + wLeft + gap, badgeY, { align: "left" });
   }
 
   doc.setFontSize(9);
