@@ -330,7 +330,32 @@ function buildPdf(args: {
     }
   }
 
+  // Payment options — yellow ovals with black text, centered above the footer.
+  {
+    const badgeY = 716;
+    const rx = 120;
+    const ry = 19;
+    const gap = 20;
+    const leftCx = W / 2 - rx - gap / 2;
+    const rightCx = W / 2 + rx + gap / 2;
+    const badges: Array<{ cx: number; label: string }> = [
+      { cx: leftCx, label: "Cash App: $YellowRoseSwag25" },
+      { cx: rightCx, label: "Venmo: @Seger-Tyler-1" },
+    ];
+    doc.setDrawColor(20, 20, 20);
+    doc.setLineWidth(1);
+    doc.setFillColor(247, 199, 24);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(0, 0, 0);
+    for (const b of badges) {
+      doc.ellipse(b.cx, badgeY, rx, ry, "FD");
+      doc.text(b.label, b.cx, badgeY + 4, { align: "center" });
+    }
+  }
+
   doc.setFontSize(9);
+  doc.setFont("helvetica", "normal");
   doc.setTextColor(140, 140, 150);
   doc.text("Thank you for your business — Yellow Rose Swag & Design", W / 2, 760, {
     align: "center",
