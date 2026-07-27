@@ -283,9 +283,11 @@ export async function sendGmailMessage(opts: {
   await assertSenderIsAllowed();
   const to = escapeHeader(opts.to);
   const subject = escapeHeader(opts.subject);
-  // Display name is intentionally NOT sent in a `From:` header — Gmail fills that
-  // from the authenticated account. Including a malformed `From: <name only>`
-  // causes Gmail to reject the message.
+  // Business sender address. Gmail honors this From header only when the
+  // authenticated account IS this address or has it as a verified
+  // "Send mail as" alias; otherwise Gmail overwrites it with the
+  // authenticated account's address.
+  const fromHeader = `"Yellow Rose Swag & Design" <yellowroseswag@gmail.com>`;
 
   if (!to) throw new Error("Recipient address is required");
 
@@ -297,6 +299,7 @@ export async function sendGmailMessage(opts: {
 
   if (!hasAttachments) {
     const headers: string[] = [];
+    headers.push(`From: ${fromHeader}`);
     headers.push(`To: ${encodeHeaderValue(to)}`);
     headers.push(`Subject: ${encodeHeaderValue(subject)}`);
     headers.push("MIME-Version: 1.0");
@@ -306,6 +309,7 @@ export async function sendGmailMessage(opts: {
   } else {
     const boundary = `=_yr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     const lines: string[] = [];
+    lines.push(`From: ${fromHeader}`);
     lines.push(`To: ${encodeHeaderValue(to)}`);
     lines.push(`Subject: ${encodeHeaderValue(subject)}`);
     lines.push("MIME-Version: 1.0");
