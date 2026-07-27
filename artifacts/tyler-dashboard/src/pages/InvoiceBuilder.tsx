@@ -1299,6 +1299,10 @@ export default function InvoiceBuilder() {
           </DialogHeader>
           <div className="space-y-3">
             <div>
+              <Label>From</Label>
+              <Input type="email" value="yellowroseswag@gmail.com" readOnly className="bg-muted/50" />
+            </div>
+            <div>
               <Label>To</Label>
               <Input
                 type="email"
