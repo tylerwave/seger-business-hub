@@ -1,0 +1,1 @@
+- [Dependency security updates](dependency-security.md) — constrain auto-fix overrides and remove unpatched glob dependencies rather than suppressing advisories.
