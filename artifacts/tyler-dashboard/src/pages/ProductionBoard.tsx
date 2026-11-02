@@ -22,6 +22,8 @@ const STAGES = [
   { id: "Delivered", label: "Delivered", accent: "border-sky-500/40 bg-sky-500/5" },
 ] as const;
 
+type InvoiceDocument = Invoice & { documentType: "invoice" | "quote"; invoiceNumber: string | null };
+
 function fmtMoney(n: number): string {
   return n.toLocaleString(undefined, { style: "currency", currency: "USD" });
 }
@@ -52,7 +54,7 @@ export default function ProductionBoard() {
   const grouped = useMemo(() => {
     const map = new Map<string, Invoice[]>();
     for (const s of STAGES) map.set(s.id, []);
-    for (const inv of invoices as Invoice[]) {
+    for (const inv of (invoices as InvoiceDocument[]).filter((item) => item.documentType === "invoice")) {
       const arr = map.get(inv.productionStatus) ?? map.get("Pending")!;
       arr.push(inv);
     }
@@ -115,7 +117,7 @@ export default function ProductionBoard() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-xs font-mono text-amber-400 truncate">
-                            {inv.invoiceNumber}
+                            {inv.invoiceNumber ?? "—"}
                           </p>
                           <p className="font-semibold text-sm truncate">
                             {inv.customerName}

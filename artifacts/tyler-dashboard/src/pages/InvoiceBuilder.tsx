@@ -3,7 +3,9 @@ import { Link, useLocation, useRoute } from "wouter";
 import {
   useGetInvoice,
   useCreateInvoice,
+  useCreateQuote,
   useUpdateInvoice,
+  useConvertQuoteToInvoice,
   useEmailInvoice,
   useListContacts,
   useListInvoiceTemplates,
@@ -15,6 +17,7 @@ import {
   type Contact,
   type InvoiceItemInput,
   type InvoiceTemplate,
+  type InvoiceWithItems,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,6 +59,12 @@ import {
   Boxes,
 } from "lucide-react";
 import jsPDF from "jspdf";
+
+type DocumentInvoice = InvoiceWithItems & {
+  documentType: "invoice" | "quote";
+  invoiceNumber: string | null;
+  quoteNumber: string | null;
+};
 
 const PRODUCT_CATALOG = [
   { name: "T-Shirt (Short Sleeve)", price: 18 },
@@ -108,7 +117,8 @@ function todayIso(): string {
 }
 
 function buildPdf(args: {
-  invoiceNumber: string;
+  documentNumber: string;
+  documentLabel: "Invoice" | "Quote";
   issueDate: string;
   dueDate: string | null;
   customerName: string;
@@ -131,6 +141,7 @@ function buildPdf(args: {
   const W = 612;
   const H = 792;
   const isReceipt = args.mode === "receipt";
+  const isQuote = args.documentLabel === "Quote" && !isReceipt;
 
   if (args.logoDataUrl) {
     try {
@@ -178,12 +189,12 @@ function buildPdf(args: {
     doc.text("RECEIPT", W - 56, 64, { align: "right" });
   } else {
     doc.setTextColor(180, 130, 30);
-    doc.text("INVOICE", W - 56, 64, { align: "right" });
+    doc.text(args.documentLabel.toUpperCase(), W - 56, 64, { align: "right" });
   }
   doc.setFontSize(11);
   doc.setTextColor(60, 60, 80);
   doc.setFont("helvetica", "normal");
-  doc.text(`# ${args.invoiceNumber}`, W - 56, 84, { align: "right" });
+  doc.text(`# ${args.documentNumber}`, W - 56, 84, { align: "right" });
   doc.text(
     `Issued: ${new Date(args.issueDate).toLocaleDateString()}`,
     W - 56,
@@ -192,7 +203,7 @@ function buildPdf(args: {
   );
   if (args.dueDate)
     doc.text(
-      `Due: ${new Date(args.dueDate).toLocaleDateString()}`,
+      `${isQuote ? "Offer valid until" : "Due"}: ${new Date(args.dueDate).toLocaleDateString()}`,
       W - 56,
       114,
       { align: "right" }
@@ -281,21 +292,28 @@ function buildPdf(args: {
   doc.text("Total", labelX, y, { align: "right" });
   doc.text(fmtMoney(args.total), valueX, y, { align: "right" });
   y += 16;
-  doc.setFont("helvetica", "normal");
-  doc.text(isReceipt ? "Amount paid" : "Deposit paid", labelX, y, { align: "right" });
-  doc.text(fmtMoney(isReceipt ? args.total : args.depositPaid), valueX, y, {
-    align: "right",
-  });
-  y += 16;
-  doc.setFont("helvetica", "bold");
-  if (isReceipt) {
-    doc.setTextColor(34, 139, 87);
-    doc.text("Paid in full", labelX, y, { align: "right" });
-    doc.text(fmtMoney(0), valueX, y, { align: "right" });
-  } else {
+  if (isQuote) {
+    doc.setFont("helvetica", "bold");
     doc.setTextColor(180, 130, 30);
-    doc.text("Balance due", labelX, y, { align: "right" });
-    doc.text(fmtMoney(args.balanceDue), valueX, y, { align: "right" });
+    doc.text("Due upon acceptance", labelX, y, { align: "right" });
+    doc.text(fmtMoney(args.total), valueX, y, { align: "right" });
+  } else {
+    doc.setFont("helvetica", "normal");
+    doc.text(isReceipt ? "Amount paid" : "Deposit paid", labelX, y, { align: "right" });
+    doc.text(fmtMoney(isReceipt ? args.total : args.depositPaid), valueX, y, {
+      align: "right",
+    });
+    y += 16;
+    doc.setFont("helvetica", "bold");
+    if (isReceipt) {
+      doc.setTextColor(34, 139, 87);
+      doc.text("Paid in full", labelX, y, { align: "right" });
+      doc.text(fmtMoney(0), valueX, y, { align: "right" });
+    } else {
+      doc.setTextColor(180, 130, 30);
+      doc.text("Balance due", labelX, y, { align: "right" });
+      doc.text(fmtMoney(args.balanceDue), valueX, y, { align: "right" });
+    }
   }
 
   if (isReceipt) {
@@ -335,7 +353,7 @@ function buildPdf(args: {
   }
 
   // Payment options — plain centered text above the footer.
-  {
+  if (!isQuote) {
     const badgeY = 716;
     const gap = 40;
     const labelLeft = "Cash App: $YellowRoseSwag25";
@@ -371,12 +389,13 @@ export default function InvoiceBuilder() {
   const [, navigate] = useLocation();
   const editId = matchEdit && params?.id !== "new" ? Number(params.id) : null;
   const isEdit = editId != null && !Number.isNaN(editId);
+  const requestedQuote = !isEdit && new URLSearchParams(window.location.search).get("type") === "quote";
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const { data: existing } = useGetInvoice(editId ?? 0, {
-    query: { enabled: isEdit, queryKey: ["invoice", editId] as const },
+    query: { enabled: isEdit, queryKey: getGetInvoiceQueryKey(editId ?? 0) },
   });
   const { data: contacts = [] } = useListContacts();
   const { data: templates = [] } = useListInvoiceTemplates();
@@ -422,6 +441,7 @@ export default function InvoiceBuilder() {
   const [items, setItems] = useState<DraftItem[]>([newDraftItem()]);
 
   const [savedNumber, setSavedNumber] = useState<string | null>(null);
+  const [documentType, setDocumentType] = useState<"invoice" | "quote">(requestedQuote ? "quote" : "invoice");
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
@@ -433,6 +453,8 @@ export default function InvoiceBuilder() {
   useEffect(() => {
     if (!isEdit || !existing) return;
     setContactId(existing.contactId ?? null);
+    const document = existing as DocumentInvoice;
+    setDocumentType(document.documentType);
     setCustomerName(existing.customerName);
     setCustomerEmail(existing.customerEmail ?? "");
     setCustomerPhone(existing.customerPhone ?? "");
@@ -457,7 +479,7 @@ export default function InvoiceBuilder() {
           }))
         : [newDraftItem()],
     );
-    setSavedNumber(existing.invoiceNumber);
+    setSavedNumber(document.documentType === "quote" ? document.quoteNumber : document.invoiceNumber);
   }, [isEdit, existing]);
 
   const totals = useMemo(() => {
@@ -481,6 +503,9 @@ export default function InvoiceBuilder() {
     mutation: {
       onSuccess: (inv) => {
         queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetInvoiceQueryKey(inv.id) });
+        setDocumentType("invoice");
+        setSavedNumber(inv.invoiceNumber);
         toast({ title: `Invoice ${inv.invoiceNumber} created` });
         const result = (inv as unknown as { inventory?: typeof pullResult }).inventory;
         if (result && (result.pullList.length > 0 || result.needToOrder.length > 0)) {
@@ -494,24 +519,59 @@ export default function InvoiceBuilder() {
     },
   });
 
+  const createQuote = useCreateQuote({
+    mutation: {
+      onSuccess: (quote) => {
+        const document = quote as DocumentInvoice;
+        queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetInvoiceQueryKey(document.id) });
+        setDocumentType("quote");
+        setSavedNumber(document.quoteNumber);
+        toast({ title: `Quote ${document.quoteNumber} created` });
+        navigate(`/invoices/${document.id}`);
+      },
+      onError: (e) =>
+        toast({ title: "Quote save failed", description: e.message, variant: "destructive" }),
+    },
+  });
+
   const update = useUpdateInvoice({
     mutation: {
       onSuccess: (inv) => {
         queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
         if (isEdit && editId)
           queryClient.invalidateQueries({ queryKey: getGetInvoiceQueryKey(editId) });
-        toast({ title: `Invoice ${inv.invoiceNumber} saved` });
+        const document = inv as DocumentInvoice;
+        setDocumentType(document.documentType);
+        setSavedNumber(document.documentType === "quote" ? document.quoteNumber : document.invoiceNumber);
+        toast({ title: `${document.documentType === "quote" ? "Quote" : "Invoice"} saved` });
       },
-      onError: (e) =>
+      onError: (e: Error) =>
         toast({ title: "Save failed", description: e.message, variant: "destructive" }),
+    },
+  });
+
+  const convertQuote = useConvertQuoteToInvoice({
+    mutation: {
+      onSuccess: (inv: DocumentInvoice) => {
+        queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+        if (editId) queryClient.invalidateQueries({ queryKey: getGetInvoiceQueryKey(editId) });
+        setDocumentType("invoice");
+        setSavedNumber(inv.invoiceNumber);
+        toast({ title: `Quote accepted · Invoice ${inv.invoiceNumber} created` });
+      },
+      onError: (e: Error) =>
+        toast({ title: "Conversion failed", description: e.message, variant: "destructive" }),
     },
   });
 
   const emailInv = useEmailInvoice({
     mutation: {
       onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+        if (editId) queryClient.invalidateQueries({ queryKey: getGetInvoiceQueryKey(editId) });
         setEmailDialogOpen(false);
-        toast({ title: "Invoice emailed", description: "PDF attached and sent via Gmail." });
+        toast({ title: `${documentType === "quote" ? "Quote" : "Invoice"} emailed`, description: "PDF attached and sent via Gmail." });
       },
       onError: (e) =>
         toast({ title: "Email failed", description: e.message, variant: "destructive" }),
@@ -579,14 +639,19 @@ export default function InvoiceBuilder() {
     };
     if (isEdit && editId) {
       update.mutate({ id: editId, data });
+    } else if (requestedQuote || documentType === "quote") {
+      createQuote.mutate({ data });
     } else {
       create.mutate({ data });
     }
   };
 
+  const documentLabel = documentType === "quote" ? "Quote" : "Invoice";
+  const currentDocumentNumber = savedNumber ?? (documentType === "quote" ? "DRAFT" : `${todayPrefix()}-NN`);
   const generatePdf = (mode: "invoice" | "receipt" = "invoice"): jsPDF =>
     buildPdf({
-      invoiceNumber: savedNumber ?? "DRAFT",
+      documentNumber: currentDocumentNumber,
+      documentLabel,
       issueDate: new Date(issueDate).toISOString(),
       dueDate: dueDate ? new Date(dueDate).toISOString() : null,
       customerName,
@@ -607,8 +672,12 @@ export default function InvoiceBuilder() {
     });
 
   const handleDownloadPdf = () => {
+    if (documentType === "quote" && !savedNumber) {
+      toast({ title: "Save quote first", description: "Save the quote to assign its quote number before downloading." });
+      return;
+    }
     const doc = generatePdf("invoice");
-    doc.save(`${savedNumber ?? "invoice"}.pdf`);
+    doc.save(`${savedNumber ?? (documentType === "quote" ? "quote" : "invoice")}.pdf`);
   };
 
   const handleDownloadReceipt = () => {
@@ -617,6 +686,10 @@ export default function InvoiceBuilder() {
   };
 
   const handlePrintInvoice = () => {
+    if (documentType === "quote" && !savedNumber) {
+      toast({ title: "Save quote first", description: "Save the quote to assign its quote number before printing." });
+      return;
+    }
     const doc = generatePdf("invoice");
     try {
       (doc as any).autoPrint();
@@ -629,7 +702,7 @@ export default function InvoiceBuilder() {
       toast({
         title: "Pop-up blocked",
         description:
-          "Allow pop-ups for this site to print, or download the invoice PDF and print it from your device.",
+          `Allow pop-ups for this site to print, or download the ${documentLabel.toLowerCase()} PDF and print it from your device.`,
         variant: "destructive",
       });
     }
@@ -641,17 +714,19 @@ export default function InvoiceBuilder() {
       return;
     }
     setEmailTo(customerEmail);
-    setEmailSubject(
-      `Invoice ${savedNumber ?? ""} from Yellow Rose Swag & Design`.trim()
-    );
+    setEmailSubject(`${documentLabel} ${savedNumber ?? ""} from Yellow Rose Swag & Design`.trim());
     setEmailBody(
-      `Hi ${customerName.split(" ")[0] || "there"},\n\nAttached is your invoice ${savedNumber ?? ""} for ${fmtMoney(totals.total)}. Please review and let me know if you have any questions.\n\nThank you!\nSeger Tyler\nYellow Rose Swag & Design`,
+      `Hi ${customerName.split(" ")[0] || "there"},\n\nAttached is your ${documentLabel.toLowerCase()} ${savedNumber ?? ""} for ${fmtMoney(totals.total)}. Please review and let me know if you have any questions.\n\nThank you!\nSeger Tyler\nYellow Rose Swag & Design`,
     );
     setEmailDialogOpen(true);
   };
 
   const handleSendEmail = () => {
     if (!editId) return;
+    if (!savedNumber) {
+      toast({ title: `Save ${documentLabel.toLowerCase()} first`, description: "A document number is required before sending." });
+      return;
+    }
     const doc = generatePdf();
     const dataUri = doc.output("datauristring");
     const base64 = dataUri.split(",")[1] ?? "";
@@ -662,7 +737,7 @@ export default function InvoiceBuilder() {
         subject: emailSubject,
         body: emailBody,
         pdfBase64: base64,
-        pdfFilename: `${savedNumber ?? "invoice"}.pdf`,
+        pdfFilename: `${savedNumber}.pdf`,
       },
     });
   };
@@ -739,22 +814,22 @@ export default function InvoiceBuilder() {
           />
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
-              {isEdit ? `Invoice ${savedNumber ?? ""}` : "New Invoice"}
+              {isEdit ? `${documentLabel} ${savedNumber ?? ""}` : requestedQuote ? "Prepare quote" : "New Invoice"}
             </h1>
             <p className="text-sm text-muted-foreground">
               {isEdit
-                ? "Edit line items, status, and customer info."
-                : "Build a new invoice. We'll generate the number on save."}
+                ? documentType === "quote" ? "Refine the offer, then send it for customer approval." : "Edit line items, status, and customer info."
+                : requestedQuote ? "Prepare a customer-ready offer. A quote number is assigned when saved." : "Build a new invoice. We'll generate the number on save."}
             </p>
           </div>
         </div>
         <div className="flex flex-col items-end gap-2">
           <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-right">
             <div className="text-[10px] uppercase tracking-widest text-amber-300/80">
-              Invoice #
+              {documentLabel} #
             </div>
             <div className="font-mono text-lg font-bold text-amber-200 tabular-nums">
-              {savedNumber ?? `${todayPrefix()}-NN`}
+              {savedNumber ?? (documentType === "quote" ? "Assigned on save" : `${todayPrefix()}-NN`)}
             </div>
           </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -840,9 +915,9 @@ export default function InvoiceBuilder() {
             variant="outline"
             size="sm"
             onClick={handleDownloadReceipt}
-            disabled={paymentStatus !== "Paid"}
+            disabled={documentType === "quote" || paymentStatus !== "Paid"}
             title={
-              paymentStatus === "Paid"
+              documentType === "quote" ? "Receipts are available for paid invoices only" : paymentStatus === "Paid"
                 ? "Download paid receipt"
                 : "Set Payment status to Paid to enable"
             }
@@ -859,7 +934,7 @@ export default function InvoiceBuilder() {
             variant="outline"
             size="sm"
             onClick={handlePrintInvoice}
-            title="Open the invoice and trigger the print dialog"
+            title={`Open the ${documentLabel.toLowerCase()} and trigger the print dialog`}
           >
             <Printer className="w-4 h-4 mr-1" />
             Print
@@ -868,14 +943,25 @@ export default function InvoiceBuilder() {
             variant="outline"
             size="sm"
             onClick={openEmailDialog}
-            disabled={!isEdit}
+            disabled={!isEdit || !savedNumber}
           >
             <Mail className="w-4 h-4 mr-1" />
-            Email
+            Email {documentLabel}
           </Button>
-          <Button onClick={handleSave} disabled={create.isPending || update.isPending}>
+          {isEdit && documentType === "quote" && (
+            <Button
+              variant="secondary"
+              onClick={() => editId && convertQuote.mutate({ id: editId })}
+              disabled={convertQuote.isPending}
+              title="Accept this quote and create its production invoice"
+            >
+              <FileText className="w-4 h-4 mr-1" />
+              {convertQuote.isPending ? "Converting…" : "Accept & create invoice"}
+            </Button>
+          )}
+          <Button onClick={handleSave} disabled={create.isPending || createQuote.isPending || update.isPending}>
             <Save className="w-4 h-4 mr-1" />
-            Save
+            {createQuote.isPending ? "Saving quote…" : `Save ${documentLabel.toLowerCase()}`}
           </Button>
         </div>
         </div>
@@ -946,7 +1032,7 @@ export default function InvoiceBuilder() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Status & Dates</CardTitle>
+            <CardTitle className="text-base">{documentType === "quote" ? "Quote Dates" : "Status & Dates"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div>
@@ -958,43 +1044,47 @@ export default function InvoiceBuilder() {
               />
             </div>
             <div>
-              <Label>Due date</Label>
+              <Label>{documentType === "quote" ? "Offer valid until" : "Due date"}</Label>
               <Input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
               />
             </div>
-            <div>
-              <Label>Production stage</Label>
-              <Select value={productionStatus} onValueChange={setProductionStatus}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PRODUCTION_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Payment status</Label>
-              <Select value={paymentStatus} onValueChange={setPaymentStatus}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAYMENT_STATUSES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {documentType !== "quote" && (
+              <>
+                <div>
+                  <Label>Production stage</Label>
+                  <Select value={productionStatus} onValueChange={setProductionStatus}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRODUCTION_STATUSES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Payment status</Label>
+                  <Select value={paymentStatus} onValueChange={setPaymentStatus}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PAYMENT_STATUSES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -1262,23 +1352,32 @@ export default function InvoiceBuilder() {
               <span className="font-semibold">Total</span>
               <span className="tabular-nums font-bold">{fmtMoney(totals.total)}</span>
             </div>
-            <div className="flex justify-between items-center gap-2">
-              <span className="text-muted-foreground">Deposit paid</span>
-              <Input
-                type="number"
-                min={0}
-                step="0.01"
-                value={depositPaid}
-                onChange={(e) => setDepositPaid(Math.max(0, Number(e.target.value) || 0))}
-                className="w-28 h-8 text-right tabular-nums"
-              />
-            </div>
-            <div className="flex justify-between border-t pt-2">
-              <span className="font-semibold text-amber-500">Balance due</span>
-              <span className="tabular-nums font-bold text-amber-500">
-                {fmtMoney(totals.balanceDue)}
-              </span>
-            </div>
+            {documentType === "quote" ? (
+              <div className="flex justify-between border-t pt-2">
+                <span className="font-semibold text-amber-500">Due upon acceptance</span>
+                <span className="tabular-nums font-bold text-amber-500">{fmtMoney(totals.total)}</span>
+              </div>
+            ) : (
+              <>
+                <div className="flex justify-between items-center gap-2">
+                  <span className="text-muted-foreground">Deposit paid</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={depositPaid}
+                    onChange={(e) => setDepositPaid(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-28 h-8 text-right tabular-nums"
+                  />
+                </div>
+                <div className="flex justify-between border-t pt-2">
+                  <span className="font-semibold text-amber-500">Balance due</span>
+                  <span className="tabular-nums font-bold text-amber-500">
+                    {fmtMoney(totals.balanceDue)}
+                  </span>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -1286,9 +1385,9 @@ export default function InvoiceBuilder() {
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>Email invoice with PDF</DialogTitle>
+          <DialogTitle>Email {documentLabel.toLowerCase()} with PDF</DialogTitle>
             <DialogDescription>
-              Sends through your connected Gmail account with the PDF attached.
+            Sends your {documentLabel.toLowerCase()} PDF through the connected Gmail account.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">

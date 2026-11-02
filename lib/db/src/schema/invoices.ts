@@ -4,7 +4,9 @@ import { z } from "zod/v4";
 
 export const invoicesTable = pgTable("invoices", {
   id: serial("id").primaryKey(),
-  invoiceNumber: text("invoice_number").notNull().unique(),
+  documentType: text("document_type").notNull().default("invoice"),
+  invoiceNumber: text("invoice_number").unique(),
+  quoteNumber: text("quote_number").unique(),
   contactId: integer("contact_id"),
   customerName: text("customer_name").notNull(),
   customerEmail: text("customer_email"),

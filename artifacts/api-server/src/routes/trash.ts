@@ -11,7 +11,7 @@ import {
   documentsTable,
   invoicesTable,
 } from "@workspace/db";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -130,7 +130,7 @@ router.get("/trash", async (_req, res, next) => {
       db
         .select({
           id: invoicesTable.id,
-          title: invoicesTable.invoiceNumber,
+          title: sql<string>`case when ${invoicesTable.documentType} = 'quote' then ${invoicesTable.quoteNumber} else ${invoicesTable.invoiceNumber} end`,
           subtitle: invoicesTable.customerName,
           deletedAt: invoicesTable.deletedAt,
         })

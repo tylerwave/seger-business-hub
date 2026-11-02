@@ -1294,6 +1294,21 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/InvoiceWithItems" }
+  /quotes:
+    post:
+      operationId: createQuote
+      tags: [invoices]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoiceInput" }
+      responses:
+        "200":
+          description: Quote created without assigning an invoice number
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceWithItems" }
   /invoices/{id}:
     get:
       operationId: getInvoice
@@ -1362,6 +1377,25 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/InvoiceWithItems" }
+  /invoices/{id}/accept-quote:
+    post:
+      operationId: convertQuoteToInvoice
+      tags: [invoices]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Accepted quote converted to an invoice
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvoiceWithItems" }
+        "404":
+          description: Quote not found
+        "409":
+          description: Record is not an open quote
   /invoices/{id}/duplicate:
     post:
       operationId: duplicateInvoice
@@ -2230,7 +2264,9 @@ components:
       type: object
       properties:
         id: { type: integer }
-        invoiceNumber: { type: string }
+        documentType: { type: string, enum: [invoice, quote] }
+        invoiceNumber: { type: ["string", "null"] }
+        quoteNumber: { type: ["string", "null"] }
         contactId: { type: ["integer", "null"] }
         customerName: { type: string }
         customerEmail: { type: ["string", "null"] }
@@ -2251,7 +2287,7 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
       required:
-        [id, invoiceNumber, customerName, issueDate, subtotal, discount, taxRate, tax, total, depositPaid, balanceDue, paymentStatus, productionStatus, createdAt, updatedAt]
+        [id, documentType, invoiceNumber, quoteNumber, customerName, issueDate, subtotal, discount, taxRate, tax, total, depositPaid, balanceDue, paymentStatus, productionStatus, createdAt, updatedAt]
 
     InvoiceWithItems:
       allOf:

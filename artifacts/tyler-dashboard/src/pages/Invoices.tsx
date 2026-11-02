@@ -39,6 +39,8 @@ import {
   Trash2,
   Pencil,
   ChevronRight,
+  ChevronDown,
+  FileText,
 } from "lucide-react";
 
 const PRODUCTION_STATUSES = [
@@ -66,6 +68,12 @@ const PAYMENT_COLORS: Record<string, string> = {
   Refunded: "bg-slate-500/15 text-slate-300 border-slate-500/30",
 };
 
+type InvoiceDocument = Invoice & {
+  documentType: "invoice" | "quote";
+  invoiceNumber: string | null;
+  quoteNumber: string | null;
+};
+
 function fmtMoney(n: number): string {
   return n.toLocaleString(undefined, { style: "currency", currency: "USD" });
 }
@@ -86,6 +94,7 @@ export default function Invoices() {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [quotesOpen, setQuotesOpen] = useState(false);
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
@@ -114,11 +123,12 @@ export default function Invoices() {
 
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
-    return (invoices as Invoice[]).filter((inv) => {
+    return (invoices as InvoiceDocument[]).filter((inv) => {
       if (statusFilter !== "all" && inv.productionStatus !== statusFilter) return false;
       if (!s) return true;
       return (
-        inv.invoiceNumber.toLowerCase().includes(s) ||
+        (inv.invoiceNumber ?? "").toLowerCase().includes(s) ||
+        (inv.quoteNumber ?? "").toLowerCase().includes(s) ||
         inv.customerName.toLowerCase().includes(s) ||
         (inv.customerEmail ?? "").toLowerCase().includes(s)
       );
@@ -126,7 +136,7 @@ export default function Invoices() {
   }, [invoices, search, statusFilter]);
 
   const summary = useMemo(() => {
-    const list = invoices as Invoice[];
+    const list = (invoices as InvoiceDocument[]).filter((i) => i.documentType === "invoice");
     const open = list.filter((i) => i.productionStatus !== "Delivered");
     const outstanding = list.reduce((sum, i) => sum + i.balanceDue, 0);
     const monthRevenue = list
@@ -138,6 +148,8 @@ export default function Invoices() {
       .reduce((sum, i) => sum + i.total, 0);
     return { total: list.length, open: open.length, outstanding, monthRevenue };
   }, [invoices]);
+  const invoiceRows = filtered.filter((inv) => (inv as InvoiceDocument).documentType === "invoice");
+  const quoteRows = filtered.filter((inv) => (inv as InvoiceDocument).documentType === "quote") as InvoiceDocument[];
 
   return (
     <div className="space-y-6">
@@ -145,10 +157,10 @@ export default function Invoices() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
             <Receipt className="w-7 h-7 text-amber-500" />
-            Invoice Ticketing
+            Invoices & Quotes
           </h1>
           <p className="text-muted-foreground mt-1">
-            Build, track, and email Yellow Rose invoices end-to-end.
+            Prepare customer offers, then carry approved orders into production.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -156,6 +168,12 @@ export default function Invoices() {
             <Button variant="outline">
               Production Board
               <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          </Link>
+          <Link href="/invoices/new?type=quote">
+            <Button variant="outline">
+              <FileText className="w-4 h-4 mr-2" />
+              New Quote
             </Button>
           </Link>
           <Link href="/invoices/new">
@@ -179,7 +197,7 @@ export default function Invoices() {
           <div className="relative flex-1 min-w-[240px]">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search by invoice #, customer, or email…"
+              placeholder="Search by document number, customer, or email…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"
@@ -213,14 +231,14 @@ export default function Invoices() {
         <Card>
           <CardContent className="py-12 text-center">
             <Receipt className="w-10 h-10 mx-auto text-muted-foreground/60" />
-            <p className="mt-3 font-medium">No invoices match your filters</p>
+            <p className="mt-3 font-medium">No documents match your filters</p>
             <p className="text-sm text-muted-foreground">
-              Create your first invoice to get started.
+            Start with a quote for an offer or create an invoice for a confirmed order.
             </p>
-            <Link href="/invoices/new">
+            <Link href="/invoices/new?type=quote">
               <Button className="mt-4">
-                <Plus className="w-4 h-4 mr-2" />
-                New Invoice
+                <FileText className="w-4 h-4 mr-2" />
+                Create a quote
               </Button>
             </Link>
           </CardContent>
@@ -228,7 +246,7 @@ export default function Invoices() {
       )}
 
       <div className="space-y-2">
-        {filtered.map((inv) => (
+        {invoiceRows.map((inv) => (
           <Card key={inv.id} className="hover:bg-accent/30 transition-colors">
             <CardContent className="p-4 flex items-center gap-4">
               <Link href={`/invoices/${inv.id}`} className="flex-1 min-w-0 flex items-center gap-4">
@@ -237,7 +255,7 @@ export default function Invoices() {
                     Invoice
                   </span>
                   <span className="text-xs font-mono font-bold text-amber-300 truncate w-full text-center">
-                    {inv.invoiceNumber}
+                    {inv.invoiceNumber ?? "—"}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
@@ -295,7 +313,7 @@ export default function Invoices() {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Move to Recycle Bin?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Invoice {inv.invoiceNumber} for {inv.customerName} will be moved to
+                         Invoice {inv.invoiceNumber ?? "—"} for {inv.customerName} will be moved to
                         the Recycle Bin. You can restore it from there.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -315,6 +333,52 @@ export default function Invoices() {
           </Card>
         ))}
       </div>
+      {quoteRows.length > 0 && (
+        <section className="space-y-3">
+          <button
+            type="button"
+            data-testid="button-toggle-quotes"
+            onClick={() => setQuotesOpen((open) => !open)}
+            className="flex w-full items-center justify-between rounded-xl border bg-card px-4 py-3 text-left hover:bg-accent/30"
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <FileText className="h-4 w-4 text-amber-600" />
+              Quotes <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">{quoteRows.length}</span>
+            </span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${quotesOpen ? "rotate-180" : ""}`} />
+          </button>
+          {quotesOpen && quoteRows.map((quote) => (
+            <Card key={quote.id} className="border-amber-500/20 hover:bg-accent/30 transition-colors" data-testid={`row-quote-${quote.id}`}>
+              <CardContent className="flex items-center gap-4 p-4">
+                <Link href={`/invoices/${quote.id}`} className="flex min-w-0 flex-1 items-center gap-4">
+                  <div className="hidden w-20 shrink-0 flex-col items-center rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 sm:flex">
+                    <span className="text-[10px] uppercase tracking-wider text-amber-700">Quote</span>
+                    <span className="w-full truncate text-center font-mono text-xs font-bold">{quote.quoteNumber ?? "Pending"}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-semibold">{quote.customerName}</span>
+                      <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700">Awaiting approval</Badge>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      Prepared {fmtDate(quote.issueDate)}{quote.customerEmail ? ` · ${quote.customerEmail}` : ""}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-sm font-semibold tabular-nums">{fmtMoney(quote.total)}</div>
+                    <div className="text-xs text-muted-foreground">Offer total</div>
+                  </div>
+                </Link>
+                <Link href={`/invoices/${quote.id}`}>
+                  <Button size="icon" variant="ghost" title="Edit quote" data-testid={`button-edit-quote-${quote.id}`}>
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+          ))}
+        </section>
+      )}
     </div>
   );
 }
