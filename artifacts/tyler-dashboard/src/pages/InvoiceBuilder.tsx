@@ -166,6 +166,10 @@ function buildPdf(args: {
   doc.setFontSize(10);
   doc.setTextColor(90, 90, 110);
   doc.text("Elgin, SC · 318-829-7479 · yellowroseswag@gmail.com", textStartX, y);
+  doc.setTextColor(50, 100, 170);
+  doc.textWithLink("https://yellowroseswag.com/", textStartX, y + 14, {
+    url: "https://yellowroseswag.com/",
+  });
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(28);
