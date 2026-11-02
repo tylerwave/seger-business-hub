@@ -9,6 +9,7 @@ import projectsRouter from "./projects";
 import buildsRouter from "./builds";
 import documentsRouter from "./documents";
 import invoicesRouter from "./invoices";
+import quoteApprovalRouter from "./quoteApproval";
 import inventoryRouter from "./inventory";
 import notesRouter from "./notes";
 import trashRouter from "./trash";
@@ -27,6 +28,7 @@ const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(authRouter);
+router.use(quoteApprovalRouter);
 
 router.use(requireOwner);
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import {
   useGetInvoice,
+  useGetQuoteAcceptance,
   useCreateInvoice,
   useCreateQuote,
   useUpdateInvoice,
@@ -397,6 +398,9 @@ export default function InvoiceBuilder() {
   const { data: existing } = useGetInvoice(editId ?? 0, {
     query: { enabled: isEdit, queryKey: getGetInvoiceQueryKey(editId ?? 0) },
   });
+  const { data: acceptance } = useGetQuoteAcceptance(editId ?? 0, {
+    query: { enabled: isEdit, refetchInterval: 15000, refetchOnWindowFocus: true },
+  });
   const { data: contacts = [] } = useListContacts();
   const { data: templates = [] } = useListInvoiceTemplates();
 
@@ -567,11 +571,12 @@ export default function InvoiceBuilder() {
 
   const emailInv = useEmailInvoice({
     mutation: {
-      onSuccess: () => {
+      onSuccess: (result) => {
         queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
         if (editId) queryClient.invalidateQueries({ queryKey: getGetInvoiceQueryKey(editId) });
         setEmailDialogOpen(false);
-        toast({ title: `${documentType === "quote" ? "Quote" : "Invoice"} emailed`, description: "PDF attached and sent via Gmail." });
+        const note = (result as { note?: string }).note;
+        toast({ title: note ? "Demo email not sent" : `${documentType === "quote" ? "Quote" : "Invoice"} emailed`, description: note ?? (documentType === "quote" ? "Saved quote approval link sent via Gmail. It expires in 7 days." : "PDF attached and sent via Gmail.") });
       },
       onError: (e) =>
         toast({ title: "Email failed", description: e.message, variant: "destructive" }),
@@ -726,7 +731,7 @@ export default function InvoiceBuilder() {
     setEmailTo(customerEmail);
     setEmailSubject(`${documentLabel} ${savedNumber ?? ""} from Yellow Rose Swag & Design`.trim());
     setEmailBody(
-      `Hi ${customerName.split(" ")[0] || "there"},\n\nAttached is your ${documentLabel.toLowerCase()} ${savedNumber ?? ""} for ${fmtMoney(totals.total)}. Please review and let me know if you have any questions.\n\nThank you!\nSeger Tyler\nYellow Rose Swag & Design`,
+      `Hi ${(documentType === "quote" ? existing?.customerName : customerName)?.split(" ")[0] || "there"},\n\n${documentType === "quote" ? `Please review your saved quote ${savedNumber ?? ""} for ${fmtMoney(existing?.total ?? 0)} using the secure approval link below.` : `Attached is your invoice ${savedNumber ?? ""} for ${fmtMoney(totals.total)}.`} Please let me know if you have any questions.\n\nThank you!\nSeger Tyler\nYellow Rose Swag & Design`,
     );
     setEmailDialogOpen(true);
   };
@@ -748,6 +753,7 @@ export default function InvoiceBuilder() {
         body: emailBody,
         pdfBase64: base64,
         pdfFilename: `${savedNumber}.pdf`,
+        approvalPageUrl: documentType === "quote" ? new URL(`${import.meta.env.BASE_URL}review-quote`, window.location.origin).href : undefined,
       },
     });
   };
@@ -809,6 +815,17 @@ export default function InvoiceBuilder() {
         className="pointer-events-none select-none fixed inset-0 m-auto h-[60vh] w-[60vh] max-w-none object-contain opacity-[0.04] z-0"
       />
       <div className="relative z-10 space-y-6">
+      {acceptance?.offer.receipt && (
+        <Card>
+          <CardHeader><CardTitle>Customer accepted this quote</CardTitle></CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p>{acceptance.signerName} accepted {acceptance.offer.quoteNumber} for {fmtMoney(acceptance.offer.total)} on {new Date(acceptance.offer.receipt.acceptedAt).toLocaleString()}.</p>
+            <p>Link sent to {acceptance.recipient}. Invoice {acceptance.offer.receipt.invoiceNumber} was created unpaid.</p>
+            <p className="text-muted-foreground">{acceptance.acceptanceText}</p>
+            {documentType === "quote" && <Button variant="outline" onClick={() => queryClient.invalidateQueries({ queryKey: getGetInvoiceQueryKey(editId ?? 0) })}>Load accepted invoice</Button>}
+          </CardContent>
+        </Card>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link href="/invoices">
@@ -1395,9 +1412,11 @@ export default function InvoiceBuilder() {
       <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
-          <DialogTitle>Email {documentLabel.toLowerCase()} with PDF</DialogTitle>
+          <DialogTitle>{documentType === "quote" ? "Email quote for approval" : "Email invoice with PDF"}</DialogTitle>
             <DialogDescription>
-            Sends your {documentLabel.toLowerCase()} PDF through the connected Gmail account.
+            {documentType === "quote"
+              ? "Sends a secure approval link for the last saved quote through Gmail. Unsaved changes are not included. The link expires in 7 days; saving changes or sending a new link invalidates the old one. No PDF is attached."
+              : "Sends your invoice PDF through the connected Gmail account."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">

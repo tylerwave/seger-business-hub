@@ -83,7 +83,12 @@ import type {
   ProjectFolder,
   ProjectFolderInput,
   ProjectFolderNode,
+  PublicQuoteOffer,
   PullListEntry,
+  QuoteAcceptanceEvidence,
+  QuoteApprovalAcceptance,
+  QuoteApprovalReceipt,
+  QuoteApprovalToken,
   SecretaryAskInput,
   SecretaryBriefing,
   SecretaryReply,
@@ -7438,6 +7443,101 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getUpdateInvoiceStatusMutationOptions(options), queryClient);
     }
 
+export const getGetQuoteAcceptanceUrl = (id: number,) => {
+
+
+
+
+  return `/api/invoices/${id}/quote-acceptance`
+}
+
+export const getQuoteAcceptance = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<QuoteAcceptanceEvidence | null> => {
+
+  return customFetch<QuoteAcceptanceEvidence | null>(getGetQuoteAcceptanceUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuoteAcceptanceQueryKey = (id: number,) => {
+    return [
+    `/api/invoices/${id}/quote-acceptance`
+    ] as const;
+    }
+
+
+export const getGetQuoteAcceptanceQueryOptions = <TData = Awaited<ReturnType<typeof getQuoteAcceptance>>, TError = ErrorType<unknown>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuoteAcceptance>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuoteAcceptanceQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuoteAcceptance>>> = ({ signal }) => getQuoteAcceptance(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuoteAcceptance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetQuoteAcceptanceQueryResult = NonNullable<Awaited<ReturnType<typeof getQuoteAcceptance>>>
+export type GetQuoteAcceptanceQueryError = ErrorType<unknown>
+
+
+export function useGetQuoteAcceptance<TData = Awaited<ReturnType<typeof getQuoteAcceptance>>, TError = ErrorType<unknown>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuoteAcceptance>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuoteAcceptance>>,
+          TError,
+          Awaited<ReturnType<typeof getQuoteAcceptance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuoteAcceptance<TData = Awaited<ReturnType<typeof getQuoteAcceptance>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuoteAcceptance>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuoteAcceptance>>,
+          TError,
+          Awaited<ReturnType<typeof getQuoteAcceptance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuoteAcceptance<TData = Awaited<ReturnType<typeof getQuoteAcceptance>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuoteAcceptance>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetQuoteAcceptance<TData = Awaited<ReturnType<typeof getQuoteAcceptance>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuoteAcceptance>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetQuoteAcceptanceQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getConvertQuoteToInvoiceUrl = (id: number,) => {
 
 
@@ -7655,6 +7755,170 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getEmailInvoiceMutationOptions(options), queryClient);
+    }
+
+export const getViewQuoteApprovalUrl = () => {
+
+
+
+
+  return `/api/public/quote-approval/view`
+}
+
+export const viewQuoteApproval = async (quoteApprovalToken: QuoteApprovalToken, options?: Parameters<typeof customFetch>[1]): Promise<PublicQuoteOffer> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PublicQuoteOffer>(getViewQuoteApprovalUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quoteApprovalToken)
+  }
+);}
+
+
+
+
+
+export const getViewQuoteApprovalMutationKey = () => ['viewQuoteApproval'] as const;
+
+export const getViewQuoteApprovalMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof viewQuoteApproval>>, TError,ViewQuoteApprovalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof viewQuoteApproval>>, TError,ViewQuoteApprovalMutationVariables, TContext> => {
+
+const mutationKey = getViewQuoteApprovalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof viewQuoteApproval>>, ViewQuoteApprovalMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  viewQuoteApproval(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ViewQuoteApprovalMutationResult = NonNullable<Awaited<ReturnType<typeof viewQuoteApproval>>>
+    export type ViewQuoteApprovalMutationBody = BodyType<QuoteApprovalToken>
+    export type ViewQuoteApprovalMutationError = ErrorType<void>
+    export type ViewQuoteApprovalMutationVariables = {data: BodyType<QuoteApprovalToken>}
+
+    export const useViewQuoteApproval = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof viewQuoteApproval>>, TError,ViewQuoteApprovalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof viewQuoteApproval>>,
+        TError,
+        ViewQuoteApprovalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getViewQuoteApprovalMutationOptions(options), queryClient);
+    }
+
+export const getAcceptQuoteApprovalUrl = () => {
+
+
+
+
+  return `/api/public/quote-approval/accept`
+}
+
+export const acceptQuoteApproval = async (quoteApprovalAcceptance: QuoteApprovalAcceptance, options?: Parameters<typeof customFetch>[1]): Promise<QuoteApprovalReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuoteApprovalReceipt>(getAcceptQuoteApprovalUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quoteApprovalAcceptance)
+  }
+);}
+
+
+
+
+
+export const getAcceptQuoteApprovalMutationKey = () => ['acceptQuoteApproval'] as const;
+
+export const getAcceptQuoteApprovalMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptQuoteApproval>>, TError,AcceptQuoteApprovalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptQuoteApproval>>, TError,AcceptQuoteApprovalMutationVariables, TContext> => {
+
+const mutationKey = getAcceptQuoteApprovalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptQuoteApproval>>, AcceptQuoteApprovalMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  acceptQuoteApproval(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptQuoteApprovalMutationResult = NonNullable<Awaited<ReturnType<typeof acceptQuoteApproval>>>
+    export type AcceptQuoteApprovalMutationBody = BodyType<QuoteApprovalAcceptance>
+    export type AcceptQuoteApprovalMutationError = ErrorType<void>
+    export type AcceptQuoteApprovalMutationVariables = {data: BodyType<QuoteApprovalAcceptance>}
+
+    export const useAcceptQuoteApproval = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptQuoteApproval>>, TError,AcceptQuoteApprovalMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof acceptQuoteApproval>>,
+        TError,
+        AcceptQuoteApprovalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAcceptQuoteApprovalMutationOptions(options), queryClient);
     }
 
 export const getListInvoiceTemplatesUrl = () => {

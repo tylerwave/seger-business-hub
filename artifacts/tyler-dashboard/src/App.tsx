@@ -23,6 +23,7 @@ import Settings from "@/pages/Settings";
 import UserGuide from "@/pages/UserGuide";
 import Trash from "@/pages/Trash";
 import Login from "@/pages/Login";
+import QuoteApproval from "@/pages/QuoteApproval";
 import AccessDenied from "@/pages/AccessDenied";
 import { DemoBanner } from "@/components/layout/DemoBanner";
 
@@ -60,6 +61,9 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Switch>
+              <Route path="/review-quote" component={QuoteApproval} />
+              <Route>
             <AuthGate>
               <Shell>
                 <Switch>
@@ -84,6 +88,8 @@ function App() {
                 </Switch>
               </Shell>
             </AuthGate>
+              </Route>
+            </Switch>
           </WouterRouter>
           <Toaster />
         </TooltipProvider>

@@ -5,6 +5,65 @@
  * Yellow Rose Swag & Design, LLC Dashboard API
  * OpenAPI spec version: 0.1.0
  */
+export interface PublicQuoteItem {
+  productType: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  size: string | null;
+  /** @nullable */
+  color: string | null;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface QuoteApprovalReceipt {
+  invoiceNumber: string;
+  acceptedAt: string;
+}
+
+export interface PublicQuoteOffer {
+  quoteNumber: string;
+  customerName: string;
+  issueDate: string;
+  /** @nullable */
+  dueDate: string | null;
+  subtotal: number;
+  discount: number;
+  taxRate: number;
+  tax: number;
+  total: number;
+  /** @nullable */
+  notes: string | null;
+  items: PublicQuoteItem[];
+  expiresAt: string;
+  receipt: QuoteApprovalReceipt | null;
+}
+
+export interface QuoteAcceptanceEvidence {
+  signerName: string;
+  recipient: string;
+  acceptanceText: string;
+  offer: PublicQuoteOffer;
+}
+
+export interface QuoteApprovalToken {
+  /** @pattern ^[a-f0-9]{64}$ */
+  token: string;
+}
+
+export interface QuoteApprovalAcceptance {
+  /** @pattern ^[a-f0-9]{64}$ */
+  token: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  signerName: string;
+  agreed: true;
+}
+
 export interface AuthUser {
   id: string;
   /** @nullable */
@@ -800,6 +859,8 @@ export interface InvoiceStatusPatch {
 }
 
 export interface InvoiceEmailInput {
+  /** Required for quotes. Customer-facing review page on the app origin; server appends a scoped token fragment. */
+  approvalPageUrl?: string;
   to: string;
   subject: string;
   body: string;

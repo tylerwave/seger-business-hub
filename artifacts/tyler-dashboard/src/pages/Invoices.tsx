@@ -88,7 +88,9 @@ function fmtDate(iso: string | null | undefined): string {
 }
 
 export default function Invoices() {
-  const { data: invoices = [], isLoading } = useListInvoices();
+  const { data: invoices = [], isLoading } = useListInvoices({
+    query: { refetchInterval: 30000, refetchOnWindowFocus: true },
+  });
   const queryClient = useQueryClient();
   const { toast } = useToast();
 

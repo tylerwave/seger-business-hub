@@ -5,14 +5,18 @@ import {
   invoiceItemsTable,
   invoiceTemplatesTable,
   contactsTable,
+  quoteApprovalsTable,
 } from "@workspace/db";
-import { and, asc, desc, eq, isNull, like } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, isNotNull, like } from "drizzle-orm";
 import { z } from "zod";
+import { GetQuoteAcceptanceResponse } from "@workspace/api-zod";
 import { sendGmailMessage } from "../lib/gmail";
 import { isDemoMode } from "../lib/demoMode";
 import { logger } from "../lib/logger";
 import { consumeInventoryForInvoice, logConsumeResult, type ConsumeResult } from "../lib/inventory";
 import { triggerLowStockAlertsNow } from "../jobs/lowStockAlerts";
+import { loadInvoiceWithItems, nextInvoiceNumber, lockInvoice, convertLockedQuote, consumeConvertedQuote } from "../lib/quoteConversion";
+import { issueApproval, publicOffer } from "../lib/quoteApproval";
 
 const router: IRouter = Router();
 
@@ -79,29 +83,6 @@ function derivePaymentStatus(deposit: number, total: number, current?: string | 
   return "Deposit";
 }
 
-async function nextInvoiceNumber(): Promise<string> {
-  const now = new Date();
-  const yy = now.getFullYear().toString().slice(2);
-  const mm = (now.getMonth() + 1).toString().padStart(2, "0");
-  const dd = now.getDate().toString().padStart(2, "0");
-  const prefix = `${yy}${mm}${dd}`;
-  const recent = await db
-    .select({ invoiceNumber: invoicesTable.invoiceNumber })
-    .from(invoicesTable)
-    .where(like(invoicesTable.invoiceNumber, `${prefix}%`));
-  let max = 0;
-  for (const r of recent) {
-    if (
-      r.invoiceNumber?.startsWith(prefix) &&
-      r.invoiceNumber.length >= prefix.length + 2
-    ) {
-      const tail = parseInt(r.invoiceNumber.slice(prefix.length), 10);
-      if (!isNaN(tail) && tail > max) max = tail;
-    }
-  }
-  return `${prefix}${(max + 1).toString().padStart(2, "0")}`;
-}
-
 async function nextQuoteNumber(): Promise<string> {
   const now = new Date();
   const yy = now.getFullYear().toString().slice(2);
@@ -123,20 +104,6 @@ async function nextQuoteNumber(): Promise<string> {
     }
   }
   return `${prefix}${(max + 1).toString().padStart(2, "0")}`;
-}
-
-async function loadInvoiceWithItems(id: number) {
-  const [invoice] = await db
-    .select()
-    .from(invoicesTable)
-    .where(and(eq(invoicesTable.id, id), isNull(invoicesTable.deletedAt)));
-  if (!invoice) return null;
-  const items = await db
-    .select()
-    .from(invoiceItemsTable)
-    .where(eq(invoiceItemsTable.invoiceId, id))
-    .orderBy(asc(invoiceItemsTable.sortOrder), asc(invoiceItemsTable.id));
-  return { ...invoice, items };
 }
 
 // ---------- Invoices ----------
@@ -168,6 +135,18 @@ router.get("/invoices/:id", async (req, res, next) => {
   }
 });
 
+router.get("/invoices/:id/quote-acceptance", async (req, res, next) => {
+  try {
+    const id = z.coerce.number().int().positive().parse(req.params["id"]);
+    const [evidence] = await db.select().from(quoteApprovalsTable)
+      .where(and(eq(quoteApprovalsTable.invoiceId, id), isNotNull(quoteApprovalsTable.acceptedAt)));
+    res.json(GetQuoteAcceptanceResponse.parse(evidence ? {
+      signerName: evidence.signerName, recipient: evidence.recipient,
+      acceptanceText: evidence.acceptanceText, offer: publicOffer(evidence),
+    } : null));
+  } catch (err) { next(err); }
+});
+
 async function fillCustomerFromContact(input: InvoiceInput) {
   if (input.contactId == null) return input;
   const [c] = await db
@@ -196,11 +175,12 @@ router.post("/invoices", async (req, res, next) => {
       deposit = totals.total;
       totals.balanceDue = 0;
     }
-    const invoiceNumber = await nextInvoiceNumber();
     const issueDate = parsed.issueDate ? new Date(parsed.issueDate) : new Date();
     const dueDate = parsed.dueDate ? new Date(parsed.dueDate) : null;
 
-    const [inv] = await db
+    const inv = await db.transaction(async tx => {
+      const invoiceNumber = await nextInvoiceNumber(tx);
+      const [created] = await tx
       .insert(invoicesTable)
       .values({
         documentType: "invoice",
@@ -225,6 +205,8 @@ router.post("/invoices", async (req, res, next) => {
         notes: parsed.notes ?? null,
       })
       .returning();
+      return created;
+    });
     if (!inv) throw new Error("Insert failed");
 
     if (parsed.items.length > 0) {
@@ -324,10 +306,11 @@ router.post("/quotes", async (req, res, next) => {
 router.patch("/invoices/:id", async (req, res, next) => {
   try {
     const id = z.coerce.number().parse(req.params["id"]);
-    const existing = await loadInvoiceWithItems(id);
+    const existing = await db.transaction(async tx => {
+    await lockInvoice(tx, id);
+    const existing = await loadInvoiceWithItems(id, tx);
     if (!existing) {
-      res.status(404).json({ error: "Not found" });
-      return;
+      throw Object.assign(new Error("Not found"), { status: 404 });
     }
     const parsed = await fillCustomerFromContact(invoiceInputSchema.parse(req.body));
     const isQuote = existing.documentType === "quote";
@@ -345,7 +328,7 @@ router.patch("/invoices/:id", async (req, res, next) => {
     const issueDate = parsed.issueDate ? new Date(parsed.issueDate) : existing.issueDate;
     const dueDate = parsed.dueDate === undefined ? existing.dueDate : parsed.dueDate ? new Date(parsed.dueDate) : null;
 
-    await db
+    await tx
       .update(invoicesTable)
       .set({
         contactId: parsed.contactId ?? null,
@@ -371,9 +354,9 @@ router.patch("/invoices/:id", async (req, res, next) => {
       })
       .where(eq(invoicesTable.id, id));
 
-    await db.delete(invoiceItemsTable).where(eq(invoiceItemsTable.invoiceId, id));
+    await tx.delete(invoiceItemsTable).where(eq(invoiceItemsTable.invoiceId, id));
     if (parsed.items.length > 0) {
-      await db.insert(invoiceItemsTable).values(
+      await tx.insert(invoiceItemsTable).values(
         parsed.items.map((it, idx) => ({
           invoiceId: id,
           productType: it.productType,
@@ -387,6 +370,12 @@ router.patch("/invoices/:id", async (req, res, next) => {
         })),
       );
     }
+    // Any saved edit invalidates outstanding links, even if the owner later reverts it.
+    await tx.update(quoteApprovalsTable).set({ revokedAt: new Date() })
+      .where(and(eq(quoteApprovalsTable.invoiceId, id), isNull(quoteApprovalsTable.acceptedAt)));
+    return existing;
+    });
+    const parsed = invoiceInputSchema.parse(req.body);
     const full = await loadInvoiceWithItems(id);
     let inventoryResult: ConsumeResult | null = null;
     if (existing.documentType === "invoice") {
@@ -411,10 +400,15 @@ router.patch("/invoices/:id", async (req, res, next) => {
 router.delete("/invoices/:id", async (req, res, next) => {
   try {
     const id = z.coerce.number().parse(req.params["id"]);
-    await db
+    await db.transaction(async tx => {
+    await lockInvoice(tx, id);
+    await tx
       .update(invoicesTable)
       .set({ deletedAt: new Date() })
       .where(eq(invoicesTable.id, id));
+    await tx.update(quoteApprovalsTable).set({ revokedAt: new Date() })
+      .where(and(eq(quoteApprovalsTable.invoiceId, id), isNull(quoteApprovalsTable.acceptedAt)));
+    });
     res.json({ success: true });
   } catch (e) {
     next(e);
@@ -467,63 +461,11 @@ router.patch("/invoices/:id/status", async (req, res, next) => {
 router.post("/invoices/:id/accept-quote", async (req, res, next) => {
   try {
     const id = z.coerce.number().parse(req.params["id"]);
-    const quote = await loadInvoiceWithItems(id);
-    if (!quote) {
-      res.status(404).json({ error: "Quote not found" });
-      return;
-    }
-    if (quote.documentType !== "quote" || quote.invoiceNumber != null) {
-      res.status(409).json({ error: "This record is not an open quote." });
-      return;
-    }
-
-    const invoiceNumber = await nextInvoiceNumber();
-    const [converted] = await db
-      .update(invoicesTable)
-      .set({
-        documentType: "invoice",
-        invoiceNumber,
-        issueDate: new Date(),
-        dueDate: null,
-        depositPaid: 0,
-        balanceDue: quote.total,
-        paymentStatus: "Unpaid",
-        productionStatus: "Pending",
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(invoicesTable.id, id),
-          eq(invoicesTable.documentType, "quote"),
-          isNull(invoicesTable.invoiceNumber),
-        ),
-      )
-      .returning();
-    if (!converted) {
-      res.status(409).json({ error: "This quote has already been converted." });
-      return;
-    }
-
-    let inventoryResult: ConsumeResult | null = null;
-    try {
-      inventoryResult = await consumeInventoryForInvoice(
-        id,
-        quote.items.map((item) => ({
-          productType: item.productType,
-          size: item.size,
-          quantity: item.quantity,
-        })),
-      );
-      logConsumeResult(id, inventoryResult);
-      if (inventoryResult.lowStockTriggered.length > 0) {
-        triggerLowStockAlertsNow().catch((err) =>
-          logger.warn({ err }, "low-stock alert (quote conversion) failed"),
-        );
-      }
-    } catch (err) {
-      logger.warn({ err, invoiceId: id }, "inventory consume (quote conversion) failed");
-    }
-
+    const { quote } = await db.transaction(async tx => {
+      await lockInvoice(tx, id);
+      return convertLockedQuote(tx, id);
+    });
+    const inventoryResult = await consumeConvertedQuote(quote);
     res.json({ ...(await loadInvoiceWithItems(id)), inventory: inventoryResult });
   } catch (e) {
     next(e);
@@ -539,9 +481,10 @@ router.post("/invoices/:id/duplicate", async (req, res, next) => {
       return;
     }
     const isQuote = src.documentType === "quote";
-    const invoiceNumber = isQuote ? null : await nextInvoiceNumber();
     const quoteNumber = isQuote ? await nextQuoteNumber() : null;
-    const [inv] = await db
+    const inv = await db.transaction(async tx => {
+    const invoiceNumber = isQuote ? null : await nextInvoiceNumber(tx);
+    const [created] = await tx
       .insert(invoicesTable)
       .values({
         documentType: src.documentType,
@@ -566,6 +509,8 @@ router.post("/invoices/:id/duplicate", async (req, res, next) => {
         notes: src.notes,
       })
       .returning();
+    return created;
+    });
     if (!inv) throw new Error("Insert failed");
     if (src.items.length > 0) {
       await db.insert(invoiceItemsTable).values(
@@ -595,6 +540,7 @@ const emailInvoiceSchema = z.object({
   body: z.string().min(1),
   pdfBase64: z.string().min(1),
   pdfFilename: z.string().min(1),
+  approvalPageUrl: z.string().url().optional(),
 });
 
 router.post("/invoices/:id/email", async (req, res, next) => {
@@ -611,11 +557,31 @@ router.post("/invoices/:id/email", async (req, res, next) => {
       res.json({ id: `demo-${Date.now()}`, note: "Demo mode: email was not actually sent." });
       return;
     }
-    const result = await sendGmailMessage({
+    let issued: Awaited<ReturnType<typeof issueApproval>> | undefined;
+    let body = parsed.body;
+    if (inv.documentType === "quote") {
+      if (!parsed.approvalPageUrl) {
+        res.status(400).json({ error: "A customer review page URL is required for quote emails." });
+        return;
+      }
+      const page = new URL(parsed.approvalPageUrl);
+      if (page.protocol !== "https:" && !(page.protocol === "http:" && ["localhost", "127.0.0.1"].includes(page.hostname))) {
+        res.status(400).json({ error: "The quote review page must use HTTPS." });
+        return;
+      }
+      page.search = "";
+      issued = await issueApproval(id, parsed.to);
+      page.hash = `token=${issued.token}`;
+      body += `\n\nReview and accept your saved quote securely:\n${page.href}\n\nThis link expires ${issued.approval.expiresAt.toISOString()}. Acceptance creates an unpaid invoice; no payment is taken.`;
+    }
+    let result;
+    try {
+    result = await sendGmailMessage({
       to: parsed.to,
       subject: parsed.subject,
-      body: parsed.body,
-      attachments: [
+      body,
+      // Quote approval is always the saved server offer, never a possibly unsaved browser PDF.
+      attachments: inv.documentType === "quote" ? [] : [
         {
           filename: parsed.pdfFilename,
           contentType: "application/pdf",
@@ -623,6 +589,11 @@ router.post("/invoices/:id/email", async (req, res, next) => {
         },
       ],
     });
+    } catch (err) {
+      if (issued) await db.update(quoteApprovalsTable).set({ revokedAt: new Date() })
+        .where(eq(quoteApprovalsTable.id, issued.approval.id));
+      throw err;
+    }
     res.json({ id: result.id, threadId: result.threadId ?? null });
   } catch (e) {
     next(e);

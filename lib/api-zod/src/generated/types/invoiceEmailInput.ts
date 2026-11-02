@@ -7,6 +7,8 @@
  */
 
 export interface InvoiceEmailInput {
+  /** Required for quotes. Customer-facing review page on the app origin; server appends a scoped token fragment. */
+  approvalPageUrl?: string;
   to: string;
   subject: string;
   body: string;

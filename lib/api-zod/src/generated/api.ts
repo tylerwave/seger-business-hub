@@ -1956,6 +1956,43 @@ export const UpdateInvoiceStatusResponse = zod.object({
 }))
 
 
+export const GetQuoteAcceptanceParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetQuoteAcceptanceResponse = zod.union([zod.object({
+  "signerName": zod.string(),
+  "recipient": zod.string(),
+  "acceptanceText": zod.string(),
+  "offer": zod.object({
+  "quoteNumber": zod.string(),
+  "customerName": zod.string(),
+  "issueDate": zod.string(),
+  "dueDate": zod.string().nullable(),
+  "subtotal": zod.number(),
+  "discount": zod.number(),
+  "taxRate": zod.number(),
+  "tax": zod.number(),
+  "total": zod.number(),
+  "notes": zod.string().nullable(),
+  "items": zod.array(zod.object({
+  "productType": zod.string(),
+  "description": zod.string().nullable(),
+  "size": zod.string().nullable(),
+  "color": zod.string().nullable(),
+  "quantity": zod.number().int(),
+  "unitPrice": zod.number(),
+  "lineTotal": zod.number()
+})),
+  "expiresAt": zod.string(),
+  "receipt": zod.union([zod.object({
+  "invoiceNumber": zod.string(),
+  "acceptedAt": zod.string()
+}),zod.null()])
+})
+}),zod.null()])
+
+
 export const ConvertQuoteToInvoiceParams = zod.object({
   "id": zod.coerce.number().int()
 })
@@ -2049,6 +2086,7 @@ export const EmailInvoiceParams = zod.object({
 })
 
 export const EmailInvoiceBody = zod.object({
+  "approvalPageUrl": zod.string().url().optional().describe('Required for quotes. Customer-facing review page on the app origin; server appends a scoped token fragment.'),
   "to": zod.string().email(),
   "subject": zod.string(),
   "body": zod.string(),
@@ -2059,6 +2097,58 @@ export const EmailInvoiceBody = zod.object({
 export const EmailInvoiceResponse = zod.object({
   "id": zod.string(),
   "threadId": zod.string().nullish()
+})
+
+
+export const viewQuoteApprovalBodyTokenRegExp = new RegExp('^[a-f0-9]{64}$');
+
+
+export const ViewQuoteApprovalBody = zod.object({
+  "token": zod.string().regex(viewQuoteApprovalBodyTokenRegExp)
+})
+
+export const ViewQuoteApprovalResponse = zod.object({
+  "quoteNumber": zod.string(),
+  "customerName": zod.string(),
+  "issueDate": zod.string(),
+  "dueDate": zod.string().nullable(),
+  "subtotal": zod.number(),
+  "discount": zod.number(),
+  "taxRate": zod.number(),
+  "tax": zod.number(),
+  "total": zod.number(),
+  "notes": zod.string().nullable(),
+  "items": zod.array(zod.object({
+  "productType": zod.string(),
+  "description": zod.string().nullable(),
+  "size": zod.string().nullable(),
+  "color": zod.string().nullable(),
+  "quantity": zod.number().int(),
+  "unitPrice": zod.number(),
+  "lineTotal": zod.number()
+})),
+  "expiresAt": zod.string(),
+  "receipt": zod.union([zod.object({
+  "invoiceNumber": zod.string(),
+  "acceptedAt": zod.string()
+}),zod.null()])
+})
+
+
+export const acceptQuoteApprovalBodyTokenRegExp = new RegExp('^[a-f0-9]{64}$');
+export const acceptQuoteApprovalBodySignerNameMax = 200;
+
+
+
+export const AcceptQuoteApprovalBody = zod.object({
+  "token": zod.string().regex(acceptQuoteApprovalBodyTokenRegExp),
+  "signerName": zod.string().min(1).max(acceptQuoteApprovalBodySignerNameMax),
+  "agreed": zod.literal(true)
+})
+
+export const AcceptQuoteApprovalResponse = zod.object({
+  "invoiceNumber": zod.string(),
+  "acceptedAt": zod.string()
 })
 
 

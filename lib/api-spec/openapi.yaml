@@ -1377,6 +1377,24 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/InvoiceWithItems" }
+  /invoices/{id}/quote-acceptance:
+    get:
+      operationId: getQuoteAcceptance
+      tags: [invoices]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Owner-only retained customer acceptance, or null
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/QuoteAcceptanceEvidence"
+                  - type: 'null'
   /invoices/{id}/accept-quote:
     post:
       operationId: convertQuoteToInvoice
@@ -1432,6 +1450,45 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/GmailSendResult" }
 
+  /public/quote-approval/view:
+    post:
+      operationId: viewQuoteApproval
+      tags: [quoteApproval]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuoteApprovalToken" }
+      responses:
+        "200":
+          description: Saved customer offer only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicQuoteOffer" }
+        "400": { description: Invalid input }
+        "404": { description: Invalid link }
+        "410": { description: Expired or superseded offer }
+  /public/quote-approval/accept:
+    post:
+      operationId: acceptQuoteApproval
+      tags: [quoteApproval]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuoteApprovalAcceptance" }
+      responses:
+        "200":
+          description: Acceptance receipt, safe to retry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuoteApprovalReceipt" }
+        "400": { description: Name and explicit agreement required }
+        "404": { description: Invalid link }
+        "409": { description: Quote already converted }
+        "410": { description: Expired or superseded offer }
   /invoice-templates:
     get:
       operationId: listInvoiceTemplates
@@ -1532,6 +1589,65 @@ components:
       description: Browser session cookie.
       schema: { type: string }
   schemas:
+    QuoteAcceptanceEvidence:
+      type: object
+      required: [signerName, recipient, acceptanceText, offer]
+      properties:
+        signerName: { type: string }
+        recipient: { type: string }
+        acceptanceText: { type: string }
+        offer: { $ref: "#/components/schemas/PublicQuoteOffer" }
+    QuoteApprovalToken:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, pattern: '^[a-f0-9]{64}$' }
+    QuoteApprovalAcceptance:
+      type: object
+      required: [token, signerName, agreed]
+      properties:
+        token: { type: string, pattern: '^[a-f0-9]{64}$' }
+        signerName: { type: string, minLength: 1, maxLength: 200 }
+        agreed: { type: boolean, enum: [true] }
+    QuoteApprovalReceipt:
+      type: object
+      required: [invoiceNumber, acceptedAt]
+      properties:
+        invoiceNumber: { type: string }
+        acceptedAt: { type: string }
+    PublicQuoteItem:
+      type: object
+      required: [productType, description, size, color, quantity, unitPrice, lineTotal]
+      properties:
+        productType: { type: string }
+        description: { type: [string, 'null'] }
+        size: { type: [string, 'null'] }
+        color: { type: [string, 'null'] }
+        quantity: { type: integer }
+        unitPrice: { type: number }
+        lineTotal: { type: number }
+    PublicQuoteOffer:
+      type: object
+      required: [quoteNumber, customerName, issueDate, dueDate, subtotal, discount, taxRate, tax, total, notes, items, expiresAt, receipt]
+      properties:
+        quoteNumber: { type: string }
+        customerName: { type: string }
+        issueDate: { type: string }
+        dueDate: { type: [string, 'null'] }
+        subtotal: { type: number }
+        discount: { type: number }
+        taxRate: { type: number }
+        tax: { type: number }
+        total: { type: number }
+        notes: { type: [string, 'null'] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/PublicQuoteItem" }
+        expiresAt: { type: string }
+        receipt:
+          oneOf:
+            - $ref: "#/components/schemas/QuoteApprovalReceipt"
+            - type: 'null'
     AuthUser:
       type: object
       required: [id, email, firstName, lastName, profileImageUrl]
@@ -2330,6 +2446,7 @@ components:
     InvoiceEmailInput:
       type: object
       properties:
+        approvalPageUrl: { type: string, format: uri, description: Required for quotes. Customer-facing review page on the app origin; server appends a scoped token fragment. }
         to: { type: string, format: email }
         subject: { type: string }
         body: { type: string }
