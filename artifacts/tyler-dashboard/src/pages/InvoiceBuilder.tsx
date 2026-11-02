@@ -612,8 +612,8 @@ export default function InvoiceBuilder() {
     doc.save(`${savedNumber ?? "invoice"}-receipt.pdf`);
   };
 
-  const handlePrintReceipt = () => {
-    const doc = generatePdf("receipt");
+  const handlePrintInvoice = () => {
+    const doc = generatePdf("invoice");
     try {
       (doc as any).autoPrint();
     } catch {
@@ -625,7 +625,7 @@ export default function InvoiceBuilder() {
       toast({
         title: "Pop-up blocked",
         description:
-          "Allow pop-ups for this site to print, or use the Receipt button to download instead.",
+          "Allow pop-ups for this site to print, or download the invoice PDF and print it from your device.",
         variant: "destructive",
       });
     }
@@ -854,18 +854,8 @@ export default function InvoiceBuilder() {
           <Button
             variant="outline"
             size="sm"
-            onClick={handlePrintReceipt}
-            disabled={paymentStatus !== "Paid"}
-            title={
-              paymentStatus === "Paid"
-                ? "Open the receipt and trigger the print dialog"
-                : "Set Payment status to Paid to enable"
-            }
-            className={
-              paymentStatus === "Paid"
-                ? "border-emerald-500/40 text-emerald-300 hover:text-emerald-200"
-                : ""
-            }
+            onClick={handlePrintInvoice}
+            title="Open the invoice and trigger the print dialog"
           >
             <Printer className="w-4 h-4 mr-1" />
             Print
