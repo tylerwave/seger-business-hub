@@ -35,6 +35,41 @@ let checks = 0;
 const originalProxy = connectors.proxy;
 const previousGmailState = await db.select().from(integrationSyncTable).where(eq(integrationSyncTable.provider, "gmail"));
 const previousDemoMode = process.env.DEMO_MODE;
+const notifications: { mime: string; body: string }[] = [];
+let failNotification = false;
+let releaseNotification: (() => void) | undefined;
+let notificationGate: Promise<void> | undefined;
+let completedNotifications = 0;
+// Intercept outbound mail before any acceptance: tests never contact Gmail.
+process.env.DEMO_MODE = "false";
+connectors.proxy = (async (_provider: string, path: string, options?: RequestInit) => {
+  if (path.endsWith("/profile")) return new Response("{}", { status: 403 });
+  assert(path.endsWith("/messages/send"), "Unexpected outbound connector call");
+  const mime = Buffer.from(JSON.parse(String(options?.body)).raw, "base64url").toString("utf8");
+  const body = Buffer.from(mime.split("\r\n\r\n")[1]!, "base64").toString("utf8");
+  notifications.push({ mime, body });
+  // The email must only start after the acceptance transaction has committed.
+  const number = body.match(/^Resulting invoice: (.+)$/m)?.[1];
+  assert(number);
+  const [committed] = await db.select().from(quoteApprovalsTable)
+    .where(eq(quoteApprovalsTable.acceptedInvoiceNumber, number));
+  assert(committed?.acceptedAt);
+  assert.equal(committed.signerName, "Test Customer");
+  await notificationGate;
+  completedNotifications++;
+  return new Response(JSON.stringify(failNotification ? { error: "test failure" } : { id: "test-notice" }), {
+    status: failNotification ? 503 : 200,
+  });
+}) as typeof connectors.proxy;
+
+async function waitForNotifications(count: number) {
+  for (let attempt = 0; attempt < 200 && completedNotifications < count; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.equal(completedNotifications, count);
+  // Drain successful sends' sync-state write before restoring test state.
+  await new Promise(resolve => setTimeout(resolve, 50));
+}
 
 async function request(path: string, body?: unknown, owner = false, method = "POST") {
   const response = await fetch(base + path, {
@@ -87,12 +122,29 @@ try {
   assert.equal((await request("/public/quote-approval/accept", { ...acceptBody(first.token), signerName: "  " })).status, 400);
   checks++;
 
+  notificationGate = new Promise<void>(resolve => { releaseNotification = resolve; });
   const concurrent = await Promise.all(Array.from({ length: 5 }, () => request("/public/quote-approval/accept", acceptBody(first.token))));
   concurrent.forEach(result => {
     assert.equal(result.status, 200);
     assert.deepEqual(result.data, concurrent[0].data);
   });
   const converted = await loadInvoiceWithItems(first.quote.id);
+  // Even with Gmail paused, every acceptance request has already succeeded.
+  assert.equal(completedNotifications, 0);
+  releaseNotification!();
+  notificationGate = undefined;
+  await waitForNotifications(1);
+  assert.equal(notifications.length, 1);
+  assert(notifications[0].mime.includes(`To: ${OWNER_EMAIL}\r\n`));
+  assert(notifications[0].body.includes(`Quote: ${first.quote.quoteNumber}`));
+  assert(notifications[0].body.includes("Accepted by: Test Customer"));
+  assert(notifications[0].body.includes(`Resulting invoice: ${converted?.invoiceNumber}`));
+  assert(!notifications[0].mime.includes(first.token));
+  assert(!notifications[0].body.includes(first.token));
+  assert(!notifications[0].body.includes(hash(first.token)));
+  assert.equal((await request("/public/quote-approval/accept", { ...acceptBody(first.token), signerName: "Changed retry signer" })).status, 200);
+  assert.equal(notifications.length, 1);
+  checks++;
   assert.equal(converted?.documentType, "invoice");
   assert.equal(converted?.total, first.quote.total);
   assert.equal(converted?.depositPaid, 0);
@@ -112,6 +164,25 @@ try {
   assert.equal(ownerEvidence.status, 200);
   assert.equal(ownerEvidence.data.offer.total, first.quote.total);
   checks++;
+
+  const failedNotice = await fixture();
+  failNotification = true;
+  const failedDelivery = await request("/public/quote-approval/accept", acceptBody(failedNotice.token));
+  assert.equal(failedDelivery.status, 200);
+  await waitForNotifications(2);
+  assert.equal((await loadInvoiceWithItems(failedNotice.quote.id))?.invoiceNumber, failedDelivery.data.invoiceNumber);
+  const retryAfterFailure = await request("/public/quote-approval/accept", acceptBody(failedNotice.token));
+  assert.deepEqual(retryAfterFailure.data, failedDelivery.data);
+  assert.equal(notifications.length, 2, "Failed sends must not be repeated on token retries");
+  failNotification = false;
+  checks++;
+
+  const demoNotice = await fixture();
+  process.env.DEMO_MODE = "true";
+  assert.equal((await request("/public/quote-approval/accept", acceptBody(demoNotice.token))).status, 200);
+  assert.equal(notifications.length, 2, "Demo acceptance must not send mail");
+  checks++;
+  // Keep the remainder of the acceptance scenarios offline as well.
 
   const expired = await fixture();
   await db.update(quoteApprovalsTable).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(quoteApprovalsTable.id, expired.approval.id));

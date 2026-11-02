@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { ViewQuoteApprovalBody, AcceptQuoteApprovalBody, AcceptQuoteApprovalResponse } from "@workspace/api-zod";
 import { resolveApproval, publicOffer, approvalReceipt, ACCEPTANCE_TEXT } from "../lib/quoteApproval";
 import { convertLockedQuote, consumeConvertedQuote } from "../lib/quoteConversion";
+import { notifyOwnerOfQuoteAcceptance } from "../lib/quoteAcceptanceNotification";
 
 const router: IRouter = Router();
 router.use("/public/quote-approval", (_req, res, next) => {
@@ -32,7 +33,7 @@ router.post("/public/quote-approval/accept", async (req, res, next): Promise<voi
     const result = await db.transaction(async tx => {
       const { approval, quote } = await resolveApproval(tx, parsed.data.token);
       const existingReceipt = approvalReceipt(approval);
-      if (existingReceipt) return { receipt: existingReceipt, quote: null };
+      if (existingReceipt) return { receipt: existingReceipt, quote: null, notification: null };
       const { invoiceNumber } = await convertLockedQuote(tx, quote.id);
       const acceptedAt = new Date();
       await tx.update(quoteApprovalsTable).set({
@@ -42,8 +43,21 @@ router.post("/public/quote-approval/accept", async (req, res, next): Promise<voi
         acceptedUserAgent: req.get("user-agent")?.slice(0, 1000) ?? null,
         acceptedInvoiceNumber: invoiceNumber,
       }).where(eq(quoteApprovalsTable.id, approval.id));
-      return { receipt: { invoiceNumber, acceptedAt: acceptedAt.toISOString() }, quote };
+      return {
+        receipt: { invoiceNumber, acceptedAt: acceptedAt.toISOString() },
+        quote,
+        notification: {
+          invoiceId: quote.id,
+          quoteNumber: String(approval.snapshot.quoteNumber),
+          signerName: parsed.data.signerName.trim(),
+          invoiceNumber,
+        },
+      };
     });
+    // Only the transaction that first records acceptance can reach this branch.
+    // Retries (including concurrent ones) return the receipt without another email.
+    // Start after commit and don't let slow or failed delivery block the receipt.
+    if (result.notification) void notifyOwnerOfQuoteAcceptance(result.notification);
     if (result.quote) await consumeConvertedQuote(result.quote);
     res.json(AcceptQuoteApprovalResponse.parse(result.receipt));
   } catch (err) { next(err); }
