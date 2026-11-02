@@ -18,7 +18,7 @@ export const GetCurrentAuthUserHeader = zod.object({
 export const GetCurrentAuthUserResponse = zod.object({
   "user": zod.union([zod.object({
   "id": zod.string(),
-  "email": zod.email().nullable(),
+  "email": zod.string().email().nullable(),
   "firstName": zod.string().nullable(),
   "lastName": zod.string().nullable(),
   "profileImageUrl": zod.string().nullable()
@@ -44,7 +44,7 @@ export const BeginBrowserLoginResponse = zod.void()
 export const HandleBrowserLoginCallbackQueryParams = zod.object({
   "code": zod.coerce.string().optional(),
   "state": zod.coerce.string().optional(),
-  "iss": zod.url().optional()
+  "iss": zod.coerce.string().url().optional()
 })
 
 export const HandleBrowserLoginCallbackResponse = zod.void()
@@ -73,7 +73,7 @@ export const LogoutBrowserSessionResponse = zod.void()
 export const ExchangeMobileAuthorizationCodeBody = zod.object({
   "code": zod.string().min(1),
   "code_verifier": zod.string().min(1),
-  "redirect_uri": zod.url().min(1),
+  "redirect_uri": zod.string().url().min(1),
   "state": zod.string().min(1),
   "nonce": zod.string().min(1).optional()
 })
@@ -113,10 +113,10 @@ export const GetIntegrationsStatusResponse = zod.object({
  * @summary (Disabled) Returns an empty result — inbox read scope is not granted by the current Gmail connection.
  */
 export const SyncGmailResponse = zod.object({
-  "imported": zod.int(),
-  "skipped": zod.int(),
-  "total": zod.int(),
-  "triaged": zod.int().optional(),
+  "imported": zod.number().int(),
+  "skipped": zod.number().int(),
+  "total": zod.number().int(),
+  "triaged": zod.number().int().optional(),
   "note": zod.string().optional()
 })
 
@@ -125,7 +125,7 @@ export const SyncGmailResponse = zod.object({
  * @summary Send an email via the connected Gmail account
  */
 export const SendGmailBody = zod.object({
-  "to": zod.email(),
+  "to": zod.string().email(),
   "subject": zod.string(),
   "body": zod.string(),
   "fromName": zod.string().optional()
@@ -141,9 +141,9 @@ export const SendGmailResponse = zod.object({
  * @summary Pull upcoming Google Calendar events
  */
 export const SyncGoogleCalendarResponse = zod.object({
-  "imported": zod.int(),
-  "updated": zod.int(),
-  "total": zod.int()
+  "imported": zod.number().int(),
+  "updated": zod.number().int(),
+  "total": zod.number().int()
 })
 
 
@@ -151,8 +151,8 @@ export const SyncGoogleCalendarResponse = zod.object({
  * @summary Import recent Twilio call records
  */
 export const SyncTwilioResponse = zod.object({
-  "imported": zod.int(),
-  "total": zod.int()
+  "imported": zod.number().int(),
+  "total": zod.number().int()
 })
 
 
@@ -168,17 +168,17 @@ export const HealthCheckResponse = zod.object({
  * @summary Today-at-a-glance dashboard summary
  */
 export const GetDashboardSummaryResponse = zod.object({
-  "unreadEmails": zod.int(),
-  "urgentEmails": zod.int(),
-  "todaysEvents": zod.int(),
+  "unreadEmails": zod.number().int(),
+  "urgentEmails": zod.number().int(),
+  "todaysEvents": zod.number().int(),
   "nextEventTitle": zod.string().nullish(),
   "nextEventStartsAt": zod.coerce.date().nullish(),
-  "callsToday": zod.int(),
-  "missedCalls": zod.int(),
-  "followUpsToday": zod.int(),
-  "contactCount": zod.int(),
-  "notesCount": zod.int(),
-  "projectFolderCount": zod.int()
+  "callsToday": zod.number().int(),
+  "missedCalls": zod.number().int(),
+  "followUpsToday": zod.number().int(),
+  "contactCount": zod.number().int(),
+  "notesCount": zod.number().int(),
+  "projectFolderCount": zod.number().int()
 })
 
 
@@ -187,7 +187,7 @@ export const ListContactsQueryParams = zod.object({
 })
 
 export const ListContactsResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "title": zod.string().nullish(),
   "phone": zod.string().nullish(),
@@ -220,7 +220,7 @@ export const CreateContactBody = zod.object({
 })
 
 export const CreateContactResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "title": zod.string().nullish(),
   "phone": zod.string().nullish(),
@@ -242,7 +242,7 @@ export const GetContactParams = zod.object({
 })
 
 export const GetContactResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "title": zod.string().nullish(),
   "phone": zod.string().nullish(),
@@ -278,7 +278,7 @@ export const UpdateContactBody = zod.object({
 })
 
 export const UpdateContactResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "title": zod.string().nullish(),
   "phone": zod.string().nullish(),
@@ -305,18 +305,18 @@ export const DeleteContactResponse = zod.object({
 
 
 export const ListBuildsResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "description": zod.string().nullish(),
   "status": zod.string(),
-  "progress": zod.int(),
+  "progress": zod.number().int(),
   "nextAction": zod.string().nullish(),
   "url": zod.string().nullish(),
   "color": zod.string(),
-  "commits": zod.int(),
+  "commits": zod.number().int(),
   "hours": zod.number(),
   "sparkline": zod.array(zod.number()),
-  "sortOrder": zod.int(),
+  "sortOrder": zod.number().int(),
   "lastTouchedAt": zod.coerce.date(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -328,29 +328,29 @@ export const CreateBuildBody = zod.object({
   "name": zod.string(),
   "description": zod.string().nullish(),
   "status": zod.string().optional(),
-  "progress": zod.int().optional(),
+  "progress": zod.number().int().optional(),
   "nextAction": zod.string().nullish(),
   "url": zod.string().nullish(),
   "color": zod.string().optional(),
-  "commits": zod.int().optional(),
+  "commits": zod.number().int().optional(),
   "hours": zod.number().optional(),
   "sparkline": zod.array(zod.number()).optional(),
-  "sortOrder": zod.int().optional()
+  "sortOrder": zod.number().int().optional()
 })
 
 export const CreateBuildResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "description": zod.string().nullish(),
   "status": zod.string(),
-  "progress": zod.int(),
+  "progress": zod.number().int(),
   "nextAction": zod.string().nullish(),
   "url": zod.string().nullish(),
   "color": zod.string(),
-  "commits": zod.int(),
+  "commits": zod.number().int(),
   "hours": zod.number(),
   "sparkline": zod.array(zod.number()),
-  "sortOrder": zod.int(),
+  "sortOrder": zod.number().int(),
   "lastTouchedAt": zod.coerce.date(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -362,18 +362,18 @@ export const GetBuildParams = zod.object({
 })
 
 export const GetBuildResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "description": zod.string().nullish(),
   "status": zod.string(),
-  "progress": zod.int(),
+  "progress": zod.number().int(),
   "nextAction": zod.string().nullish(),
   "url": zod.string().nullish(),
   "color": zod.string(),
-  "commits": zod.int(),
+  "commits": zod.number().int(),
   "hours": zod.number(),
   "sparkline": zod.array(zod.number()),
-  "sortOrder": zod.int(),
+  "sortOrder": zod.number().int(),
   "lastTouchedAt": zod.coerce.date(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -388,29 +388,29 @@ export const UpdateBuildBody = zod.object({
   "name": zod.string(),
   "description": zod.string().nullish(),
   "status": zod.string().optional(),
-  "progress": zod.int().optional(),
+  "progress": zod.number().int().optional(),
   "nextAction": zod.string().nullish(),
   "url": zod.string().nullish(),
   "color": zod.string().optional(),
-  "commits": zod.int().optional(),
+  "commits": zod.number().int().optional(),
   "hours": zod.number().optional(),
   "sparkline": zod.array(zod.number()).optional(),
-  "sortOrder": zod.int().optional()
+  "sortOrder": zod.number().int().optional()
 })
 
 export const UpdateBuildResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "description": zod.string().nullish(),
   "status": zod.string(),
-  "progress": zod.int(),
+  "progress": zod.number().int(),
   "nextAction": zod.string().nullish(),
   "url": zod.string().nullish(),
   "color": zod.string(),
-  "commits": zod.int(),
+  "commits": zod.number().int(),
   "hours": zod.number(),
   "sparkline": zod.array(zod.number()),
-  "sortOrder": zod.int(),
+  "sortOrder": zod.number().int(),
   "lastTouchedAt": zod.coerce.date(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -427,12 +427,12 @@ export const DeleteBuildResponse = zod.object({
 
 
 export const ListInventoryResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
-  "reorderThreshold": zod.int(),
+  "quantity": zod.number().int(),
+  "reorderThreshold": zod.number().int(),
   "unitCost": zod.number().nullish(),
   "supplier": zod.string().nullish(),
   "sku": zod.string().nullish(),
@@ -448,8 +448,8 @@ export const CreateInventoryItemBody = zod.object({
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
-  "reorderThreshold": zod.int().optional(),
+  "quantity": zod.number().int(),
+  "reorderThreshold": zod.number().int().optional(),
   "unitCost": zod.number().nullish(),
   "supplier": zod.string().nullish(),
   "sku": zod.string().nullish(),
@@ -458,12 +458,12 @@ export const CreateInventoryItemBody = zod.object({
 })
 
 export const CreateInventoryItemResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
-  "reorderThreshold": zod.int(),
+  "quantity": zod.number().int(),
+  "reorderThreshold": zod.number().int(),
   "unitCost": zod.number().nullish(),
   "supplier": zod.string().nullish(),
   "sku": zod.string().nullish(),
@@ -475,12 +475,12 @@ export const CreateInventoryItemResponse = zod.object({
 
 
 export const ListLowStockInventoryResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
-  "reorderThreshold": zod.int(),
+  "quantity": zod.number().int(),
+  "reorderThreshold": zod.number().int(),
   "unitCost": zod.number().nullish(),
   "supplier": zod.string().nullish(),
   "sku": zod.string().nullish(),
@@ -497,11 +497,11 @@ export const GetInvoicePullListParams = zod.object({
 })
 
 export const GetInvoicePullListResponseItem = zod.object({
-  "inventoryItemId": zod.int(),
+  "inventoryItemId": zod.number().int(),
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantityPulled": zod.int()
+  "quantityPulled": zod.number().int()
 })
 export const GetInvoicePullListResponse = zod.array(GetInvoicePullListResponseItem)
 
@@ -515,30 +515,30 @@ export const ConsumeInventoryForInvoiceByIdBody = zod.object({
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int()
+  "quantity": zod.number().int()
 }))
 })
 
 export const ConsumeInventoryForInvoiceByIdResponse = zod.object({
   "pullList": zod.array(zod.object({
-  "inventoryItemId": zod.int(),
+  "inventoryItemId": zod.number().int(),
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantityPulled": zod.int()
+  "quantityPulled": zod.number().int()
 })),
   "needToOrder": zod.array(zod.object({
   "productType": zod.string(),
   "size": zod.string().nullish(),
-  "quantityShort": zod.int()
+  "quantityShort": zod.number().int()
 })),
   "lowStockTriggered": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
-  "reorderThreshold": zod.int(),
+  "quantity": zod.number().int(),
+  "reorderThreshold": zod.number().int(),
   "unitCost": zod.number().nullish(),
   "supplier": zod.string().nullish(),
   "sku": zod.string().nullish(),
@@ -555,12 +555,12 @@ export const GetInventoryItemParams = zod.object({
 })
 
 export const GetInventoryItemResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
-  "reorderThreshold": zod.int(),
+  "quantity": zod.number().int(),
+  "reorderThreshold": zod.number().int(),
   "unitCost": zod.number().nullish(),
   "supplier": zod.string().nullish(),
   "sku": zod.string().nullish(),
@@ -570,10 +570,10 @@ export const GetInventoryItemResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "movements": zod.array(zod.object({
-  "id": zod.int(),
-  "inventoryItemId": zod.int(),
-  "invoiceId": zod.int().nullish(),
-  "change": zod.int(),
+  "id": zod.number().int(),
+  "inventoryItemId": zod.number().int(),
+  "invoiceId": zod.number().int().nullish(),
+  "change": zod.number().int(),
   "reason": zod.string(),
   "notes": zod.string().nullish(),
   "createdAt": zod.coerce.date()
@@ -589,8 +589,8 @@ export const UpdateInventoryItemBody = zod.object({
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
-  "reorderThreshold": zod.int().optional(),
+  "quantity": zod.number().int(),
+  "reorderThreshold": zod.number().int().optional(),
   "unitCost": zod.number().nullish(),
   "supplier": zod.string().nullish(),
   "sku": zod.string().nullish(),
@@ -599,12 +599,12 @@ export const UpdateInventoryItemBody = zod.object({
 })
 
 export const UpdateInventoryItemResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "productType": zod.string(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
-  "reorderThreshold": zod.int(),
+  "quantity": zod.number().int(),
+  "reorderThreshold": zod.number().int(),
   "unitCost": zod.number().nullish(),
   "supplier": zod.string().nullish(),
   "sku": zod.string().nullish(),
@@ -630,13 +630,13 @@ export const ListCallLogsQueryParams = zod.object({
 })
 
 export const ListCallLogsResponseItem = zod.object({
-  "id": zod.int(),
-  "contactId": zod.int().nullish(),
+  "id": zod.number().int(),
+  "contactId": zod.number().int().nullish(),
   "contactName": zod.string(),
   "phoneNumber": zod.string(),
   "direction": zod.enum(['incoming', 'outgoing', 'missed']),
   "status": zod.enum(['completed', 'missed', 'voicemail', 'scheduled']),
-  "durationSeconds": zod.int(),
+  "durationSeconds": zod.number().int(),
   "notes": zod.string().nullish(),
   "followUpRequired": zod.boolean(),
   "followUpAt": zod.coerce.date().nullish(),
@@ -647,12 +647,12 @@ export const ListCallLogsResponse = zod.array(ListCallLogsResponseItem)
 
 
 export const CreateCallLogBody = zod.object({
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "contactName": zod.string(),
   "phoneNumber": zod.string(),
   "direction": zod.string(),
   "status": zod.string(),
-  "durationSeconds": zod.int().optional(),
+  "durationSeconds": zod.number().int().optional(),
   "notes": zod.string().nullish(),
   "followUpRequired": zod.boolean().optional(),
   "followUpAt": zod.coerce.date().nullish(),
@@ -660,13 +660,13 @@ export const CreateCallLogBody = zod.object({
 })
 
 export const CreateCallLogResponse = zod.object({
-  "id": zod.int(),
-  "contactId": zod.int().nullish(),
+  "id": zod.number().int(),
+  "contactId": zod.number().int().nullish(),
   "contactName": zod.string(),
   "phoneNumber": zod.string(),
   "direction": zod.enum(['incoming', 'outgoing', 'missed']),
   "status": zod.enum(['completed', 'missed', 'voicemail', 'scheduled']),
-  "durationSeconds": zod.int(),
+  "durationSeconds": zod.number().int(),
   "notes": zod.string().nullish(),
   "followUpRequired": zod.boolean(),
   "followUpAt": zod.coerce.date().nullish(),
@@ -679,13 +679,13 @@ export const CreateCallLogResponse = zod.object({
  * @summary Today's calls + upcoming follow-ups
  */
 export const ListTodaysCallLogsResponseItem = zod.object({
-  "id": zod.int(),
-  "contactId": zod.int().nullish(),
+  "id": zod.number().int(),
+  "contactId": zod.number().int().nullish(),
   "contactName": zod.string(),
   "phoneNumber": zod.string(),
   "direction": zod.enum(['incoming', 'outgoing', 'missed']),
   "status": zod.enum(['completed', 'missed', 'voicemail', 'scheduled']),
-  "durationSeconds": zod.int(),
+  "durationSeconds": zod.number().int(),
   "notes": zod.string().nullish(),
   "followUpRequired": zod.boolean(),
   "followUpAt": zod.coerce.date().nullish(),
@@ -700,12 +700,12 @@ export const UpdateCallLogParams = zod.object({
 })
 
 export const UpdateCallLogBody = zod.object({
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "contactName": zod.string(),
   "phoneNumber": zod.string(),
   "direction": zod.string(),
   "status": zod.string(),
-  "durationSeconds": zod.int().optional(),
+  "durationSeconds": zod.number().int().optional(),
   "notes": zod.string().nullish(),
   "followUpRequired": zod.boolean().optional(),
   "followUpAt": zod.coerce.date().nullish(),
@@ -713,13 +713,13 @@ export const UpdateCallLogBody = zod.object({
 })
 
 export const UpdateCallLogResponse = zod.object({
-  "id": zod.int(),
-  "contactId": zod.int().nullish(),
+  "id": zod.number().int(),
+  "contactId": zod.number().int().nullish(),
   "contactName": zod.string(),
   "phoneNumber": zod.string(),
   "direction": zod.enum(['incoming', 'outgoing', 'missed']),
   "status": zod.enum(['completed', 'missed', 'voicemail', 'scheduled']),
-  "durationSeconds": zod.int(),
+  "durationSeconds": zod.number().int(),
   "notes": zod.string().nullish(),
   "followUpRequired": zod.boolean(),
   "followUpAt": zod.coerce.date().nullish(),
@@ -743,7 +743,7 @@ export const ListCalendarEventsQueryParams = zod.object({
 })
 
 export const ListCalendarEventsResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string(),
   "description": zod.string().nullish(),
   "location": zod.string().nullish(),
@@ -772,7 +772,7 @@ export const CreateCalendarEventBody = zod.object({
 })
 
 export const CreateCalendarEventResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string(),
   "description": zod.string().nullish(),
   "location": zod.string().nullish(),
@@ -789,7 +789,7 @@ export const CreateCalendarEventResponse = zod.object({
 
 
 export const ListTodaysEventsResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string(),
   "description": zod.string().nullish(),
   "location": zod.string().nullish(),
@@ -810,7 +810,7 @@ export const ListTodaysEventsResponse = zod.array(ListTodaysEventsResponseItem)
  * @summary Next 7 days of appointments
  */
 export const ListUpcomingEventsResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string(),
   "description": zod.string().nullish(),
   "location": zod.string().nullish(),
@@ -843,7 +843,7 @@ export const UpdateCalendarEventBody = zod.object({
 })
 
 export const UpdateCalendarEventResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string(),
   "description": zod.string().nullish(),
   "location": zod.string().nullish(),
@@ -875,7 +875,7 @@ export const ListEmailsQueryParams = zod.object({
 })
 
 export const ListEmailsResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "fromName": zod.string(),
   "fromEmail": zod.string(),
   "toEmail": zod.string(),
@@ -905,7 +905,7 @@ export const CreateEmailBody = zod.object({
 })
 
 export const CreateEmailResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "fromName": zod.string(),
   "fromEmail": zod.string(),
   "toEmail": zod.string(),
@@ -928,7 +928,7 @@ export const CreateEmailResponse = zod.object({
  */
 export const GetEmailsGroupedByPriorityResponse = zod.object({
   "urgent": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "fromName": zod.string(),
   "fromEmail": zod.string(),
   "toEmail": zod.string(),
@@ -945,7 +945,7 @@ export const GetEmailsGroupedByPriorityResponse = zod.object({
   "createdAt": zod.coerce.date()
 })),
   "high": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "fromName": zod.string(),
   "fromEmail": zod.string(),
   "toEmail": zod.string(),
@@ -962,7 +962,7 @@ export const GetEmailsGroupedByPriorityResponse = zod.object({
   "createdAt": zod.coerce.date()
 })),
   "normal": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "fromName": zod.string(),
   "fromEmail": zod.string(),
   "toEmail": zod.string(),
@@ -979,7 +979,7 @@ export const GetEmailsGroupedByPriorityResponse = zod.object({
   "createdAt": zod.coerce.date()
 })),
   "low": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "fromName": zod.string(),
   "fromEmail": zod.string(),
   "toEmail": zod.string(),
@@ -996,12 +996,12 @@ export const GetEmailsGroupedByPriorityResponse = zod.object({
   "createdAt": zod.coerce.date()
 })),
   "counts": zod.object({
-  "total": zod.int(),
-  "unread": zod.int(),
-  "urgent": zod.int(),
-  "high": zod.int(),
-  "normal": zod.int(),
-  "low": zod.int()
+  "total": zod.number().int(),
+  "unread": zod.number().int(),
+  "urgent": zod.number().int(),
+  "high": zod.number().int(),
+  "normal": zod.number().int(),
+  "low": zod.number().int()
 })
 })
 
@@ -1019,7 +1019,7 @@ export const UpdateEmailBody = zod.object({
 })
 
 export const UpdateEmailResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "fromName": zod.string(),
   "fromEmail": zod.string(),
   "toEmail": zod.string(),
@@ -1054,7 +1054,7 @@ export const TriageEmailParams = zod.object({
 })
 
 export const TriageEmailResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "fromName": zod.string(),
   "fromEmail": zod.string(),
   "toEmail": zod.string(),
@@ -1096,9 +1096,9 @@ export const ListProjectFoldersQueryParams = zod.object({
 })
 
 export const ListProjectFoldersResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
-  "parentId": zod.int().nullish(),
+  "parentId": zod.number().int().nullish(),
   "color": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -1108,14 +1108,14 @@ export const ListProjectFoldersResponse = zod.array(ListProjectFoldersResponseIt
 
 export const CreateProjectFolderBody = zod.object({
   "name": zod.string(),
-  "parentId": zod.int().nullish(),
+  "parentId": zod.number().int().nullish(),
   "color": zod.string().nullish()
 })
 
 export const CreateProjectFolderResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
-  "parentId": zod.int().nullish(),
+  "parentId": zod.number().int().nullish(),
   "color": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -1126,11 +1126,11 @@ export const CreateProjectFolderResponse = zod.object({
  * @summary Full nested folder tree under New Projects
  */
 export const GetProjectFolderTreeResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
-  "parentId": zod.int().nullish(),
+  "parentId": zod.number().int().nullish(),
   "color": zod.string().nullish(),
-  "noteCount": zod.int(),
+  "noteCount": zod.number().int(),
   "children": zod.array(zod.unknown())
 })
 export const GetProjectFolderTreeResponse = zod.array(GetProjectFolderTreeResponseItem)
@@ -1142,14 +1142,14 @@ export const UpdateProjectFolderParams = zod.object({
 
 export const UpdateProjectFolderBody = zod.object({
   "name": zod.string(),
-  "parentId": zod.int().nullish(),
+  "parentId": zod.number().int().nullish(),
   "color": zod.string().nullish()
 })
 
 export const UpdateProjectFolderResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
-  "parentId": zod.int().nullish(),
+  "parentId": zod.number().int().nullish(),
   "color": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -1171,8 +1171,8 @@ export const ListNotesQueryParams = zod.object({
 })
 
 export const ListNotesResponseItem = zod.object({
-  "id": zod.int(),
-  "folderId": zod.int().nullish(),
+  "id": zod.number().int(),
+  "folderId": zod.number().int().nullish(),
   "title": zod.string(),
   "content": zod.string(),
   "tags": zod.string().nullish(),
@@ -1183,15 +1183,15 @@ export const ListNotesResponse = zod.array(ListNotesResponseItem)
 
 
 export const CreateNoteBody = zod.object({
-  "folderId": zod.int().nullish(),
+  "folderId": zod.number().int().nullish(),
   "title": zod.string(),
   "content": zod.string(),
   "tags": zod.string().nullish()
 })
 
 export const CreateNoteResponse = zod.object({
-  "id": zod.int(),
-  "folderId": zod.int().nullish(),
+  "id": zod.number().int(),
+  "folderId": zod.number().int().nullish(),
   "title": zod.string(),
   "content": zod.string(),
   "tags": zod.string().nullish(),
@@ -1204,8 +1204,8 @@ export const CreateNoteResponse = zod.object({
  * @summary Recently edited notes for the dashboard
  */
 export const ListRecentNotesResponseItem = zod.object({
-  "id": zod.int(),
-  "folderId": zod.int().nullish(),
+  "id": zod.number().int(),
+  "folderId": zod.number().int().nullish(),
   "title": zod.string(),
   "content": zod.string(),
   "tags": zod.string().nullish(),
@@ -1220,8 +1220,8 @@ export const GetNoteParams = zod.object({
 })
 
 export const GetNoteResponse = zod.object({
-  "id": zod.int(),
-  "folderId": zod.int().nullish(),
+  "id": zod.number().int(),
+  "folderId": zod.number().int().nullish(),
   "title": zod.string(),
   "content": zod.string(),
   "tags": zod.string().nullish(),
@@ -1235,15 +1235,15 @@ export const UpdateNoteParams = zod.object({
 })
 
 export const UpdateNoteBody = zod.object({
-  "folderId": zod.int().nullish(),
+  "folderId": zod.number().int().nullish(),
   "title": zod.string(),
   "content": zod.string(),
   "tags": zod.string().nullish()
 })
 
 export const UpdateNoteResponse = zod.object({
-  "id": zod.int(),
-  "folderId": zod.int().nullish(),
+  "id": zod.number().int(),
+  "folderId": zod.number().int().nullish(),
   "title": zod.string(),
   "content": zod.string(),
   "tags": zod.string().nullish(),
@@ -1262,57 +1262,57 @@ export const DeleteNoteResponse = zod.object({
 
 
 export const GetTrashResponse = zod.object({
-  "total": zod.int(),
+  "total": zod.number().int(),
   "emails": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string().nullable(),
   "subtitle": zod.string().nullish(),
   "deletedAt": zod.coerce.date().nullable()
 })),
   "contacts": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string().nullable(),
   "subtitle": zod.string().nullish(),
   "deletedAt": zod.coerce.date().nullable()
 })),
   "calls": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string().nullable(),
   "subtitle": zod.string().nullish(),
   "deletedAt": zod.coerce.date().nullable()
 })),
   "projects": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string().nullable(),
   "subtitle": zod.string().nullish(),
   "deletedAt": zod.coerce.date().nullable()
 })),
   "events": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string().nullable(),
   "subtitle": zod.string().nullish(),
   "deletedAt": zod.coerce.date().nullable()
 })),
   "notes": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string().nullable(),
   "subtitle": zod.string().nullish(),
   "deletedAt": zod.coerce.date().nullable()
 })),
   "builds": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string().nullable(),
   "subtitle": zod.string().nullish(),
   "deletedAt": zod.coerce.date().nullable()
 })),
   "documents": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string().nullable(),
   "subtitle": zod.string().nullish(),
   "deletedAt": zod.coerce.date().nullable()
 })),
   "invoices": zod.array(zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "title": zod.string().nullable(),
   "subtitle": zod.string().nullish(),
   "deletedAt": zod.coerce.date().nullable()
@@ -1342,7 +1342,7 @@ export const DeleteForeverResponse = zod.object({
 
 export const EmptyTrashResponse = zod.object({
   "success": zod.boolean(),
-  "total": zod.int()
+  "total": zod.number().int()
 })
 
 
@@ -1416,10 +1416,10 @@ export const ListDocumentsQueryParams = zod.object({
 })
 
 export const ListDocumentsResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "filename": zod.string(),
   "contentType": zod.string(),
-  "sizeBytes": zod.int(),
+  "sizeBytes": zod.number().int(),
   "objectPath": zod.string(),
   "description": zod.string().nullish(),
   "tags": zod.array(zod.string()),
@@ -1429,10 +1429,10 @@ export const ListDocumentsResponseItem = zod.object({
   "aiAmount": zod.string().nullish(),
   "aiDate": zod.string().nullish(),
   "aiAnalyzedAt": zod.coerce.date().nullish(),
-  "contactId": zod.int().nullish(),
-  "buildId": zod.int().nullish(),
-  "projectFolderId": zod.int().nullish(),
-  "callId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
+  "buildId": zod.number().int().nullish(),
+  "projectFolderId": zod.number().int().nullish(),
+  "callId": zod.number().int().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -1442,21 +1442,21 @@ export const ListDocumentsResponse = zod.array(ListDocumentsResponseItem)
 export const CreateDocumentBody = zod.object({
   "filename": zod.string(),
   "contentType": zod.string(),
-  "sizeBytes": zod.int().optional(),
+  "sizeBytes": zod.number().int().optional(),
   "objectPath": zod.string(),
   "description": zod.string().nullish(),
   "tags": zod.array(zod.string()).optional(),
-  "contactId": zod.int().nullish(),
-  "buildId": zod.int().nullish(),
-  "projectFolderId": zod.int().nullish(),
-  "callId": zod.int().nullish()
+  "contactId": zod.number().int().nullish(),
+  "buildId": zod.number().int().nullish(),
+  "projectFolderId": zod.number().int().nullish(),
+  "callId": zod.number().int().nullish()
 })
 
 export const CreateDocumentResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "filename": zod.string(),
   "contentType": zod.string(),
-  "sizeBytes": zod.int(),
+  "sizeBytes": zod.number().int(),
   "objectPath": zod.string(),
   "description": zod.string().nullish(),
   "tags": zod.array(zod.string()),
@@ -1466,10 +1466,10 @@ export const CreateDocumentResponse = zod.object({
   "aiAmount": zod.string().nullish(),
   "aiDate": zod.string().nullish(),
   "aiAnalyzedAt": zod.coerce.date().nullish(),
-  "contactId": zod.int().nullish(),
-  "buildId": zod.int().nullish(),
-  "projectFolderId": zod.int().nullish(),
-  "callId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
+  "buildId": zod.number().int().nullish(),
+  "projectFolderId": zod.number().int().nullish(),
+  "callId": zod.number().int().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -1480,10 +1480,10 @@ export const GetDocumentParams = zod.object({
 })
 
 export const GetDocumentResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "filename": zod.string(),
   "contentType": zod.string(),
-  "sizeBytes": zod.int(),
+  "sizeBytes": zod.number().int(),
   "objectPath": zod.string(),
   "description": zod.string().nullish(),
   "tags": zod.array(zod.string()),
@@ -1493,10 +1493,10 @@ export const GetDocumentResponse = zod.object({
   "aiAmount": zod.string().nullish(),
   "aiDate": zod.string().nullish(),
   "aiAnalyzedAt": zod.coerce.date().nullish(),
-  "contactId": zod.int().nullish(),
-  "buildId": zod.int().nullish(),
-  "projectFolderId": zod.int().nullish(),
-  "callId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
+  "buildId": zod.number().int().nullish(),
+  "projectFolderId": zod.number().int().nullish(),
+  "callId": zod.number().int().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -1509,21 +1509,21 @@ export const UpdateDocumentParams = zod.object({
 export const UpdateDocumentBody = zod.object({
   "filename": zod.string().optional(),
   "contentType": zod.string().optional(),
-  "sizeBytes": zod.int().optional(),
+  "sizeBytes": zod.number().int().optional(),
   "objectPath": zod.string().optional(),
   "description": zod.string().nullish(),
   "tags": zod.array(zod.string()).optional(),
-  "contactId": zod.int().nullish(),
-  "buildId": zod.int().nullish(),
-  "projectFolderId": zod.int().nullish(),
-  "callId": zod.int().nullish()
+  "contactId": zod.number().int().nullish(),
+  "buildId": zod.number().int().nullish(),
+  "projectFolderId": zod.number().int().nullish(),
+  "callId": zod.number().int().nullish()
 }).describe('All fields optional — only the provided fields are updated.')
 
 export const UpdateDocumentResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "filename": zod.string(),
   "contentType": zod.string(),
-  "sizeBytes": zod.int(),
+  "sizeBytes": zod.number().int(),
   "objectPath": zod.string(),
   "description": zod.string().nullish(),
   "tags": zod.array(zod.string()),
@@ -1533,10 +1533,10 @@ export const UpdateDocumentResponse = zod.object({
   "aiAmount": zod.string().nullish(),
   "aiDate": zod.string().nullish(),
   "aiAnalyzedAt": zod.coerce.date().nullish(),
-  "contactId": zod.int().nullish(),
-  "buildId": zod.int().nullish(),
-  "projectFolderId": zod.int().nullish(),
-  "callId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
+  "buildId": zod.number().int().nullish(),
+  "projectFolderId": zod.number().int().nullish(),
+  "callId": zod.number().int().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -1556,10 +1556,10 @@ export const AnalyzeDocumentParams = zod.object({
 })
 
 export const AnalyzeDocumentResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "filename": zod.string(),
   "contentType": zod.string(),
-  "sizeBytes": zod.int(),
+  "sizeBytes": zod.number().int(),
   "objectPath": zod.string(),
   "description": zod.string().nullish(),
   "tags": zod.array(zod.string()),
@@ -1569,18 +1569,18 @@ export const AnalyzeDocumentResponse = zod.object({
   "aiAmount": zod.string().nullish(),
   "aiDate": zod.string().nullish(),
   "aiAnalyzedAt": zod.coerce.date().nullish(),
-  "contactId": zod.int().nullish(),
-  "buildId": zod.int().nullish(),
-  "projectFolderId": zod.int().nullish(),
-  "callId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
+  "buildId": zod.number().int().nullish(),
+  "projectFolderId": zod.number().int().nullish(),
+  "callId": zod.number().int().nullish(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
 
 
 export const GetStorageQuotaResponse = zod.object({
-  "documentCount": zod.int(),
-  "totalBytes": zod.int()
+  "documentCount": zod.number().int(),
+  "totalBytes": zod.number().int()
 })
 
 
@@ -1596,7 +1596,7 @@ export const GetStorageQuotaResponse = zod.object({
 
 export const RequestUploadUrlBody = zod.object({
   "name": zod.string().min(1),
-  "size": zod.int().min(1),
+  "size": zod.number().int().min(1),
   "contentType": zod.string().min(1)
 })
 
@@ -1606,11 +1606,11 @@ export const RequestUploadUrlBody = zod.object({
 
 
 export const RequestUploadUrlResponse = zod.object({
-  "uploadURL": zod.url(),
+  "uploadURL": zod.string().url(),
   "objectPath": zod.string(),
   "metadata": zod.object({
   "name": zod.string().min(1),
-  "size": zod.int().min(1),
+  "size": zod.number().int().min(1),
   "contentType": zod.string().min(1)
 }).optional()
 })
@@ -1627,11 +1627,11 @@ export const GetPublicObjectResponse = zod.unknown()
 
 
 export const ListInvoicesResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "documentType": zod.enum(['invoice', 'quote']),
   "invoiceNumber": zod.string().nullable(),
   "quoteNumber": zod.string().nullable(),
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1655,7 +1655,7 @@ export const ListInvoicesResponse = zod.array(ListInvoicesResponseItem)
 
 
 export const CreateInvoiceBody = zod.object({
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1673,18 +1673,18 @@ export const CreateInvoiceBody = zod.object({
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
-  "sortOrder": zod.int().optional()
+  "sortOrder": zod.number().int().optional()
 }))
 })
 
 export const CreateInvoiceResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "documentType": zod.enum(['invoice', 'quote']),
   "invoiceNumber": zod.string().nullable(),
   "quoteNumber": zod.string().nullable(),
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1705,22 +1705,22 @@ export const CreateInvoiceResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "items": zod.array(zod.object({
-  "id": zod.int(),
-  "invoiceId": zod.int(),
+  "id": zod.number().int(),
+  "invoiceId": zod.number().int(),
   "productType": zod.string(),
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
   "lineTotal": zod.number(),
-  "sortOrder": zod.int()
+  "sortOrder": zod.number().int()
 }))
 }))
 
 
 export const CreateQuoteBody = zod.object({
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1738,18 +1738,18 @@ export const CreateQuoteBody = zod.object({
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
-  "sortOrder": zod.int().optional()
+  "sortOrder": zod.number().int().optional()
 }))
 })
 
 export const CreateQuoteResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "documentType": zod.enum(['invoice', 'quote']),
   "invoiceNumber": zod.string().nullable(),
   "quoteNumber": zod.string().nullable(),
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1770,16 +1770,16 @@ export const CreateQuoteResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "items": zod.array(zod.object({
-  "id": zod.int(),
-  "invoiceId": zod.int(),
+  "id": zod.number().int(),
+  "invoiceId": zod.number().int(),
   "productType": zod.string(),
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
   "lineTotal": zod.number(),
-  "sortOrder": zod.int()
+  "sortOrder": zod.number().int()
 }))
 }))
 
@@ -1789,11 +1789,11 @@ export const GetInvoiceParams = zod.object({
 })
 
 export const GetInvoiceResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "documentType": zod.enum(['invoice', 'quote']),
   "invoiceNumber": zod.string().nullable(),
   "quoteNumber": zod.string().nullable(),
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1814,16 +1814,16 @@ export const GetInvoiceResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "items": zod.array(zod.object({
-  "id": zod.int(),
-  "invoiceId": zod.int(),
+  "id": zod.number().int(),
+  "invoiceId": zod.number().int(),
   "productType": zod.string(),
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
   "lineTotal": zod.number(),
-  "sortOrder": zod.int()
+  "sortOrder": zod.number().int()
 }))
 }))
 
@@ -1833,7 +1833,7 @@ export const UpdateInvoiceParams = zod.object({
 })
 
 export const UpdateInvoiceBody = zod.object({
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1851,18 +1851,18 @@ export const UpdateInvoiceBody = zod.object({
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
-  "sortOrder": zod.int().optional()
+  "sortOrder": zod.number().int().optional()
 }))
 })
 
 export const UpdateInvoiceResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "documentType": zod.enum(['invoice', 'quote']),
   "invoiceNumber": zod.string().nullable(),
   "quoteNumber": zod.string().nullable(),
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1883,16 +1883,16 @@ export const UpdateInvoiceResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "items": zod.array(zod.object({
-  "id": zod.int(),
-  "invoiceId": zod.int(),
+  "id": zod.number().int(),
+  "invoiceId": zod.number().int(),
   "productType": zod.string(),
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
   "lineTotal": zod.number(),
-  "sortOrder": zod.int()
+  "sortOrder": zod.number().int()
 }))
 }))
 
@@ -1917,11 +1917,11 @@ export const UpdateInvoiceStatusBody = zod.object({
 })
 
 export const UpdateInvoiceStatusResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "documentType": zod.enum(['invoice', 'quote']),
   "invoiceNumber": zod.string().nullable(),
   "quoteNumber": zod.string().nullable(),
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1942,16 +1942,16 @@ export const UpdateInvoiceStatusResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "items": zod.array(zod.object({
-  "id": zod.int(),
-  "invoiceId": zod.int(),
+  "id": zod.number().int(),
+  "invoiceId": zod.number().int(),
   "productType": zod.string(),
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
   "lineTotal": zod.number(),
-  "sortOrder": zod.int()
+  "sortOrder": zod.number().int()
 }))
 }))
 
@@ -1961,11 +1961,11 @@ export const ConvertQuoteToInvoiceParams = zod.object({
 })
 
 export const ConvertQuoteToInvoiceResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "documentType": zod.enum(['invoice', 'quote']),
   "invoiceNumber": zod.string().nullable(),
   "quoteNumber": zod.string().nullable(),
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -1986,16 +1986,16 @@ export const ConvertQuoteToInvoiceResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "items": zod.array(zod.object({
-  "id": zod.int(),
-  "invoiceId": zod.int(),
+  "id": zod.number().int(),
+  "invoiceId": zod.number().int(),
   "productType": zod.string(),
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
   "lineTotal": zod.number(),
-  "sortOrder": zod.int()
+  "sortOrder": zod.number().int()
 }))
 }))
 
@@ -2005,11 +2005,11 @@ export const DuplicateInvoiceParams = zod.object({
 })
 
 export const DuplicateInvoiceResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "documentType": zod.enum(['invoice', 'quote']),
   "invoiceNumber": zod.string().nullable(),
   "quoteNumber": zod.string().nullable(),
-  "contactId": zod.int().nullish(),
+  "contactId": zod.number().int().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string().nullish(),
   "customerPhone": zod.string().nullish(),
@@ -2030,16 +2030,16 @@ export const DuplicateInvoiceResponse = zod.object({
   "updatedAt": zod.coerce.date()
 }).and(zod.object({
   "items": zod.array(zod.object({
-  "id": zod.int(),
-  "invoiceId": zod.int(),
+  "id": zod.number().int(),
+  "invoiceId": zod.number().int(),
   "productType": zod.string(),
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
   "lineTotal": zod.number(),
-  "sortOrder": zod.int()
+  "sortOrder": zod.number().int()
 }))
 }))
 
@@ -2049,7 +2049,7 @@ export const EmailInvoiceParams = zod.object({
 })
 
 export const EmailInvoiceBody = zod.object({
-  "to": zod.email(),
+  "to": zod.string().email(),
   "subject": zod.string(),
   "body": zod.string(),
   "pdfBase64": zod.string(),
@@ -2063,7 +2063,7 @@ export const EmailInvoiceResponse = zod.object({
 
 
 export const ListInvoiceTemplatesResponseItem = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "description": zod.string().nullish(),
   "defaultNotes": zod.string().nullish(),
@@ -2072,7 +2072,7 @@ export const ListInvoiceTemplatesResponseItem = zod.object({
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number()
 })),
   "createdAt": zod.coerce.date(),
@@ -2090,14 +2090,14 @@ export const CreateInvoiceTemplateBody = zod.object({
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
-  "sortOrder": zod.int().optional()
+  "sortOrder": zod.number().int().optional()
 }))
 })
 
 export const CreateInvoiceTemplateResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "description": zod.string().nullish(),
   "defaultNotes": zod.string().nullish(),
@@ -2106,7 +2106,7 @@ export const CreateInvoiceTemplateResponse = zod.object({
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number()
 })),
   "createdAt": zod.coerce.date(),
@@ -2127,14 +2127,14 @@ export const UpdateInvoiceTemplateBody = zod.object({
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number(),
-  "sortOrder": zod.int().optional()
+  "sortOrder": zod.number().int().optional()
 }))
 })
 
 export const UpdateInvoiceTemplateResponse = zod.object({
-  "id": zod.int(),
+  "id": zod.number().int(),
   "name": zod.string(),
   "description": zod.string().nullish(),
   "defaultNotes": zod.string().nullish(),
@@ -2143,7 +2143,7 @@ export const UpdateInvoiceTemplateResponse = zod.object({
   "description": zod.string().nullish(),
   "size": zod.string().nullish(),
   "color": zod.string().nullish(),
-  "quantity": zod.int(),
+  "quantity": zod.number().int(),
   "unitPrice": zod.number()
 })),
   "createdAt": zod.coerce.date(),

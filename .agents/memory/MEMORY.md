@@ -1,1 +1,3 @@
 - [Dependency security updates](dependency-security.md) — constrain auto-fix overrides and remove unpatched glob dependencies rather than suppressing advisories.
+- [Quote numbering](quote-numbering.md) — the user chose to assign permanent invoice numbers only when quotes are accepted.
+- [Generator version detection](generator-version-detection.md) — catalog dependencies can defeat Orval auto-detection; keep generator targets aligned with runtime versions.

@@ -613,15 +613,7 @@ export default function InvoiceBuilder() {
         sortOrder: idx,
       }));
 
-  const handleSave = () => {
-    if (!customerName.trim()) {
-      toast({
-        title: "Customer name required",
-        variant: "destructive",
-      });
-      return;
-    }
-    const data = {
+  const buildInputData = () => ({
       contactId: contactId ?? null,
       customerName,
       customerEmail: customerEmail || null,
@@ -636,7 +628,14 @@ export default function InvoiceBuilder() {
       productionStatus,
       notes: notes || null,
       items: buildInputItems(),
-    };
+    });
+
+  const handleSave = () => {
+    if (!customerName.trim()) {
+      toast({ title: "Customer name required", variant: "destructive" });
+      return;
+    }
+    const data = buildInputData();
     if (isEdit && editId) {
       update.mutate({ id: editId, data });
     } else if (requestedQuote || documentType === "quote") {
@@ -644,6 +643,17 @@ export default function InvoiceBuilder() {
     } else {
       create.mutate({ data });
     }
+  };
+
+  const handleAcceptQuote = () => {
+    if (!editId || !customerName.trim()) {
+      toast({ title: "Customer name required", variant: "destructive" });
+      return;
+    }
+    update.mutate(
+      { id: editId, data: buildInputData() },
+      { onSuccess: () => convertQuote.mutate({ id: editId }) },
+    );
   };
 
   const documentLabel = documentType === "quote" ? "Quote" : "Invoice";
@@ -951,15 +961,15 @@ export default function InvoiceBuilder() {
           {isEdit && documentType === "quote" && (
             <Button
               variant="secondary"
-              onClick={() => editId && convertQuote.mutate({ id: editId })}
-              disabled={convertQuote.isPending}
+              onClick={handleAcceptQuote}
+              disabled={convertQuote.isPending || update.isPending}
               title="Accept this quote and create its production invoice"
             >
               <FileText className="w-4 h-4 mr-1" />
               {convertQuote.isPending ? "Converting…" : "Accept & create invoice"}
             </Button>
           )}
-          <Button onClick={handleSave} disabled={create.isPending || createQuote.isPending || update.isPending}>
+          <Button onClick={handleSave} disabled={create.isPending || createQuote.isPending || update.isPending || convertQuote.isPending}>
             <Save className="w-4 h-4 mr-1" />
             {createQuote.isPending ? "Saving quote…" : `Save ${documentLabel.toLowerCase()}`}
           </Button>
